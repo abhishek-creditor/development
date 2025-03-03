@@ -27,6 +27,11 @@ const userSchema = new mongoose.Schema(
     image: {
       type: String,
     },
+    membershipId : {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Membership',
+      default: null
+    }
   },
   { timestamps: true }
 );
