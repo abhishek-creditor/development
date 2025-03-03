@@ -14,10 +14,6 @@ router.post('/login', loginUser);
 router.get('/logout', logoutUser);
 router.post('/verify-otp', verifyOTP);
 
-router.get('/check',verifyToken, (req, res)=>{
-    res.json({messaage:"verified", user: req.user});
-});
-
 
 // Initiate Google OAuth login
 router.get('/google', passport.authenticate("google", { scope: ["profile", "email"] }));
