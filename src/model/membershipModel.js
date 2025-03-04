@@ -21,6 +21,5 @@ const membershipSchema = new mongoose.Schema({
 })
 
 
-const MembershipModel = mongoose.model('Membership', membershipSchema);
-
+const MembershipModel = mongoose.model("Membership", membershipSchema);
 module.exports = MembershipModel;

@@ -11,8 +11,8 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["admin", "fresh_user", "master_class_member"],
-      default: "fresh_user",
+      enum: ["admin", "guest", "master_class_member"],
+      default: "guest",
     },
     authProvider: {
       type: String,
