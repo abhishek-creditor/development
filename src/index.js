@@ -9,6 +9,7 @@ const passport = require('passport')
 const connection = require('./config/db');
 const authRoutes = require("./modules/authentication/routes/auth.routes");
 const membershipRoutes = require("./modules/Membership/routes/membershipRoutes")
+const chatbotRoutes= require('./modules/Chatbot/routes/chatbot')
 
 
 
@@ -39,6 +40,7 @@ app.get('/', (req,res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/membership', membershipRoutes)
+app.use('/chatbot', chatbotRoutes)
 
 app.listen(PORT, async () => {
     try{
