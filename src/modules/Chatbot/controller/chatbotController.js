@@ -1,5 +1,6 @@
 const Question = require('../../../model/questionsModel')
 const UserContact = require('../../../model/usercontactSchema')
+const { sendContactEmail } = require('../function/function')
 
 const createQuestion = async (req,res) => {
     try{
@@ -36,10 +37,14 @@ const contactDetail = async (req, res) => {
       const newContact = new UserContact({name, email, phone, message})
 
       await newContact.save();
-      res.status(200).json({msg: "User contact details saved", newContact})
+
+      await sendContactEmail({name, email, phone, message})
+
+      res.status(200).json({msg: "User contact details saved and email sent", newContact})
     }
     catch(err){
         console.log(`Error on adding user contact detail controller : ${err.message}`)
+        res.status(500).json({ERROR: err.message})
     }
 }
 
