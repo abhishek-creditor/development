@@ -8,6 +8,7 @@ const session = require('express-session');
 const passport = require('passport')
 const connection = require('./config/db');
 const authRoutes = require("./modules/authentication/routes/auth.routes");
+const membershipRoutes = require("./modules/Membership/routes/membershipRoutes")
 
 
 
@@ -37,6 +38,7 @@ app.get('/', (req,res) => {
 
 
 app.use('/api/auth', authRoutes);
+app.use('/membership', membershipRoutes)
 
 app.listen(PORT, async () => {
     try{
