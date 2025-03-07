@@ -39,8 +39,8 @@ app.get('/', (req,res) => {
 
 
 app.use('/api/auth', authRoutes);
-app.use('/membership', membershipRoutes)
-app.use('/chatbot', chatbotRoutes)
+app.use('/api/membership', membershipRoutes)
+app.use('/api/chatbot', chatbotRoutes)
 
 app.listen(PORT, async () => {
     try{

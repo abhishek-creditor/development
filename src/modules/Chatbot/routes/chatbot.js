@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { createQuestion, getQuestion, contactDetail } = require('../controller/chatbotController')
+const { createQuestion, getQuestions, contactDetail } = require('../controller/chatbotController')
 
 router.get('/', (req,res) => {
     res.send("This is the chatbot routes")
@@ -10,7 +10,7 @@ router.get('/', (req,res) => {
 // creating the catbot
 
 router.post('/create', createQuestion);
-router.get('/question/:id', getQuestion)
+router.get('/question/:section', getQuestions)
 router.post('/contact-detail', contactDetail)
 
 
