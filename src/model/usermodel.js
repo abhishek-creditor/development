@@ -31,6 +31,11 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Membership',
       default: null
+    },
+    gender : {
+      type: String,
+      required: true,
+      enum: ['male', 'female']
     }
   },
   { timestamps: true }
