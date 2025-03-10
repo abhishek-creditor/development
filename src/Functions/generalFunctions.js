@@ -5,27 +5,23 @@ const getUserMember = async (userId) => {
     try {
         console.log("Fetching user membership...");
 
-        // Convert userId to ObjectId (important for MongoDB queries)
         const objectId = new mongoose.Types.ObjectId(userId);
 
-        // Find the user first
         const user = await User.findById(objectId).select("-password -__v");
 
-        if (!user) return null; // Return null if the user is not found
+        if (!user) return null; 
 
         console.log("User role:", user.role);
 
-        // If the user is NOT a master_class_member, return only the user details
         if (user.role !== "master_class_member") return user;
 
-        // If the user is a master_class_member, join the Membership details
         const result = await User.aggregate([
             { $match: { _id: objectId } },
             {
                 $lookup: {
-                    from: "memberships", // Target membership collection
-                    localField: "membershipId", // Reference field in users
-                    foreignField: "_id", // Field in membership collection
+                    from: "memberships", 
+                    localField: "membershipId", 
+                    foreignField: "_id", 
                     as: "membershipDetails"
                 }
             },
@@ -44,7 +40,7 @@ const getUserMember = async (userId) => {
             }
         ]);
 
-        return result.length > 0 ? result[0] : user; // Return aggregated user if found, else original user
+        return result.length > 0 ? result[0] : user; 
     } catch (error) {
         console.error("Error fetching user data:", error);
         throw error;
