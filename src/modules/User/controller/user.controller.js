@@ -6,10 +6,13 @@ const bcrypt = require('bcryptjs');
 
 const getUserById = async (req, res) => {
     try{
-       const {userId} = req.params;
 
-       const newUserId = new mongoose.Types.ObjectId(userId);
-       const user = await User.aggregate([
+       const newUserId = new mongoose.Types.ObjectId(req.user.id);
+
+       if(req.user.role !== 'master_class_member') {
+        return res.status(201).json({user: req.user})
+       }
+        const user = await User.aggregate([
         {
             $match: {
                 _id: newUserId
@@ -59,7 +62,7 @@ const updateUserProfile = async (req, res) => {
 
 const updateEmail = async (req, res) => {
     try{
-       const {userId} = req.params
+       const userId = req.user.id;
        const { email } = req.body;
        const userExist = await User.findById(userId);
          if(!userExist) {
