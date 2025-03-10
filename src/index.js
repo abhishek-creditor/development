@@ -10,7 +10,7 @@ const connection = require('./config/db');
 const authRoutes = require("./modules/authentication/routes/auth.routes");
 const membershipRoutes = require("./modules/Membership/routes/membershipRoutes")
 const chatbotRoutes= require('./modules/Chatbot/routes/chatbot')
-const userRoutes = require('./modules/User/routes/user.routes')
+const userRoute = require('./modules/User/routes/user.routes')
 
 
 
@@ -40,14 +40,9 @@ app.get('/', (req,res) => {
 
 
 app.use('/api/auth', authRoutes);
-<<<<<<< Updated upstream
-app.use('/membership', membershipRoutes)
-app.use('/chatbot', chatbotRoutes)
-=======
 app.use('/api/membership', membershipRoutes)
 app.use('/api/chatbot', chatbotRoutes)
-app.use('/api/user', userRoutes)
->>>>>>> Stashed changes
+app.use('/api/user', userRoute)
 
 app.listen(PORT, async () => {
     try{
