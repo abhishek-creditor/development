@@ -47,13 +47,19 @@ const generateToken = (res, user) => {
     const expiresAt = new Date(Date.now() + expiresIn * 1000); // Convert to milliseconds
 
     const payload = {
-        id: user._id
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
     };
 
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn });
+    console.log();
+    
 
-    // console.log(token);
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn});
 
+    console.log(token);
+    
 
     // Set token in cookie
     res.cookie("token", token, {
