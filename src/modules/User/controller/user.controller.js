@@ -85,9 +85,10 @@ const verifyOTP = async (req, res) => {
         if(!otpRecord){
             return res.status(400).json('Invalid OTP');
         }
-      const newEmail = await User.findOneAndUpdate({
-        email
-      })
+     
+      
+      const newEmail = await User.findOneAndUpdate({_id: req.user.id}, {email})
+      console.log('New Email', newEmail)
       await OTP.deleteOne({email});
       const user = await User.findOne({email});
       res.status(201).json({msg: `Email updated successfully`, user});
