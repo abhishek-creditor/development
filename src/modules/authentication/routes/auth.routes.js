@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const passport = require('passport');
-const {verifyToken} = require("../../../middleware/authMiddleware");
-const { registerUser, verifyOTP, logoutUser, loginUser} = require('../controller/auth.controller');
-const {generateToken} = require('../function/function')
+const { verifyToken } = require("../../../middleware/authMiddleware");
+const { registerUser, verifyOTP, logoutUser, loginUser , forgotPassword, resetPassword} = require('../controller/auth.controller');
+const { generateToken, verifyResetToken } = require('../function/function')
 
 router.get('/', (req, res) => {
     res.send("This is an Auth Route")
@@ -13,6 +13,8 @@ router.post('/register', registerUser);
 router.post('/login', loginUser);
 router.get('/logout', logoutUser);
 router.post('/verify-otp', verifyOTP);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password/", verifyResetToken, resetPassword);
 
 
 // Initiate Google OAuth login
@@ -31,7 +33,7 @@ router.get('/google/callback', (req, res, next) => {
 });
 
 // Route to confirm login (manual or OAuth)
-router.get('/check',verifyToken, (req, res) => {
+router.get('/check', verifyToken, (req, res) => {
     if (req.user) {
         res.status(200).json({ msg: 'User login success', user: req.user });
     } else {

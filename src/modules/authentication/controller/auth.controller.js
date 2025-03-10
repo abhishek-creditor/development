@@ -1,5 +1,6 @@
 const User = require("../../../model/usermodel");
 const bcrypt = require("bcryptjs");
+const jwt = require('jsonwebtoken');
 const { generateOtp, sendOTP } = require("../function/function");
 const OTP = require("../../../model/OTP");
 const { generateToken, clearToken } = require("../function/function");
@@ -120,4 +121,32 @@ const verifyOTP = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, verifyOTP, loginUser, logoutUser };
+const forgotPassword = async (req, res) => {
+  const { email } = req.body;
+
+  // Check if user exists
+  const user = await User.findOne({ email });
+  if (!user) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  // Generate JWT token with expiration
+  const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, { expiresIn: '5m' });
+
+  res.json({ message: 'Reset token generated', token: resetToken });
+
+};
+
+const resetPassword = async (req, res) => {
+  const { password } = req.body;
+
+  // Hash new password
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  // Update password in the database
+  await User.updateOne({ email: req.email }, { password: hashedPassword });
+
+  res.json({ message: 'Password reset successful' });
+};
+
+module.exports = { registerUser, verifyOTP, loginUser, logoutUser , forgotPassword, resetPassword};

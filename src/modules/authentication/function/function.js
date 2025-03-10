@@ -8,10 +8,10 @@ const generateOtp = async (email) => {
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
     await OTP.deleteOne({ email });
     await OTP.create({ email, otp, expiresAt });
-    return otp; 
-  };
-  
-const sendOTP = async (email, otp) => {
+    return otp;
+};
+
+const sendOTP = async (email, otp, subject, text) => {
     const transporter = nodemailer.createTransport({
         service: 'gmail',
         secure: true,
@@ -24,8 +24,8 @@ const sendOTP = async (email, otp) => {
     const mailOptions = {
         from: process.env.EMAIL_USER,
         to: email,
-        subject: `OTP Verification`,
-        text: `Hello there \n Your OTP code is ${otp}. It will be expire in 5 minutes.`
+        subject: subject || `OTP Verification`,
+        text: text || `Hello there \n Your OTP code is ${otp}. It will be expire in 5 minutes.`
     };
 
     await transporter.sendMail(mailOptions)
@@ -48,22 +48,39 @@ const generateToken = (res, user) => {
 
     const payload = {
         id: user._id
-    };    
+    };
 
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn});
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn });
 
     // console.log(token);
-    
+
 
     // Set token in cookie
     res.cookie("token", token, {
         httpOnly: true, // Prevents client-side JS access
         secure: false, // Only sends cookie over HTTPS in production
-        expires : expiresAt
+        expires: expiresAt
     });
     return;
 };
 
+// Middleware to verify token
+const verifyResetToken = (req, res, next) => {
+    const token = req.headers['reset-token']; // Get token from headers
+
+    if (!token) {
+        return res.status(401).json({ message: 'Token is required' });
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.email = decoded.email; // Attach email to request
+        next();
+    } catch (error) {
+        return res.status(400).json({ message: 'Invalid or expired token' });
+    }
+};
 
 
-module.exports = { generateOtp, sendOTP, clearToken, generateToken};
+
+module.exports = { generateOtp, sendOTP, clearToken, generateToken, verifyResetToken };
