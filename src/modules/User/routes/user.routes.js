@@ -6,8 +6,9 @@ const { verifyToken } = require('../../../middleware/authMiddleware')
 router.use(verifyToken);
 
 router.get("/", getUserById);
-router.put('/update/:userId', updateUserProfile);
-router.post('/updateEmail', updateEmail);
+router.put('/update', updateUserProfile);
+router.post('/update-image', updateUserProfileImage);
+router.post('/update-email', updateEmail);
 router.put('/verify-otp', verifyOTP);
 router.put('/updatePassword/:userId', updatePassword);
 
