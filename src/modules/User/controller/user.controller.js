@@ -69,21 +69,20 @@ const updateEmail = async (req, res) => {
               return res.status(404).json('User not found');
          }
 
-        const otp = await generateOtp(email);
-        await sendOTP(email, otp);
-      
-        return res.status(200).json({msg: 'OTP sent to your email!'});
-    }
-    catch(error) {
-        console.log(`Error in updateEmail: ${error}`);
-        res.status(500).json(`Error in updateEmail: ${error}`);
-    }
-}
+    const otp = await generateOtp(email);
+    await sendOTP(email, otp);
+
+    return res.status(200).json({ msg: "OTP sent to your email!" });
+  } catch (error) {
+    console.log(`Error in updateEmail: ${error}`);
+    res.status(500).json(`Error in updateEmail: ${error}`);
+  }
+};
 
 const verifyOTP = async (req, res) => {
-    try{
-     const {email, otp} = req.body;
-     const otpRecord = await OTP.findOne({email, otp});
+  try {
+    const { email, otp } = req.body;
+    const otpRecord = await OTP.findOne({ email, otp });
 
         if(!otpRecord){
             return res.status(400).json('Invalid OTP');
@@ -103,29 +102,32 @@ const verifyOTP = async (req, res) => {
 }
 
 const updatePassword = async (req, res) => {
-    try{
-       const {userId} = req.params;
-       const { password, newPassword } = req.body;
-       const userExist = await User.findById(userId);
-            if(!userExist) {
-                return res.status(404).json('User not found');
-            }
-        const isMatch = await bcrypt.compare(password, userExist.password);
-        if(!isMatch) {
-            return res.status(400).json('Invalid password');
-        }
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(newPassword, salt);
-        const updatedPassword = await User.findByIdAndUpdate(userId, {password: hashedPassword}, {new: true, runValidators: true});
-        res.status(200).json({msg: `Password updated successfully`, updatedPassword});
+  try {
+    const { userId } = req.params;
+    const { password, newPassword } = req.body;
+    const userExist = await User.findById(userId);
+    if (!userExist) {
+      return res.status(404).json("User not found");
     }
-    catch(error) {
-        console.log(`Error in updatePassword: ${error}`);
-        res.status(500).json(`Error in updatePassword: ${error}`);
+    const isMatch = await bcrypt.compare(password, userExist.password);
+    if (!isMatch) {
+      return res.status(400).json("Invalid password");
     }
-}
-
-
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+    const updatedPassword = await User.findByIdAndUpdate(
+      userId,
+      { password: hashedPassword },
+      { new: true, runValidators: true }
+    );
+    res
+      .status(200)
+      .json({ msg: `Password updated successfully`, updatedPassword });
+  } catch (error) {
+    console.log(`Error in updatePassword: ${error}`);
+    res.status(500).json(`Error in updatePassword: ${error}`);
+  }
+};
 
 module.exports = {
   getUserById,
@@ -134,5 +136,5 @@ module.exports = {
   verifyOTP,
   updatePassword,
   updateUserProfileImage,
-  uploadeMiddleware
+  uploadeMiddleware,
 };

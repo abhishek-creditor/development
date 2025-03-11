@@ -8,7 +8,7 @@ router.use(verifyToken);
 router.get("/", getUserById);
 router.put('/update', updateUserProfile);
 router.post('/update-image', updateUserProfileImage);
-router.post('/updateEmail', updateEmail);
+router.post('/update-email', updateEmail);
 router.put('/verify-otp', verifyOTP);
 router.put('/updatePassword/:userId', updatePassword);
 
