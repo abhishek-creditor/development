@@ -26,6 +26,7 @@ const userSchema = new mongoose.Schema(
     },
     image: {
       type: String,
+      default: ''
     },
     membershipId : {
       type: mongoose.Schema.Types.ObjectId,

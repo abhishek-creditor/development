@@ -89,22 +89,25 @@ const logoutUser = async (req, res) => {
 
 const verifyOTP = async (req, res) => {
   try {
-    const { name, email, password, phone, otp } = req.body;
+    const { name, email, password, phone, gender, otp } = req.body;
 
     const otpRecord = await OTP.findOne({ email, otp });
+    console.log(otpRecord, "otpRecord");
 
     if (!otpRecord) {
       return res.status(400).json({ message: "Invalid OTP" });
     }
 
+    console.log('Everything good till now')
     const hashedPassword = await bcrypt.hash(password, 10);
+    console.log(hashedPassword, "hashedPassword");
 
     const newUser = new User({
       name,
       email,
       phone,
       password: hashedPassword,
-      phone,
+      gender
     });
     console.log(newUser);
     generateToken(res, newUser);

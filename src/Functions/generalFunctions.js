@@ -7,7 +7,7 @@ const getUserMember = async (userId) => {
 
         const objectId = new mongoose.Types.ObjectId(userId);
 
-        const user = await User.findById(objectId).select("-password -__v");
+        const user = await User.findById(objectId);
 
         if (!user) return null; 
 
@@ -26,19 +26,9 @@ const getUserMember = async (userId) => {
                 }
             },
             { $unwind: { path: "$membershipDetails", preserveNullAndEmptyArrays: true } },
-            {
-                $project: {
-                    _id: 1,
-                    name: 1,
-                    email: 1,
-                    phone: 1,
-                    role: 1,
-                    "membershipDetails.start_date": 1,
-                    "membershipDetails.end_date": 1,
-                    "membershipDetails.auto_renewal": 1
-                }
-            }
         ]);
+
+        console.log("Membership details:", result[0])
 
         return result.length > 0 ? result[0] : user; 
     } catch (error) {

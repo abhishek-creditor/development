@@ -1,41 +1,17 @@
 const User = require('../../../model/usermodel');
-const mongoose = require('mongoose');
 const { generateOtp, sendOTP } = require('../function/function');
 const OTP = require("../../../model/OTP");
 const bcrypt = require('bcryptjs');
+const multer = require('multer');
+const cloudinary = require('../../../config/cloudinaryConfig');
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+const fs = require('fs');
 
 const getUserById = async (req, res) => {
     try{
-
-       const newUserId = new mongoose.Types.ObjectId(req.user.id);
-
-       if(req.user.role !== 'master_class_member') {
-        return res.status(201).json({user: req.user})
-       }
-        const user = await User.aggregate([
-        {
-            $match: {
-                _id: newUserId
-            }
-        },
-        {
-            $lookup: {
-                from: 'memberships',
-                localField: 'membershipId',
-                foreignField: '_id',
-                as: 'membership'
-            }
-        },
-         {  
-            $unwind: { path: '$membership' }
-         }
-       ])
-
-       if(!user) {
-           return res.status(404).json('User not found');
-       }
-
-       res.status(200).json({user});
+       console.log(req.user._id, "GET_USER_BY_ID")
+       res.status(200).json(req.user);
     }
     catch(error) {
         console.log(`Error in getUserById: ${error}`);
@@ -45,7 +21,7 @@ const getUserById = async (req, res) => {
 
 const updateUserProfile = async (req, res) => {
     try{
-      const {userId} = req.params;
+      const userId = req.user._id;
       const { name, phone, gender} = req.body;
       const userExist = await User.findById(userId);
         if(!userExist) {
@@ -60,9 +36,33 @@ const updateUserProfile = async (req, res) => {
     }
 }
 
+const updateUserProfileImage = async (req, res) => {
+    try {
+    const file = req.files.image;
+    const userId = req.user._id;
+    console.log("UPDATE_USER_PROFILE_IMAGE", req.user)
+    const result = cloudinary.uploader.upload(file.tempFilePath, {
+        folder: 'profile-pictures',
+        public_id: `${req.user._id}`,
+        resource_type: 'image'
+    });
+ 
+    const updatedUser = await User.findByIdAndUpdate(userId, {image: (await result).secure_url}, {new: true, runValidators: true});
+
+    fs.unlinkSync(file.tempFilePath);
+
+     return res.status(200).json({msg: `Profile Picture updated successfully`, imageURL: result.secure_url, updatedUser});
+    } catch (error) {
+      console.error('Error in updateUserProfileImage:', error);
+      return res.status(500).json({ message: 'Server error', error: error.message });
+    }
+  };
+
+const uploadeMiddleware = upload.single('image');
+
 const updateEmail = async (req, res) => {
     try{
-       const userId = req.user.id;
+       const userId = req.user._id;
        const { email } = req.body;
        const userExist = await User.findById(userId);
          if(!userExist) {
@@ -90,7 +90,7 @@ const verifyOTP = async (req, res) => {
         }
      
       
-      const newEmail = await User.findOneAndUpdate({_id: req.user.id}, {email})
+      const newEmail = await User.findOneAndUpdate({_id: req.user._id}, {email})
       console.log('New Email', newEmail)
       await OTP.deleteOne({email});
       const user = await User.findOne({email});
@@ -132,5 +132,7 @@ module.exports = {
   updateUserProfile,
   updateEmail,
   verifyOTP,
-  updatePassword
+  updatePassword,
+  updateUserProfileImage,
+  uploadeMiddleware
 };

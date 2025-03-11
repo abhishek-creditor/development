@@ -1,11 +1,6 @@
 const mongoose = require('mongoose');
 
 const membershipSchema = new mongoose.Schema({
-    user_id: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true
-    },
     start_date: {
         type: Date,
         required: true

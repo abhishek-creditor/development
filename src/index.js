@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 9000;
 const session = require('express-session');
 const passport = require('passport')
 const connection = require('./config/db');
+const fileUpload = require('express-fileupload');
 const authRoutes = require("./modules/authentication/routes/auth.routes");
 const membershipRoutes = require("./modules/Membership/routes/membershipRoutes")
 const chatbotRoutes= require('./modules/Chatbot/routes/chatbot')
@@ -15,6 +16,10 @@ const userRoute = require('./modules/User/routes/user.routes')
 
 
 app.use(express.json());
+app.use(fileUpload({
+    useTempFiles: true
+}));
+
 app.use(cookieParser());
 app.use(cors({
     origin: 'http://localhost:5173',
