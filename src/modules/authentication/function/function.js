@@ -1,15 +1,7 @@
-const OTP = require('../../../model/OTP');
 const nodemailer = require('nodemailer');
 const jwt = require("jsonwebtoken");
 
-const generateOtp = async (email) => {
 
-    const otp = Math.floor(1000 + Math.random() * 9000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-    await OTP.deleteOne({ email });
-    await OTP.create({ email, otp, expiresAt });
-    return otp;
-};
 
 const sendOTP = async (email, otp, subject, text) => {
     const transporter = nodemailer.createTransport({
@@ -31,7 +23,6 @@ const sendOTP = async (email, otp, subject, text) => {
     await transporter.sendMail(mailOptions)
 }
 
-// Middleware to clear token (logout)
 const clearToken = (res) => {
     res.clearCookie("token", {
         httpOnly: true,
@@ -40,17 +31,17 @@ const clearToken = (res) => {
     });
 };
 
-// Middleware to generate access token
 const generateToken = (res, user) => {
 
     const expiresIn = 30 * 24 * 60 * 60; // 30 days in seconds
     const expiresAt = new Date(Date.now() + expiresIn * 1000); // Convert to milliseconds
 
     const payload = {
-        id: user._id,
+        id: user.id,
         name: user.name,
         email: user.email,
         phone: user.phone,
+        gender: user.gender
     };
 
 
@@ -68,7 +59,6 @@ const generateToken = (res, user) => {
     return;
 };
 
-// Middleware to verify token
 const verifyResetToken = (req, res, next) => {
     const token = req.headers['reset-token']; // Get token from headers
 
@@ -87,4 +77,4 @@ const verifyResetToken = (req, res, next) => {
 
 
 
-module.exports = { generateOtp, sendOTP, clearToken, generateToken, verifyResetToken };
+module.exports = {sendOTP, clearToken, generateToken, verifyResetToken };

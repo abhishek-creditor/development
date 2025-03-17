@@ -1,16 +1,7 @@
 const OTP = require('../../../model/OTP');
 const nodemailer = require('nodemailer');
 const jwt = require("jsonwebtoken");
-const User = require('../../../model/usermodel');
 
-const generateOtp = async (email) => {
-
-    const otp = Math.floor(1000 + Math.random() * 9000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-    await OTP.deleteOne({ email });
-    await OTP.create({ email, otp, expiresAt });
-    return otp; 
-  };
   
 const sendOTP = async (email, otp) => {
     const transporter = nodemailer.createTransport({
@@ -34,4 +25,4 @@ const sendOTP = async (email, otp) => {
 
 
 
-module.exports = { generateOtp, sendOTP};
+module.exports = {sendOTP};

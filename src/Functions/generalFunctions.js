@@ -1,40 +1,40 @@
-const mongoose = require("mongoose");
-const User = require("../model/usermodel");
+// const mongoose = require("mongoose");
+// const User = require("../model/usermodel");
 
-const getUserMember = async (userId) => {
-    try {
-        console.log("Fetching user membership...");
+// const getUserMember = async (userId) => {
+//     try {
+//         console.log("Fetching user membership...");
 
-        const objectId = new mongoose.Types.ObjectId(userId);
+//         const objectId = new mongoose.Types.ObjectId(userId);
 
-        const user = await User.findById(objectId);
+//         const user = await User.findById(objectId);
 
-        if (!user) return null; 
+//         if (!user) return null; 
 
-        console.log("User role:", user.role);
+//         console.log("User role:", user.role);
 
-        if (user.role !== "master_class_member") return user;
+//         if (user.role !== "master_class_member") return user;
 
-        const result = await User.aggregate([
-            { $match: { _id: objectId } },
-            {
-                $lookup: {
-                    from: "memberships", 
-                    localField: "membershipId", 
-                    foreignField: "_id", 
-                    as: "membershipDetails"
-                }
-            },
-            { $unwind: { path: "$membershipDetails", preserveNullAndEmptyArrays: true } },
-        ]);
+//         const result = await User.aggregate([
+//             { $match: { _id: objectId } },
+//             {
+//                 $lookup: {
+//                     from: "memberships", 
+//                     localField: "membershipId", 
+//                     foreignField: "_id", 
+//                     as: "membershipDetails"
+//                 }
+//             },
+//             { $unwind: { path: "$membershipDetails", preserveNullAndEmptyArrays: true } },
+//         ]);
 
-        console.log("Membership details:", result[0])
+//         console.log("Membership details:", result[0])
 
-        return result.length > 0 ? result[0] : user; 
-    } catch (error) {
-        console.error("Error fetching user data:", error);
-        throw error;
-    }
-};
+//         return result.length > 0 ? result[0] : user; 
+//     } catch (error) {
+//         console.error("Error fetching user data:", error);
+//         throw error;
+//     }
+// };
 
-module.exports = { getUserMember };
+// module.exports = { getUserMember };

@@ -2,19 +2,19 @@ const express = require('express');
 const router = express.Router();
 const passport = require('passport');
 const { verifyToken } = require("../../../middleware/authMiddleware");
-const { registerUser, verifyOTP, logoutUser, loginUser , forgotPassword, resetPassword} = require('../controller/auth.controller');
+const { sendOTPController, verifyOTP, logoutUser, loginUser , forgotPassword, resetPassword} = require('../controller/auth.controller');
 const { generateToken, verifyResetToken } = require('../function/function')
 
 router.get('/', (req, res) => {
     res.send("This is an Auth Route")
 })
 
-router.post('/register', registerUser);
+router.post('/send-otp', sendOTPController);
 router.post('/login', loginUser);
 router.get('/logout', logoutUser);
 router.post('/verify-otp', verifyOTP);
 router.post("/forgot-password", forgotPassword);
-router.post("/reset-password/", verifyResetToken, resetPassword);
+router.post("/reset-password", resetPassword);
 
 
 // Initiate Google OAuth login

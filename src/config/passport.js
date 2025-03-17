@@ -1,6 +1,7 @@
 // config/passport.js
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const User = require('../model/usermodel');
+const { findByEmail } = require('../model/usermodel')
 
 module.exports = (passport) => {
     passport.use(

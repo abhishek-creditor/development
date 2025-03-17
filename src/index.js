@@ -6,11 +6,11 @@ const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
 const passport = require("passport");
-const connection = require("./config/db");
+const db = require('./config/db')
 const fileUpload = require("express-fileupload");
 const authRoutes = require("./modules/authentication/routes/auth.routes");
-const membershipRoutes = require("./modules/Membership/routes/membershipRoutes");
-const chatbotRoutes = require("./modules/Chatbot/routes/chatbot");
+// const membershipRoutes = require("./modules/Membership/routes/membershipRoutes");
+// const chatbotRoutes = require("./modules/Chatbot/routes/chatbot");
 const userRoute = require("./modules/User/routes/user.routes");
 
 app.use(express.json());
@@ -45,15 +45,23 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-app.use("/api/membership", membershipRoutes);
-app.use("/api/chatbot", chatbotRoutes);
+// app.use("/api/membership", membershipRoutes);
+// app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/user", userRoute);
 
-app.listen(PORT, async () => {
+
+
+(async function initialize() { 
   try {
-    await connection();
-  } catch (err) {
-    console.log(`Error : `, err);
+    const result = await db.query('SELECT NOW()');
+    console.log(`✅ Database connected at: ${result.rows[0].now}`);
+
+    app.listen(PORT, () => {
+      console.log(`🚀 Server is running on port ${PORT}`);
+    });
+
+  } catch (error) {
+    console.error('❌ Error connecting to the database:', error.message);
+    process.exit(1);
   }
-  console.log(`Server is running on port ${PORT}`);
-});
+})();   

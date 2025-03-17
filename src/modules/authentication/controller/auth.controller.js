@@ -1,33 +1,25 @@
 const User = require("../../../model/usermodel");
 const bcrypt = require("bcryptjs");
 const jwt = require('jsonwebtoken');
-const { generateOtp, sendOTP } = require("../function/function");
-const OTP = require("../../../model/OTP");
+const { sendOTP } = require("../function/function");
 const { generateToken, clearToken } = require("../function/function");
+const { createOTP, findOTP, deleteOTP} = require('../../../model/OTP');
+const { createUser, findByEmail, updatePassword, checkEmailOrPhone} = require("../../../model/usermodel")
 
-const registerUser = async (req, res) => {
+const sendOTPController = async (req, res) => {
   try {
-    const { name, email, phone, password } = req.body;
+    const { email, phone } = req.body;
 
-    const existingUser = await User.findOne({
-      $or: [{ email }, { phone }],
-    });
+    const checkUser = await checkEmailOrPhone(email, phone)
 
-    if (existingUser) {
-      if (existingUser.email === email) {
-        return res.status(400).json({
-          message: `User already exists with email ${email}, please login`,
-        });
-      }
-      if (existingUser.phone === phone) {
-        return res
-          .status(400)
-          .json({ message: `Phone number ${phone} is already registered` });
-      }
+    if(checkUser) {
+      return res.status(400).json({
+        message: `User already exists with email ${email}, please login`,
+      });
     }
 
-    const otp = await generateOtp(email);
-    await sendOTP(email, otp);
+    const otp = await createOTP(email);
+    await sendOTP(email, otp.otp);
     return res.status(200).json({ message: "OTP sent to your email!" });
   } catch (error) {
     console.log(`Error on registration: `, error);
@@ -39,8 +31,7 @@ const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const existingUser = await User.findOne({ email });
-    console.log(existingUser);
+    const existingUser = await findByEmail(email);
 
     if (existingUser) {
       const isCorrectPssword = await bcrypt.compare(
@@ -91,8 +82,7 @@ const verifyOTP = async (req, res) => {
   try {
     const { name, email, password, phone, gender, otp } = req.body;
 
-    const otpRecord = await OTP.findOne({ email, otp });
-    console.log(otpRecord, "otpRecord");
+    const otpRecord = await findOTP(email, otp);
 
     if (!otpRecord) {
       return res.status(400).json({ message: "Invalid OTP" });
@@ -102,18 +92,13 @@ const verifyOTP = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
     console.log(hashedPassword, "hashedPassword");
 
-    const newUser = new User({
-      name,
-      email,
-      phone,
-      password: hashedPassword,
-      gender
-    });
-    console.log(newUser);
-    generateToken(res, newUser);
-    await newUser.save();
 
-    await OTP.deleteOne({ email });
+    const newUser = await createUser(name, email, hashedPassword, phone, gender)
+
+    console.log(newUser, 'New User');
+    generateToken(res, newUser);
+
+    await deleteOTP(email, otp);
 
     res.status(201).json({ message: "User registered successfully!" });
   } catch (error) {
@@ -128,7 +113,7 @@ const forgotPassword = async (req, res) => {
   const { email } = req.body;
 
   // Check if user exists
-  const user = await User.findOne({ email });
+  const user = await findByEmail(email);
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
   }
@@ -141,15 +126,26 @@ const forgotPassword = async (req, res) => {
 };
 
 const resetPassword = async (req, res) => {
+  try{
+    const { email } = req;
   const { password } = req.body;
 
-  // Hash new password
+  // Hash password
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  // Update password in the database
-  await User.updateOne({ email: req.email }, { password: hashedPassword });
 
-  res.json({ message: 'Password reset successful' });
+  // Update password
+  const updatedUser = await updatePassword(email, hashedPassword);
+
+  if (!updatedUser) {
+    return res.status(500).json({ message: 'Error updating password' });
+  }
+
+  res.json({ message: 'Password updated successfully' });
+  }
+  catch(error){
+    res.status(500).json({ message: 'Error updating password', error: error.message });
+  }
 };
 
-module.exports = { registerUser, verifyOTP, loginUser, logoutUser , forgotPassword, resetPassword};
+module.exports = { sendOTPController, verifyOTP, loginUser, logoutUser , forgotPassword, resetPassword};
