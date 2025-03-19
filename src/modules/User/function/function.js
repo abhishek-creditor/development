@@ -1,4 +1,3 @@
-const OTP = require('../../../model/OTP');
 const nodemailer = require('nodemailer');
 const jwt = require("jsonwebtoken");
 
