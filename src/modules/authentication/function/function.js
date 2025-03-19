@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer');
 const jwt = require("jsonwebtoken");
+const redisClient = require("../../../config/Redis");
 
 
 
@@ -76,5 +77,38 @@ const verifyResetToken = (req, res, next) => {
 };
 
 
+const storeOTP = async (key, otp, ttl = 180) => {
+  try {
+    await redisClient.setex(`otp:${key}`, ttl, otp);
+    console.log(`OTP stored for ${key}`);
+  } catch (error) {
+    console.error("Error storing OTP:", error);
+  }
+};
 
-module.exports = {sendOTP, clearToken, generateToken, verifyResetToken };
+
+const getOTP = async (key) => {
+  try {
+    return await redisClient.get(`otp:${key}`);
+  } catch (error) {
+    console.error("Error retrieving OTP:", error);
+    return null;
+  }
+};
+
+
+const deleteOTP = async (key) => {
+  try {
+    await redisClient.del(`otp:${key}`);
+    console.log(`OTP deleted for ${key}`);
+  } catch (error) {
+    console.error("Error deleting OTP:", error);
+  }
+};
+
+module.exports = { storeOTP, getOTP, deleteOTP };
+
+
+
+
+module.exports = {sendOTP, clearToken, generateToken, verifyResetToken , storeOTP, getOTP, deleteOTP};

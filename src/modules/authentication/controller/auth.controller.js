@@ -3,7 +3,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require('jsonwebtoken');
 const { sendOTP } = require("../function/function");
 const { generateToken, clearToken } = require("../function/function");
-const { createOTP, findOTP, deleteOTP} = require('../../../model/OTP');
+const { storeOTP, getOTP, deleteOTP } = require("../function/function");
 const { createUser, findByEmail, updatePassword, checkEmailOrPhone} = require("../../../model/usermodel")
 
 const sendOTPController = async (req, res) => {
@@ -18,8 +18,9 @@ const sendOTPController = async (req, res) => {
       });
     }
 
-    const otp = await createOTP(email);
-    await sendOTP(email, otp.otp);
+  const otp = Math.floor(100000 + Math.random() * 900009).toString();
+  await storeOTP(email, otp);
+    await sendOTP(email, otp);
     return res.status(200).json({ message: "OTP sent to your email!" });
   } catch (error) {
     console.log(`Error on registration: `, error);
@@ -83,7 +84,7 @@ const verifyOTP = async (req, res) => {
   try {
     const { first_name, last_name, email, password, phone, gender, otp } = req.body;
 
-    const otpRecord = await findOTP(email, otp);
+    const otpRecord = await getOTP(email);
 
     if (!otpRecord) {
       return res.status(400).json({ message: "Invalid OTP" });

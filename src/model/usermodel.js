@@ -30,7 +30,6 @@ const findUserById = async (id) => {
     const result = await db.query(query, values);
     return result.rows[0] || null;
   } catch (error) {
-    s;
     throw new Error(`Error finding user by email: ${error.message}`);
   }
 };
