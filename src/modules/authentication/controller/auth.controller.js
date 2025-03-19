@@ -86,7 +86,7 @@ const verifyOTP = async (req, res) => {
 
     const otpRecord = await getOTP(email);
 
-    if (!otpRecord) {
+    if (otpRecord !== otp) {
       return res.status(400).json({ message: "Invalid OTP" });
     }
 

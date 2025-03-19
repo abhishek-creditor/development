@@ -6,7 +6,7 @@ const storage = multer.memoryStorage();
 const upload = multer({ storage });
 const fs = require('fs');
 const { findByEmail, findUserById, updateUserProfileFunc, updateUserProfilePicFunc, updateUserEmail } = require('../../../model/usermodel');
-const { createOTP, deleteOTP, findOTP } = require('../../../model/OTP');
+const {  deleteOTP, storeOTP, getOTP } = require('../../authentication/function/function');
 
 
 const getUserById = async (req, res) => {
@@ -130,8 +130,10 @@ const updateEmail = async (req, res) => {
               return res.status(404).json('User not found');
          }
 
-    const otp = await createOTP(email);
+    const otp = Math.floor(100000 + Math.random() * 900009).toString();
+    await storeOTP(email, otp);
     console.log(`OTP for email verification`, otp)
+    
     await sendOTP(email, otp);
 
     return res.status(200).json({ msg: "OTP sent to your email!" });
@@ -145,9 +147,9 @@ const verifyOTP = async (req, res) => {
   try {
     const { email, otp } = req.body;
     const userId = req.user.id
-    const otpRecord = await findOTP(email, otp);
+    const otpRecord = await getOTP(email);
 
-        if(!otpRecord){
+        if(otpRecord !== otp) {
             return res.status(400).json('Invalid OTP');
         }
      
