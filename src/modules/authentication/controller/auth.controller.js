@@ -78,9 +78,10 @@ const logoutUser = async (req, res) => {
   }
 };
 
+
 const verifyOTP = async (req, res) => {
   try {
-    const { name, email, password, phone, gender, otp } = req.body;
+    const { first_name, last_name, email, password, phone, gender, otp } = req.body;
 
     const otpRecord = await findOTP(email, otp);
 
@@ -88,22 +89,32 @@ const verifyOTP = async (req, res) => {
       return res.status(400).json({ message: "Invalid OTP" });
     }
 
-    console.log('Everything good till now')
-    const hashedPassword = await bcrypt.hash(password, 10);
+    console.log("Everything good till now");
+
+    const hashedPassword = password ? await bcrypt.hash(password, 10) : null;
     console.log(hashedPassword, "hashedPassword");
 
+    const newUser = await createUser({
+      first_name,
+      last_name,
+      email,
+      password: hashedPassword,
+      phone,
+      gender,
+      authProvider: "local",
+      providerId: null, 
+    });
 
-    const newUser = await createUser(name, email, hashedPassword, phone, gender)
+    console.log(newUser, "New User");
 
-    console.log(newUser, 'New User');
-    generateToken(res, newUser);
+    generateToken(res, newUser.id, newUser.email);
 
     await deleteOTP(email, otp);
 
-    res.status(201).json({ message: "User registered successfully!" });
+    res.status(201).json({ message: "User registered successfully!", user: newUser });
   } catch (error) {
     res.status(500).json({
-      message: "Something went wrong with otp verification",
+      message: "Something went wrong with OTP verification",
       error: error.message,
     });
   }

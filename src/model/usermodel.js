@@ -1,19 +1,25 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 
-const createUser = async (name, email, password, phone, gender) => {
+const createUser = async ({ first_name, last_name, email, password, phone = null, gender = null, authProvider = "local", providerId = null }) => {
   const query = `
-            INSERT INTO users (name, email, password, phone, gender)
-            VALUES ($1, $2, $3, $4, $5)
-            RETURNING id, name, email, created_at, updated_at;
-            `;
-  const values = [name, email, password, phone, gender];
+    INSERT INTO users (first_name, last_name, email, password, phone, gender, auth_provider, provider_id)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    RETURNING id, first_name, email, auth_provider, created_at, updated_at;
+  `;
+
+  const passwordValue = authProvider === "google" ? null : password;
+
+  const values = [first_name, last_name, email, passwordValue, phone, gender, authProvider, providerId];
 
   try {
     const result = await db.query(query, values);
     return result.rows[0];
   } catch (error) {
-    throw new Error(`Error creation user: ${error.message}`);
+    if (error.code === "23505") {
+      throw new Error("Email already exists. Please log in instead.");
+    }
+    throw new Error(`Error creating user: ${error.message}`);
   }
 };
 
