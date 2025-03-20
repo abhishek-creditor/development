@@ -106,9 +106,5 @@ const deleteOTP = async (key) => {
   }
 };
 
-module.exports = { storeOTP, getOTP, deleteOTP };
-
-
-
 
 module.exports = {sendOTP, clearToken, generateToken, verifyResetToken , storeOTP, getOTP, deleteOTP};
