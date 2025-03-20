@@ -36,13 +36,13 @@ const getQuestions = async (req, res) => {
 
 const contactDetail = async (req, res) => {
     try {
-        const { name, email, phone, message } = req.body;
+        const { first_name, last_name, email, phone, message } = req.body;
 
-        const newContact = new UserContact({ name, email, phone, message })
+        const newContact = new UserContact({ first_name, last_name, email, phone, message })
 
         await newContact.save();
 
-        await sendContactEmail({ name, email, phone, message })
+        await sendContactEmail({ first_name, last_name, email, phone, message })
 
         res.status(200).json({ msg: "User contact details saved and email sent", newContact })
     }

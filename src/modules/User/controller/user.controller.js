@@ -5,7 +5,7 @@ const cloudinary = require('../../../config/cloudinaryConfig');
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
 const fs = require('fs');
-const { findByEmail, findUserById, updateUserProfileFunc, updateUserProfilePicFunc, updateUserEmail } = require('../../../model/usermodel');
+const { findByEmail, findUserById, updateUserProfileFunc, updateUserEmail } = require('../../../model/usermodel');
 const {  deleteOTP, storeOTP, getOTP } = require('../../authentication/function/function');
 
 
@@ -30,7 +30,7 @@ const getUserById = async (req, res) => {
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { name, phone, gender } = req.body;
+    const { first_name, last_name, phone, gender } = req.body;
 
     const userExist = await findUserById(userId);
     if (!userExist) {
@@ -39,7 +39,8 @@ const updateUserProfile = async (req, res) => {
 
     // Filtering out undefined fields
     const updates = {};
-    if (name) updates.name = name;
+    if (first_name) updates.first_name = first_name;
+    if (last_name) updates.last_name = last_name;
     if (phone) updates.phone = phone;
     if (gender) updates.gender = gender;
 
@@ -54,31 +55,6 @@ const updateUserProfile = async (req, res) => {
     return res.status(500).json({ msg: `Error updating user profile: ${error.message}` });
   }
 };
-
-
-
-// const updateUserProfileImage = async (req, res) => {
-//     try {
-//     const file = req.files.image;
-//     const userId = req.user.id;
-//     console.log("UPDATE_USER_PROFILE_IMAGE", req.user)
-//     const result = cloudinary.uploader.upload(file.tempFilePath, {
-//         folder: 'profile-pictures',
-//         public_id: `${userId}`,
-//         resource_type: 'image'
-//     });
- 
-//     const updatedUser = await updateUserProfilePicFunc(userId, (await result).secure_url)
-
-//     fs.unlinkSync(file.tempFilePath);
-
-//     console.log({msg: `Profile Picture updated successfully`, result})
-//     return res.status(200).json({msg: `Profile Picture updated successfully`, imageURL: result.secure_url, updatedUser});
-//     } catch (error) {
-//       console.error('Error in updateUserProfileImage:', error);
-//       return res.status(500).json({ message: 'Server error', error: error.message });
-//     }
-//   };
 
 
 
@@ -100,7 +76,9 @@ const updateUserProfileImage = async (req, res) => {
           resource_type: 'image',
       });
 
-      const updatedUser = await updateUserProfilePicFunc(userId, result.secure_url);
+      const updates = {image: result.secure_url}
+
+      const updatedUser = await updateUserProfileFunc(updates, userId);
 
       console.log({ msg: `Profile Picture updated successfully`, result });
 

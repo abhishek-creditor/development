@@ -15,7 +15,8 @@ const userRoute = require("./modules/User/routes/user.routes");
 
 app.use(express.json());
 app.use(fileUpload({
-    useTempFiles: true
+    useTempFiles: true,
+    tempFileDir: "/tmp/"
 }));
 
 app.use(cookieParser());

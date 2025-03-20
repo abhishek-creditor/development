@@ -82,7 +82,7 @@ const logoutUser = async (req, res) => {
 
 const verifyOTP = async (req, res) => {
   try {
-    const { first_name, last_name, email, password, phone, gender, otp } = req.body;
+    const { first_name, last_name, email, password, phone, gender, image, otp } = req.body;
 
     const otpRecord = await getOTP(email);
 
@@ -105,6 +105,7 @@ const verifyOTP = async (req, res) => {
       password: hashedPassword,
       phone,
       gender,
+      image,
       authProvider: "local",
       providerId: null, 
     });
