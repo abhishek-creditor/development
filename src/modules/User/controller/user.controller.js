@@ -1,11 +1,15 @@
-const { generateOtp, sendOTP } = require('../function/function');
+const { sendOTP } = require('../function/function');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const cloudinary = require('../../../config/cloudinaryConfig');
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
+<<<<<<< Updated upstream
 const fs = require('fs');
 const { findByEmail, findUserById, updateUserProfileFunc, updateUserProfilePicFunc, updateUserEmail } = require('../../../model/usermodel');
+=======
+const { findByEmail, findUserById, updateUserProfileFunc, updateUserEmail, updatePassword } = require('../../../model/usermodel');
+>>>>>>> Stashed changes
 const {  deleteOTP, storeOTP, getOTP } = require('../../authentication/function/function');
 
 
@@ -30,7 +34,11 @@ const getUserById = async (req, res) => {
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
+<<<<<<< Updated upstream
     const { name, phone, gender } = req.body;
+=======
+    const { first_name, last_name, phone, gender, email } = req.body;
+>>>>>>> Stashed changes
 
     const userExist = await findUserById(userId);
     if (!userExist) {
@@ -42,6 +50,7 @@ const updateUserProfile = async (req, res) => {
     if (name) updates.name = name;
     if (phone) updates.phone = phone;
     if (gender) updates.gender = gender;
+    if (email) updates.email = email;
 
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ msg: "No valid fields provided for update" });
@@ -93,7 +102,6 @@ const updateUserProfileImage = async (req, res) => {
 
       console.log("UPDATE_USER_PROFILE_IMAGE", req.user);
 
-      // using bufer (avoids temp file storage)
       const result = await cloudinary.uploader.upload(file.tempFilePath, {
           folder: 'profile-pictures',
           public_id: `${userId}`,
@@ -143,18 +151,25 @@ const updateEmail = async (req, res) => {
   }
 };
 
-const verifyOTP = async (req, res) => {
+const verifyOTPForEmail = async (req, res) => {
   try {
     const { email, otp } = req.body;
     const userId = req.user.id
     const otpRecord = await getOTP(email);
 
-        if(otpRecord !== otp) {
+    const otpNumber = Number(otp);
+    const otpRecordNumber = Number(otpRecord);
+
+    if(isNaN(otpNumber) || isNaN(otpRecordNumber)) {
+      return res.status(400).json('Invaid OTP format')
+    }
+    
+        if(otpRecordNumber !== otpNumber) {
             return res.status(400).json('Invalid OTP');
         }
-     
       
-      const newEmail = await updateUserEmail(userId, email)
+      
+      const newEmail = await updateUserProfileFunc({email}, userId)
       console.log('New Email', newEmail)
       await deleteOTP(email)
       const user = await findByEmail(email);
@@ -166,34 +181,43 @@ const verifyOTP = async (req, res) => {
     }
 }
 
-// const updatePassword = async (req, res) => {
-//   try {
-//     const { userId } = req.params;
-//     const { password, newPassword } = req.body;
-//     const userExist = await User.findById(userId);
-//     if (!userExist) {
-//       return res.status(404).json("User not found");
-//     }
-//     const isMatch = await bcrypt.compare(password, userExist.password);
-//     if (!isMatch) {
-//       return res.status(400).json("Invalid password");
-//     }
-//     const salt = await bcrypt.genSalt(10);
-//     const hashedPassword = await bcrypt.hash(newPassword, salt);
-//     const updatedPassword = await User.findByIdAndUpdate(
-//       userId,
-//       { password: hashedPassword },
-//       { new: true, runValidators: true }
-//     );
-//     res
-//       .status(200)
-//       .json({ msg: `Password updated successfully`, updatedPassword });
-//   } catch (error) {
-//     console.log(`Error in updatePassword: ${error}`);
-//     res.status(500).json(`Error in updatePassword: ${error}`);
-//   }
-// };
+const passwordUpdate = async (req, res) => {
+  try {
+    const { password, newPassword } = req.body;
+    const userId = req.user.id;
+
+    const IntUserId = parseInt(userId, 10);
+    if (isNaN(IntUserId)) {
+      return res.status(400).json({ error: "Invalid user ID" });
+    }
+
+    const userExist = await findUserById(IntUserId);
+    if (!userExist) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(password, userExist.password);
+    if (!isMatch) {
+      return res.status(400).json({ error: "Incorrect current password" });
+    }
+
+    const isSamePassword = await bcrypt.compare(newPassword, userExist.password);
+    if (isSamePassword) {
+      return res.status(400).json({ msg: "New password must be different from the old password" });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    const updatedPassword = await updateUserProfileFunc({ password: hashedPassword }, IntUserId);
+
+    res.status(200).json({ msg: "Password updated successfully", updatedPassword });
+  } catch (error) {
+    console.error(`Error in updatePassword: ${error.message}`);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+};
 
 
 
-module.exports = { getUserById, updateUserProfile, updateUserProfileImage, uploadeMiddleware, updateEmail, verifyOTP}
+module.exports = { getUserById, updateUserProfile, updateUserProfileImage, uploadeMiddleware, updateEmail, verifyOTPForEmail, passwordUpdate}

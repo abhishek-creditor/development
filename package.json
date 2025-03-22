@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/Creditors-Academy/creditor_server#readme",
   "dependencies": {
+    "@prisma/client": "^6.5.0",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.5.1",
     "cookie-parser": "^1.4.7",
@@ -36,5 +37,8 @@
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "pg": "^8.14.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.5.0"
   }
 }
