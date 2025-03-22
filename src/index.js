@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 9000;
 const session = require("express-session");
 const passport = require("passport");
 const db = require('./config/db')
+const prisma = require('./config/prismaClient')
 const fileUpload = require("express-fileupload");
 const authRoutes = require("./modules/authentication/routes/auth.routes");
 // const membershipRoutes = require("./modules/Membership/routes/membershipRoutes");
@@ -54,15 +55,15 @@ app.use("/api/user", userRoute);
 
 (async function initialize() { 
   try {
-    const result = await db.query('SELECT NOW()');
-    console.log(`✅ Database connected at: ${result.rows[0].now}`);
+    await prisma.$connect();
+    console.log(`Database connected!!`);
 
     app.listen(PORT, () => {
-      console.log(`🚀 Server is running on port ${PORT}`);
+      console.log(`Server is running on port ${PORT}`);
     });
 
   } catch (error) {
-    console.error('❌ Error connecting to the database:', error.message);
+    console.error('Error connecting to the database:', error.message);
     process.exit(1);
   }
 })();   
