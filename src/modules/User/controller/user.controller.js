@@ -4,12 +4,7 @@ const multer = require('multer');
 const cloudinary = require('../../../config/cloudinaryConfig');
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
-<<<<<<< Updated upstream
-const fs = require('fs');
-const { findByEmail, findUserById, updateUserProfileFunc, updateUserProfilePicFunc, updateUserEmail } = require('../../../model/usermodel');
-=======
 const { findByEmail, findUserById, updateUserProfileFunc, updateUserEmail, updatePassword } = require('../../../model/usermodel');
->>>>>>> Stashed changes
 const {  deleteOTP, storeOTP, getOTP } = require('../../authentication/function/function');
 
 
@@ -34,11 +29,7 @@ const getUserById = async (req, res) => {
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-<<<<<<< Updated upstream
-    const { name, phone, gender } = req.body;
-=======
     const { first_name, last_name, phone, gender, email } = req.body;
->>>>>>> Stashed changes
 
     const userExist = await findUserById(userId);
     if (!userExist) {
@@ -47,10 +38,10 @@ const updateUserProfile = async (req, res) => {
 
     // Filtering out undefined fields
     const updates = {};
-    if (name) updates.name = name;
+    if (first_name) updates.first_name = first_name;
+    if (last_name) updates.last_name = last_name;
     if (phone) updates.phone = phone;
     if (gender) updates.gender = gender;
-    if (email) updates.email = email;
 
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ msg: "No valid fields provided for update" });

@@ -3,41 +3,6 @@ const bcrypt = require("bcryptjs");
 const prisma = require("../config/prismaClient");
 const { authproviders } = require("@prisma/client");
 
-<<<<<<< Updated upstream
-const createUser = async ({ first_name, last_name, email, password, phone = null, gender = null, authProvider = "local", providerId = null }) => {
-  const query = `
-    INSERT INTO users (first_name, last_name, email, password, phone, gender, auth_provider, provider_id)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-    RETURNING id, first_name, email, auth_provider, created_at, updated_at;
-  `;
-=======
-// const createUser = async ({ first_name, last_name, email, password, phone = null, gender = null, authProvider = "local", providerId = null, image = '' }) => {
-//   const query = `
-//     INSERT INTO users (first_name, last_name, email, password, phone, gender, auth_provider, provider_id, image)
-//     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-//     RETURNING id, first_name, email, auth_provider, created_at, updated_at;
-//   `;
->>>>>>> Stashed changes
-
-  // const passwordValue = authProvider === "google" ? null : password;
-
-<<<<<<< Updated upstream
-  const values = [first_name, last_name, email, passwordValue, phone, gender, authProvider, providerId];
-=======
-//   const values = [first_name, last_name, email, passwordValue, phone, gender, authProvider, providerId, image];
->>>>>>> Stashed changes
-
-//   try {
-//     const result = await db.query(query, values);
-//     return result.rows[0];
-//   } catch (error) {
-//     if (error.code === "23505") {
-//       throw new Error("Email already exists. Please log in instead.");
-//     }
-//     throw new Error(`Error creating user: ${error.message}`);
-//   }
-// };
-
 
 const createUser = async({first_name, last_name, email, password, phone = null, gender = null, authProvider = 'local', providerId = null, image = ''}) => {
   try{
@@ -108,29 +73,6 @@ const updateUserProfileFunc = async (updates, userId) => {
     if (!Object.keys(updates).length) {
       throw new Error("No fields provided for update.");
     }
-<<<<<<< Updated upstream
-
-    const fields = Object.keys(updates);
-    const values = Object.values(updates);
-
-    // Constructing the SET clause dynamically
-    const setClause = fields
-      .map((field, index) => `${field} = $${index + 1}`)
-      .join(", ");
-
-    // Adding userId as the last parameter
-    values.push(userId);
-
-    const query = `
-      UPDATE users 
-      SET ${setClause}, updated_at = NOW() 
-      WHERE id = $${values.length}
-      RETURNING id, name, phone, gender, updated_at;
-  `;
-
-    const result = await db.query(query, values);
-    return result.rows[0] || null;
-=======
    
     return await prisma.users.update({
       where: {id: userId},
@@ -140,7 +82,6 @@ const updateUserProfileFunc = async (updates, userId) => {
       },
       select: {id: true, first_name: true, last_name: true, phone: true, gender: true, updated_at: true},
     });
->>>>>>> Stashed changes
   } catch (error) {
     throw new Error(`Error on updating proflie : ${error.message}`);
   }
