@@ -1,4 +1,3 @@
-const db = require("../config/db");
 const bcrypt = require("bcryptjs");
 const prisma = require("../config/prismaClient");
 const { authproviders } = require("@prisma/client");

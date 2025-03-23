@@ -91,15 +91,28 @@ model users {
   user_pillar_access user_pillar_access[]
 }
 
+model Section {
+  id            Int          @id @default(autoincrement())
+  name          String       @unique
+  created_at    DateTime     @default(now())
+
+  questions     Question[]
+}
+
+model Question {
+  id                Int       @id @default(autoincrement())
+  section_id        Int
+  question          String       
+  response          String          
+  created_at        DateTime  @default(now())
+
+  section           Section   @relation(fields: [section_id], references: [id], onDelete: Cascade)
+}
+
+
 enum auth_provider_enum {
   local
   google
-}
-
-enum authproviders {
-  local
-  google
-  linkedin
 }
 
 enum gender_enum {

@@ -11,7 +11,7 @@ const prisma = require('./config/prismaClient')
 const fileUpload = require("express-fileupload");
 const authRoutes = require("./modules/authentication/routes/auth.routes");
 // const membershipRoutes = require("./modules/Membership/routes/membershipRoutes");
-// const chatbotRoutes = require("./modules/Chatbot/routes/chatbot");
+const chatbotRoutes = require("./modules/Chatbot/routes/chatbot.routes");
 const userRoute = require("./modules/User/routes/user.routes");
 
 app.use(express.json());
@@ -48,7 +48,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 // app.use("/api/membership", membershipRoutes);
-// app.use("/api/chatbot", chatbotRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/user", userRoute);
 
 

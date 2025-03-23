@@ -1,56 +1,92 @@
-const Question = require('../../../model/questionsModel')
+const Question = require('../../../model/chatbot.model')
 const UserContact = require('../../../model/usercontactSchema')
 const { sendContactEmail } = require('../function/function')
+const {createSection, getAllSections, createQuestion, getQuestionsBySection, getQuestionResponse} = require('../../../model/chatbot.model');
 
-const createQuestion = async (req, res) => {
-    try {
-        const { section, question, answer } = req.body;
 
-        const newQuestion = new Question({ section, question, answer });
-        await newQuestion.save();
-        console.log(`New question added under ${newQuestion.section} section`, newQuestion);
-        res.status(200).json({ msg: `New question added under ${newQuestion.section} section` });
+// All sections controllers ----->>>
+
+
+const createSectionsController = async (req, res) => {
+    try{
+        const {name} = req.body;
+    
+    const section = await createSection(name)
+
+     return res.status(200).json({msg: 'section created successfully', section})
+
     }
-    catch (err) {
-        console.log(`Error getting on creating question: ${err.message}`)
-        return res.status(`Error getting on creating question : ${err.message}`)
+    catch(err){
+        return res.status(500).json(`Error on creating section controller: ${err.message}`)
     }
 }
 
 
-const getQuestions = async (req, res) => {
+const getAllSectionsController = async (req, res) => {
+    try{
+
+        const sections = await getAllSections()
+        return res.status(200).json({sections})
+    }
+    catch(err){
+        return res.status(500).json(`Error on getting sections controller: ${err.message}`)
+    }
+}
+
+
+// Section controllers Ended --------->>>>
+
+
+// Questions and Responses Controllers start point ------------>>>>>>>
+
+const createQuestionController = async (req, res) => {
     try {
-        const { section } = req.params;
-        console.log(section);
+        let { section_id, question, response } = req.body;
+
+        section_id = parseInt(section_id);
+
+        const newQuestion = await createQuestion(section_id, question, response);
+
+        return res.status(201).json({ msg: "Question created successfully", question: newQuestion });
+    } catch (err) {
+        return res.status(500).json({ error: `Error creating question: ${err.message}` });
+    }
+};
+
+
+
+const getQuestionsBySectionController = async (req, res) => {
+    try {
+        let { section_id } = req.params;
+
+        section_id = parseInt(section_id);
         
-        const question = await Question.find({section})
-        if (!question) return res.status(404).json({ msg: "No Question found" });
+        const questions = await getQuestionsBySection(parseInt(section_id));
 
-        res.status(200).json({ question })
+        return res.status(200).json({ questions });
+    } catch (err) {
+        return res.status(500).json({ error: `Error fetching questions: ${err.message}` });
     }
-    catch (err) {
-        console.log(`Error on fetching a question ${err.message}`)
-        return res.status(500).json(`Error on fetching a question : ${err.message}`)
-    }
-}
+};
 
-const contactDetail = async (req, res) => {
+
+const getQuestionResponseController = async (req, res) => {
     try {
-        const { first_name, last_name, email, phone, message } = req.body;
+        const { question_id } = req.params;
 
-        const newContact = new UserContact({ first_name, last_name, email, phone, message })
+        const question = await getQuestionResponse(parseInt(question_id));
 
-        await newContact.save();
+        if (!question) {
+            return res.status(404).json({ error: "Question not found" });
+        }
 
-        await sendContactEmail({ first_name, last_name, email, phone, message })
-
-        res.status(200).json({ msg: "User contact details saved and email sent", newContact })
+        return res.status(200).json({ response: question.response });
+    } catch (err) {
+        return res.status(500).json({ error: `Error fetching response: ${err.message}` });
     }
-    catch (err) {
-        console.log(`Error on adding user contact detail controller : ${err.message}`)
-        res.status(500).json({ ERROR: err.message })
-    }
-}
+};
 
 
-module.exports = { createQuestion, getQuestions, contactDetail }
+// Quesitons and responses controller ended --------------->>>>>>>>>>>
+
+module.exports = { createSectionsController, getAllSectionsController, createQuestionController, getQuestionsBySectionController, getQuestionResponseController }
