@@ -1,18 +1,19 @@
+
 const express = require('express');
 const router = express.Router();
 const passport = require('passport');
 const { verifyToken } = require("../../../middleware/authMiddleware");
-const { sendOTPController, verifyOTP, logoutUser, loginUser , forgotPassword, resetPassword} = require('../controller/auth.controller');
+const { registerUser, takeOTP, logoutUser, loginUser, forgotPassword, resetPassword } = require('../controller/auth.controller');
 const { generateToken, verifyResetToken } = require('../function/function')
 
 router.get('/', (req, res) => {
     res.send("This is an Auth Route")
 })
 
-router.post('/send-otp', sendOTPController);
+// router.post('/send-otp', sendOTPController);
+router.post('/registerUser', registerUser);
 router.post('/login', loginUser);
 router.get('/logout', logoutUser);
-router.post('/verify-otp', verifyOTP);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 

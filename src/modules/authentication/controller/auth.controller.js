@@ -1,27 +1,41 @@
-const User = require("../../../model/usermodel");
 const bcrypt = require("bcryptjs");
 const jwt = require('jsonwebtoken');
-const { sendOTP } = require("../function/function");
 const { generateToken, clearToken } = require("../function/function");
-const { storeOTP, getOTP, deleteOTP } = require("../function/function");
-const { createUser, findByEmail, updatePassword, checkEmailOrPhone} = require("../../../model/usermodel")
+const { verifyOTP } = require("../function/function");
+const { createUser, findByEmail, updatePassword, checkEmailOrPhone } = require("../../../model/usermodel")
 
-const sendOTPController = async (req, res) => {
+const registerUser = async (req, res) => {
   try {
-    const { email, phone } = req.body;
+    const { first_name, last_name, email, password, phone, gender } = req.body;
 
     const checkUser = await checkEmailOrPhone(email, phone)
 
-    if(checkUser) {
+    if (checkUser) {
       return res.status(400).json({
         message: `User already exists with email ${email}, please login`,
       });
     }
 
-  const otp = Math.floor(100000 + Math.random() * 900009).toString();
-  await storeOTP(email, otp);
-    await sendOTP(email, otp);
-    return res.status(200).json({ message: "OTP sent to your email!" });
+    const verifyOptResponse = await verifyOTP(email);
+
+    if (!verifyOptResponse.success) {
+      return res.status(400).json({ message: otpVerificationResult.message });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await createUser({
+      first_name,
+      last_name,
+      email,
+      phone,
+      password: hashedPassword,
+      gender
+    });
+
+    res.status(201).json({ message: "User registered successfully" });
+
+
   } catch (error) {
     console.log(`Error on registration: `, error);
     return res.status(500).json({ message: "Internal server error", error });
@@ -63,9 +77,9 @@ const logoutUser = async (req, res) => {
   try {
     clearToken(res);
 
-    if(req.logout) {
+    if (req.logout) {
       req.logout((err) => {
-        if(err){
+        if (err) {
           console.log(`Error logging out from pasport session`, err)
         }
       })
@@ -80,7 +94,7 @@ const logoutUser = async (req, res) => {
 };
 
 
-const verifyOTP = async (req, res) => {
+/* const verifyOTP = async (req, res) => {
   try {
     const { first_name, last_name, email, password, phone, gender, image, otp } = req.body;
 
@@ -123,7 +137,7 @@ const verifyOTP = async (req, res) => {
       error: error.message,
     });
   }
-};
+}; */
 
 const forgotPassword = async (req, res) => {
   const { email } = req.body;
@@ -142,26 +156,26 @@ const forgotPassword = async (req, res) => {
 };
 
 const resetPassword = async (req, res) => {
-  try{
+  try {
     const { email } = req;
-  const { password } = req.body;
+    const { password } = req.body;
 
-  // Hash password
-  const hashedPassword = await bcrypt.hash(password, 10);
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
 
 
-  // Update password
-  const updatedUser = await updatePassword(email, hashedPassword);
+    // Update password
+    const updatedUser = await updatePassword(email, hashedPassword);
 
-  if (!updatedUser) {
-    return res.status(500).json({ message: 'Error updating password' });
+    if (!updatedUser) {
+      return res.status(500).json({ message: 'Error updating password' });
+    }
+
+    res.json({ message: 'Password updated successfully' });
   }
-
-  res.json({ message: 'Password updated successfully' });
-  }
-  catch(error){
+  catch (error) {
     res.status(500).json({ message: 'Error updating password', error: error.message });
   }
 };
 
-module.exports = { sendOTPController, verifyOTP, loginUser, logoutUser , forgotPassword, resetPassword};
+module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword , takeOTP};
