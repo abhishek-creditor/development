@@ -178,4 +178,4 @@ const resetPassword = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword , takeOTP};
+module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword };
