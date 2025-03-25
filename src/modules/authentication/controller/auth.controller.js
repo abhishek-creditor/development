@@ -15,33 +15,42 @@ const registerUser = async (req, res) => {
         message: `User already exists with email ${email}, please login`,
       });
     }
-
-    const verifyOptResponse = await verifyOTP(email);
-
-    if (!verifyOptResponse.success) {
-      return res.status(400).json({ message: otpVerificationResult.message });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    await createUser({
-      first_name,
-      last_name,
-      email,
-      phone,
-      password: hashedPassword,
-      gender
-    });
-
-    generateToken(res, req.body);
-
-    res.status(201).json({ message: "User registered successfully" });
-
-
+    const otp = Math.floor(100000 + Math.random() * 900009).toString();
+      await storeOTP(email, otp);
+      await sendOTP(email, otp);
+    
+      console.log(`OTP sent to ${email}: ${otp}`);
+      res.status(201).json({ message: `otp sent at mail :- ${email}` });
   } catch (error) {
     console.log(`Error on registration: `, error);
     return res.status(500).json({ message: "Internal server error", error });
   }
+};
+
+const verifyOtp = async (req, res) => {
+
+  const { first_name, last_name, email, password, phone, gender , otp} = req.body;
+
+  const verifyOptResponse = await verifyOTP(otp);
+
+  if (!verifyOptResponse.success) {
+    return res.status(400).json({ message: otpVerificationResult.message });
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  await createUser({
+    first_name,
+    last_name,
+    email,
+    phone,
+    password: hashedPassword,
+    gender
+  });
+
+  generateToken(res, req.body);
+
+  res.status(201).json({ message: "User registered successfully" });
 };
 
 const loginUser = async (req, res) => {
@@ -180,4 +189,4 @@ const resetPassword = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword };
+module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword, verifyOtp };

@@ -109,18 +109,9 @@ const deleteOTP = async (key) => {
 };
 
 
-const verifyOTP = async (email) => {
-  const otp = Math.floor(100000 + Math.random() * 900009).toString();
-  await storeOTP(email, otp);
-  await sendOTP(email, otp);
+const verifyOTP = async (otp) => {
 
-  console.log(`OTP sent to ${email}: ${otp}`);
-
-  const frontendResponse = await axios.post("http://localhost:3000", { email });
-  const enteredOtp = frontendResponse.data.otp;
-
-
-  if (!enteredOtp) {
+  if (!otp) {
     return { success: false, message: "OTP is required" };
   }
 
@@ -130,7 +121,7 @@ const verifyOTP = async (email) => {
     return { success: false, message: "OTP expired or not found" };
   }
 
-  if (String(storedOtp).trim() !== String(enteredOtp).trim()) {
+  if (String(storedOtp).trim() !== String(otp).trim()) {
     return { success: false, message: "Invalid OTP" };
   };
 
