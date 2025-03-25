@@ -116,7 +116,7 @@ const verifyOTP = async (email) => {
 
   console.log(`OTP sent to ${email}: ${otp}`);
 
-  const frontendResponse = await axios.post("http://localhost:3000/api/verify-otp", { email });
+  const frontendResponse = await axios.post("http://localhost:3000", { email });
   const enteredOtp = frontendResponse.data.otp;
 
 
