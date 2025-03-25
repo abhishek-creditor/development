@@ -1,12 +1,11 @@
 const bcrypt = require("bcryptjs");
 const jwt = require('jsonwebtoken');
-const { generateToken, clearToken } = require("../function/function");
-const { verifyOTP } = require("../function/function");
+const { generateToken, clearToken, verifyOTP, sendOTP, storeOTP, getOTP } = require("../function/function");
 const { createUser, findByEmail, updatePassword, checkEmailOrPhone } = require("../../../model/usermodel")
 
 const registerUser = async (req, res) => {
   try {
-    const { first_name, last_name, email, password, phone, gender } = req.body;
+    const { email, phone } = req.body;
 
     const checkUser = await checkEmailOrPhone(email, phone)
 
@@ -15,12 +14,23 @@ const registerUser = async (req, res) => {
         message: `User already exists with email ${email}, please login`,
       });
     }
+
+    const storedOtp = await getOTP(email);
+    if (storedOtp) {
+      return res.status(400).json({
+        message: `OTP already sent to ${email}, please verify`,
+      });
+    };
+
     const otp = Math.floor(100000 + Math.random() * 900009).toString();
-      await storeOTP(email, otp);
-      await sendOTP(email, otp);
-    
-      console.log(`OTP sent to ${email}: ${otp}`);
-      res.status(201).json({ message: `otp sent at mail :- ${email}` });
+    await storeOTP(email, otp);
+    await sendOTP(email, otp);
+
+    console.log(`OTP sent to ${email}: ${otp}`);
+    res.status(201).json({
+      success: true,
+      message: `otp sent at mail :- ${email}`
+    });
   } catch (error) {
     console.log(`Error on registration: `, error);
     return res.status(500).json({ message: "Internal server error", error });
@@ -29,9 +39,9 @@ const registerUser = async (req, res) => {
 
 const verifyOtp = async (req, res) => {
 
-  const { first_name, last_name, email, password, phone, gender , otp} = req.body;
+  const { first_name, last_name, email, password, phone, gender, otp } = req.body;
 
-  const verifyOptResponse = await verifyOTP(otp);
+  const verifyOptResponse = await verifyOTP(otp, email);
 
   if (!verifyOptResponse.success) {
     return res.status(400).json({ message: otpVerificationResult.message });
@@ -40,17 +50,39 @@ const verifyOtp = async (req, res) => {
   const hashedPassword = await bcrypt.hash(password, 10);
 
   await createUser({
-    first_name,
-    last_name,
-    email,
-    phone,
+    first_name: first_name,
+    last_name: last_name,
+    email: email,
+    phone: phone,
     password: hashedPassword,
-    gender
+    gender: gender
   });
 
-  generateToken(res, req.body);
+  const token = generateToken(res, req.body);
 
-  res.status(201).json({ message: "User registered successfully" });
+  res.status(201).json({
+    success: true,
+    token: token,
+    message: "User registered successfully"
+  });
+};
+
+const resendOtp = async (req, res) => {
+  const { email } = req.body;
+
+  const storedOtp = await getOTP(email);
+  if (storedOtp) {
+    return res.status(400).json({
+      message: `OTP already sent to ${email}, please verify`,
+    });
+  };
+
+  const otp = Math.floor(100000 + Math.random() * 900009).toString();
+  await storeOTP(email, otp);
+  await sendOTP(email, otp);
+
+  console.log(`OTP sent to ${email}: ${otp}`);
+  return res.status(201).json({ message: `otp sent at mail :- ${email}` });
 };
 
 const loginUser = async (req, res) => {
@@ -65,10 +97,14 @@ const loginUser = async (req, res) => {
         existingUser.password
       );
       if (isCorrectPssword) {
-        generateToken(res, existingUser);
+        const token = generateToken(res, existingUser);
         return res
           .status(200)
-          .json({ message: "User logged in and token added !" });
+          .json({
+            success: true,
+            token: token,
+            message: "User logged in and token added !"
+          });
       } else {
         return res.status(400).json({
           message: `login credentials does not match`,
@@ -189,4 +225,4 @@ const resetPassword = async (req, res) => {
   }
 };
 
-module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword, verifyOtp };
+module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword, verifyOtp, resendOtp };

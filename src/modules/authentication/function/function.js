@@ -54,12 +54,12 @@ const generateToken = (res, body) => {
 
 
   // Set token in cookie
-  res.cookie("token", token, {
-    httpOnly: true, // Prevents client-side JS access
-    secure: false, // Only sends cookie over HTTPS in production
-    expires: expiresAt
-  });
-  return;
+  // res.cookie("token", token, {
+  //   httpOnly: true, // Prevents client-side JS access
+  //   secure: false, // Only sends cookie over HTTPS in production
+  //   expires: expiresAt
+  // });
+  return token;
 };
 
 const verifyResetToken = (req, res, next) => {
@@ -109,7 +109,7 @@ const deleteOTP = async (key) => {
 };
 
 
-const verifyOTP = async (otp) => {
+const verifyOTP = async (otp, email) => {
 
   if (!otp) {
     return { success: false, message: "OTP is required" };

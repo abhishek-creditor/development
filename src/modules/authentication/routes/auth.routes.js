@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 const passport = require('passport');
 const { verifyToken } = require("../../../middleware/authMiddleware");
-const { registerUser, verifyOtp, logoutUser, loginUser, forgotPassword, resetPassword } = require('../controller/auth.controller');
+const { registerUser, verifyOtp, logoutUser, loginUser, forgotPassword, resetPassword , resendOtp} = require('../controller/auth.controller');
 const { generateToken, verifyResetToken } = require('../function/function')
 
 router.get('/', (req, res) => {
@@ -13,6 +13,7 @@ router.get('/', (req, res) => {
 // router.post('/send-otp', sendOTPController);
 router.post('/registerUser', registerUser);
 router.post('/verify-otp', verifyOtp);
+router.post('/resend-otp', resendOtp);
 router.post('/login', loginUser);
 router.get('/logout', logoutUser);
 router.post("/forgot-password", forgotPassword);
