@@ -33,18 +33,18 @@ const clearToken = (res) => {
   });
 };
 
-const generateToken = (res, user) => {
+const generateToken = (res, body) => {
 
   const expiresIn = 30 * 24 * 60 * 60; // 30 days in seconds
   const expiresAt = new Date(Date.now() + expiresIn * 1000); // Convert to milliseconds
 
   const payload = {
-    id: user.id,
-    first_name: user.first_name,
-    last_name: user.last_name,
-    email: user.email,
-    phone: user.phone,
-    gender: user.gender
+    id: body.id,
+    first_name: body.first_name,
+    last_name: body.last_name,
+    email: body.email,
+    phone: body.phone,
+    gender: body.gender
   };
 
 
