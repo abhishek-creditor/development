@@ -23,11 +23,11 @@ router.get('/google', passport.authenticate("google", { scope: ["profile", "emai
 router.get('/google/callback', (req, res, next) => {
     passport.authenticate('google', (err, user, info) => {
         if (err || !user) {
-            return res.redirect('http://localhost:5173/login');
+            return res.redirect('http://localhost:3000');
         }
         console.log(`/google/callback route : ${user}`)
         generateToken(res, user);
-        return res.redirect('http://localhost:5173/dashboard');
+        return res.redirect('http://localhost:3000/home');
     })(req, res, next);
 });
 
