@@ -32,7 +32,7 @@ router.get('/google/callback', (req, res, next) => {
 });
 
 // Route to confirm login (manual or OAuth)
-router.get('/', verifyToken, (req, res) => {
+router.get('/check', verifyToken, (req, res) => {
     if (req.user) {
         res.status(200).json({ msg: 'User login success', user: req.user });
     } else {
