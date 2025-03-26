@@ -54,11 +54,11 @@ const generateToken = (res, body) => {
 
 
   // Set token in cookie
-  // res.cookie("token", token, {
-  //   httpOnly: true, // Prevents client-side JS access
-  //   secure: false, // Only sends cookie over HTTPS in production
-  //   expires: expiresAt
-  // });
+  res.cookie("token", token, {
+    httpOnly: true, // Prevents client-side JS access
+    secure: false, // Only sends cookie over HTTPS in production
+    expires: expiresAt
+  });
   return token;
 };
 
