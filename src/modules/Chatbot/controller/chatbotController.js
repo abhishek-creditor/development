@@ -87,6 +87,19 @@ const getQuestionResponseController = async (req, res) => {
 };
 
 
+const SendcontactDetail = async (req, res) => {
+    try{
+   const {first_name, last_name, phone, email, message} = req.body;
+
+    await sendContactEmail({first_name, last_name, phone, email, message})
+
+    return res.status(200).json({msg: "Contact detail sent success"})
+    }
+    catch(err){
+        return res.status(500).json({msg: `Error sending contact details`, "Err": err.message})
+    }
+}
+
 // Quesitons and responses controller ended --------------->>>>>>>>>>>
 
-module.exports = { createSectionsController, getAllSectionsController, createQuestionController, getQuestionsBySectionController, getQuestionResponseController }
+module.exports = { createSectionsController, getAllSectionsController, createQuestionController, getQuestionsBySectionController, getQuestionResponseController, SendcontactDetail }

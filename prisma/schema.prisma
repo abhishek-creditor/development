@@ -109,6 +109,15 @@ model Question {
   section           Section   @relation(fields: [section_id], references: [id], onDelete: Cascade)
 }
 
+model ContactModel {
+  id                Int       @id @default(autoincrement())
+  first_name        String    @db.VarChar(50)
+  last_name         String    @db.VarChar(50)
+  phone             String    
+  email             String    @db.VarChar(100)
+  message           String    @db.VarChar(300)
+}
+
 
 enum auth_provider_enum {
   local
