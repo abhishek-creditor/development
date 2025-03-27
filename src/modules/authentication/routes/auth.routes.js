@@ -40,7 +40,7 @@ router.get("/google/callback", (req, res, next) => {
 router.get("/check", verifyToken, (req, res) => {
   if (req.user) {
     res.status(200).json({
-      success: true, // Changed from msg to success~~~~~~~
+      success: true, // Changed from msg to success
       user: req.user,
       message: "User login success", // Renamed msg to message for consistency
     });
