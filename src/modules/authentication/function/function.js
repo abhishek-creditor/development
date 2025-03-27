@@ -101,12 +101,13 @@ const deleteOTP = async (key) => {
 };
 
 const verifyOTP = async (otp, email) => {
+
   if (!otp) {
     return { success: false, message: "OTP is required" };
   }
 
   const storedOtp = await getOTP(email);
-  
+
   if (!storedOtp) {
     return { success: false, message: "OTP expired or not found" };
   }
@@ -115,8 +116,8 @@ const verifyOTP = async (otp, email) => {
     return { success: false, message: "Invalid OTP" };
   };
 
-  console.log(`OTP verified for ${email}`);
   return { success: true, message: "OTP verified successfully" };
 };
+
 
 module.exports = { sendOTP, clearToken, generateToken, verifyResetToken, storeOTP, getOTP, deleteOTP, verifyOTP };

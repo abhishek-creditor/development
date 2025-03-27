@@ -53,8 +53,6 @@ module.exports = (passport) => {
            image: profile.photos?.[0]?.value || "",
          });
 
-         console.log(`New user added successfully: ${user.id}`);
-
          return done(null, user);
         }
         catch(err){
