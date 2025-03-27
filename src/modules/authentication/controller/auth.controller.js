@@ -50,38 +50,91 @@ const registerUser = async (req, res) => {
   }
 };
 
+// const verifyOtp = async (req, res) => {
+//   try{
+//     const { first_name, last_name, email, password, phone, gender, dob, otp } =
+//     req.body;
+
+//   const verifyOptResponse = await verifyOTP(otp, email);
+
+//   if (!verifyOptResponse.success) {
+//     return res.status(400).json({ message: verifyOptResponse.message });
+//   }
+
+//   const hashedPassword = await bcrypt.hash(password, 10);
+
+//   const newUser = await createUser({
+//     first_name,
+//     last_name,
+//     email,
+//     phone,
+//     password: hashedPassword,
+//     gender: gender,
+//     dob: dob,
+//   });
+
+//   const token = generateToken(res, { id: newUser.id, email: newUser.email });
+
+//   await deleteOTP(email);
+
+//   res.status(201).json({
+//     success: true,
+//     token: token,
+//     message: "User registered successfully",
+//   });
+//   }
+//   catch(err) {
+//     console.log(`Error on verifying OTP : ${err.message}`);
+//     return res.status(500).json({msg: `Error on verifying OTP`})
+//   }
+// };
+
+
 const verifyOtp = async (req, res) => {
-  const { first_name, last_name, email, password, phone, gender, dob, otp } =
-    req.body;
+  try {
+    const { first_name, last_name, email, password, phone, gender, dob, otp } = req.body;
 
-  const verifyOptResponse = await verifyOTP(otp, email);
+    console.log("Received request for OTP verification:", { email, otp });
 
-  if (!verifyOptResponse.success) {
-    return res.status(400).json({ message: verifyOptResponse.message });
+    const verifyOptResponse = await verifyOTP(otp, email);
+
+    if (!verifyOptResponse.success) {
+      console.log("OTP verification failed:", verifyOptResponse.message);
+      return res.status(400).json({ message: verifyOptResponse.message });
+    }
+
+    console.log("OTP verification successful.");
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const newUser = await createUser({
+      first_name,
+      last_name,
+      email,
+      phone,
+      password: hashedPassword,
+      gender,
+      dob,
+    });
+
+    console.log("New user created:", newUser);
+
+    const token = generateToken(res, { id: newUser.id, email: newUser.email });
+
+    await deleteOTP(email);
+
+    res.status(201).json({
+      success: true,
+      token: token,
+      message: "User registered successfully",
+    });
+  } catch (err) {
+    console.error(`Error on verifying OTP: ${err.message}`);
+    return res.status(500).json({ msg: `Error on verifying OTP` });
   }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  const newUser = await createUser({
-    first_name,
-    last_name,
-    email,
-    phone,
-    password: hashedPassword,
-    gender: gender,
-    dob: dob,
-  });
-
-  const token = generateToken(res, { id: newUser.id, email: newUser.email });
-
-  await deleteOTP(email);
-
-  res.status(201).json({
-    success: true,
-    token: token,
-    message: "User registered successfully",
-  });
 };
+
+
 
 const resendOtp = async (req, res) => {
   const { email } = req.body;

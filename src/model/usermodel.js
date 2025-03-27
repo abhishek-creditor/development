@@ -3,9 +3,9 @@ const prisma = require("../config/prismaClient");
 const { authproviders } = require("@prisma/client");
 
 
-const createUser = async({first_name, last_name, email, password, phone = null, gender = null, authProvider = 'local', providerId = null, image = '', dob}) => {
-  try{
-    const passwordValue = authProvider === "google" ? null : password;
+const createUser = async({ first_name, last_name, email, password, phone = null, gender = null, auth_provider = 'local', provider_id = null, image = '', dob = new Date() }) => {
+  try {
+    const passwordValue = auth_provider === "google" ? null : password;
 
     const user = await prisma.users.create({
       data: {
@@ -15,35 +15,20 @@ const createUser = async({first_name, last_name, email, password, phone = null, 
         password: passwordValue,
         phone,
         gender,
-        auth_provider: authproviders,
-        provider_id: providerId,
+        auth_provider,
+        provider_id,  
         image,
         dob,
       },
-      select: {id: true, first_name: true, email: true, auth_provider: true, created_at: true, updated_at: true}
+      select: {id: true, first_name: true, email: true, auth_provider: true, provider_id: true, created_at: true, updated_at: true }
     });
 
     return user;
-  }
-  catch(err){
-    if(err.code === 'P2002') {
-      throw new Error("Email already exists. Please log in instead.");
-    }
-    throw new Error(`Error creating user: ${err.message}`)
+  } catch (err) {
+    console.error(`Error creating user: ${err.message}`);
+    throw new Error(`Error creating user: ${err.message}`);
   }
 };
-
-
-// const findUserById = async (id) => {
-//   const query = `SELECT * FROM users WHERE id = $1;`;
-//   const values = [id];
-//   try {
-//     const result = await db.query(query, values);
-//     return result.rows[0] || null;
-//   } catch (error) {
-//     throw new Error(`Error finding user by email: ${error.message}`);
-//   }
-// };
 
 const findUserById = async (id) => {
   try{
