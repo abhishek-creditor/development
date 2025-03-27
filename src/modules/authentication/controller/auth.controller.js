@@ -51,7 +51,7 @@ const registerUser = async (req, res) => {
 };
 
 const verifyOtp = async (req, res) => {
-  const { first_name, last_name, email, password, phone, gender, otp } =
+  const { first_name, last_name, email, password, phone, gender, dob, otp } =
     req.body;
 
   const verifyOptResponse = await verifyOTP(otp, email);
@@ -68,7 +68,8 @@ const verifyOtp = async (req, res) => {
     email,
     phone,
     password: hashedPassword,
-    gender,
+    gender: gender,
+    dob: dob,
   });
 
   const token = generateToken(res, { id: newUser.id, email: newUser.email });
