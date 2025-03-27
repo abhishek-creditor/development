@@ -3,7 +3,7 @@ const prisma = require("../config/prismaClient");
 const { authproviders } = require("@prisma/client");
 
 
-const createUser = async({first_name, last_name, email, password, phone = null, gender = null, authProvider = 'local', providerId = null, image = ''}) => {
+const createUser = async({first_name, last_name, email, password, phone = null, gender = null, authProvider = 'local', providerId = null, image = '', dob}) => {
   try{
     const passwordValue = authProvider === "google" ? null : password;
 
@@ -17,7 +17,8 @@ const createUser = async({first_name, last_name, email, password, phone = null, 
         gender,
         auth_provider: authproviders,
         provider_id: providerId,
-        image
+        image,
+        dob,
       },
       select: {id: true, first_name: true, email: true, auth_provider: true, created_at: true, updated_at: true}
     });
