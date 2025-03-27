@@ -1,13 +1,26 @@
 const bcrypt = require("bcryptjs");
-const jwt = require('jsonwebtoken');
-const { generateToken, clearToken, verifyOTP, sendOTP, storeOTP, getOTP } = require("../function/function");
-const { createUser, findByEmail, updatePassword, checkEmailOrPhone } = require("../../../model/usermodel")
+const jwt = require("jsonwebtoken");
+const {
+  generateToken,
+  clearToken,
+  verifyOTP,
+  sendOTP,
+  storeOTP,
+  getOTP,
+  deleteOTP,
+} = require("../function/function");
+const {
+  createUser,
+  findByEmail,
+  updatePassword,
+  checkEmailOrPhone,
+} = require("../../../model/usermodel");
 
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
 
-    const checkUser = await checkEmailOrPhone(email, phone)
+    const checkUser = await checkEmailOrPhone(email, phone);
 
     if (checkUser) {
       return res.status(400).json({
@@ -20,7 +33,7 @@ const registerUser = async (req, res) => {
       return res.status(400).json({
         message: `OTP already sent to ${email}, please verify`,
       });
-    };
+    }
 
     const otp = Math.floor(100000 + Math.random() * 900009).toString();
     await storeOTP(email, otp);
@@ -29,7 +42,7 @@ const registerUser = async (req, res) => {
     console.log(`OTP sent to ${email}: ${otp}`);
     res.status(201).json({
       success: true,
-      message: `otp sent at mail :- ${email}`
+      message: `otp sent at mail :- ${email}`,
     });
   } catch (error) {
     console.log(`Error on registration: `, error);
@@ -38,32 +51,34 @@ const registerUser = async (req, res) => {
 };
 
 const verifyOtp = async (req, res) => {
-
-  const { first_name, last_name, email, password, phone, gender, otp } = req.body;
+  const { first_name, last_name, email, password, phone, gender, otp } =
+    req.body;
 
   const verifyOptResponse = await verifyOTP(otp, email);
 
   if (!verifyOptResponse.success) {
-    return res.status(400).json({ message: otpVerificationResult.message });
+    return res.status(400).json({ message: verifyOptResponse.message });
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  await createUser({
-    first_name: first_name,
-    last_name: last_name,
-    email: email,
-    phone: phone,
+  const newUser = await createUser({
+    first_name,
+    last_name,
+    email,
+    phone,
     password: hashedPassword,
-    gender: gender
+    gender,
   });
 
-  const token = generateToken(res, req.body);
+  const token = generateToken(res, { id: newUser.id, email: newUser.email });
+
+  await deleteOTP(email);
 
   res.status(201).json({
     success: true,
     token: token,
-    message: "User registered successfully"
+    message: "User registered successfully",
   });
 };
 
@@ -75,7 +90,7 @@ const resendOtp = async (req, res) => {
     return res.status(400).json({
       message: `OTP already sent to ${email}, please verify`,
     });
-  };
+  }
 
   const otp = Math.floor(100000 + Math.random() * 900009).toString();
   await storeOTP(email, otp);
@@ -98,13 +113,11 @@ const loginUser = async (req, res) => {
       );
       if (isCorrectPssword) {
         const token = generateToken(res, existingUser);
-        return res
-          .status(200)
-          .json({
-            success: true,
-            token: token,
-            message: "User logged in and token added !"
-          });
+        return res.status(200).json({
+          success: true,
+          token: token,
+          message: "User logged in and token added !",
+        });
       } else {
         return res.status(400).json({
           message: `login credentials does not match`,
@@ -127,9 +140,9 @@ const logoutUser = async (req, res) => {
     if (req.logout) {
       req.logout((err) => {
         if (err) {
-          console.log(`Error logging out from pasport session`, err)
+          console.log(`Error logging out from pasport session`, err);
         }
-      })
+      });
     }
     return res
       .status(200)
@@ -140,66 +153,21 @@ const logoutUser = async (req, res) => {
   }
 };
 
-
-/* const verifyOTP = async (req, res) => {
-  try {
-    const { first_name, last_name, email, password, phone, gender, image, otp } = req.body;
-
-    const otpRecord = await getOTP(email);
-
-    console.log(otpRecord, otp, "otpRecord, otp");
-    
-
-    if ( String(otpRecord).trim() !== String(otp).trim()) {
-      return res.status(400).json({ message: "Invalid OTP" });
-    }
-
-    console.log("Everything good till now");
-
-    const hashedPassword = password ? await bcrypt.hash(password, 10) : null;
-    console.log(hashedPassword, "hashedPassword");
-
-    const newUser = await createUser({
-      first_name,
-      last_name,
-      email,
-      password: hashedPassword,
-      phone,
-      gender,
-      image,
-      authProvider: "local",
-      providerId: null, 
-    });
-
-    console.log(newUser, "New User");
-
-    generateToken(res, newUser.id, newUser.email);
-
-    await deleteOTP(email, otp);
-
-    res.status(201).json({ message: "User registered successfully!", user: newUser });
-  } catch (error) {
-    res.status(500).json({
-      message: "Something went wrong with OTP verification",
-      error: error.message,
-    });
-  }
-}; */
-
 const forgotPassword = async (req, res) => {
   const { email } = req.body;
 
   // Check if user exists
   const user = await findByEmail(email);
   if (!user) {
-    return res.status(404).json({ message: 'User not found' });
+    return res.status(404).json({ message: "User not found" });
   }
 
   // Generate JWT token with expiration
-  const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, { expiresIn: '5m' });
+  const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
+    expiresIn: "5m",
+  });
 
-  res.json({ message: 'Reset token generated', token: resetToken });
-
+  res.json({ message: "Reset token generated", token: resetToken });
 };
 
 const resetPassword = async (req, res) => {
@@ -210,19 +178,30 @@ const resetPassword = async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-
     // Update password
     const updatedUser = await updatePassword(email, hashedPassword);
 
     if (!updatedUser) {
-      return res.status(500).json({ message: 'Error updating password' });
+      return res.status(500).json({ message: "Error updating password" });
     }
 
-    res.json({ message: 'Password updated successfully' });
-  }
-  catch (error) {
-    res.status(500).json({ message: 'Error updating password', error: error.message });
+    res.json({ message: "Password updated successfully" });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Error updating password", error: error.message });
   }
 };
 
-module.exports = { registerUser, loginUser, logoutUser, forgotPassword, resetPassword, verifyOtp, resendOtp };
+// Add checkAuthStatus here
+
+
+module.exports = {
+  registerUser,
+  loginUser,
+  logoutUser,
+  forgotPassword,
+  resetPassword,
+  verifyOtp,
+  resendOtp
+};

@@ -3,8 +3,6 @@ const jwt = require("jsonwebtoken");
 const redisClient = require("../../../config/Redis");
 const axios = require("axios");
 
-
-
 const sendOTP = async (email, otp, subject, text) => {
   const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -34,7 +32,6 @@ const clearToken = (res) => {
 };
 
 const generateToken = (res, body) => {
-
   const expiresIn = 30 * 24 * 60 * 60; // 30 days in seconds
   const expiresAt = new Date(Date.now() + expiresIn * 1000); // Convert to milliseconds
 
@@ -47,11 +44,9 @@ const generateToken = (res, body) => {
     gender: body.gender
   };
 
-
   const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn });
 
   console.log(token);
-
 
   // Set token in cookie
   res.cookie("token", token, {
@@ -78,7 +73,6 @@ const verifyResetToken = (req, res, next) => {
   }
 };
 
-
 const storeOTP = async (key, otp, ttl = 180) => {
   try {
     await redisClient.setex(`otp:${key}`, ttl, otp);
@@ -87,7 +81,6 @@ const storeOTP = async (key, otp, ttl = 180) => {
     console.error("Error storing OTP:", error);
   }
 };
-
 
 const getOTP = async (key) => {
   try {
@@ -98,7 +91,6 @@ const getOTP = async (key) => {
   }
 };
 
-
 const deleteOTP = async (key) => {
   try {
     await redisClient.del(`otp:${key}`);
@@ -108,9 +100,7 @@ const deleteOTP = async (key) => {
   }
 };
 
-
 const verifyOTP = async (otp, email) => {
-
   if (!otp) {
     return { success: false, message: "OTP is required" };
   }
@@ -128,6 +118,5 @@ const verifyOTP = async (otp, email) => {
   console.log(`OTP verified for ${email}`);
   return { success: true, message: "OTP verified successfully" };
 };
-
 
 module.exports = { sendOTP, clearToken, generateToken, verifyResetToken, storeOTP, getOTP, deleteOTP, verifyOTP };
