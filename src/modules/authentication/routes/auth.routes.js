@@ -21,31 +21,6 @@ router.get("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 
-<<<<<<< Updated upstream
-
-// Initiate Google OAuth login
-router.get('/google', passport.authenticate("google", { scope: ["profile", "email"] }));
-
-// Google OAuth callback with a custom callback to generate JWT
-router.get('/google/callback', (req, res, next) => {
-    passport.authenticate('google', (err, user, info) => {
-        if (err || !user) {
-            return res.redirect('http://localhost:3000');
-        }
-        console.log(`/google/callback route : ${user}`)
-        generateToken(res, user);
-        return res.redirect('http://localhost:3000/home');
-    })(req, res, next);
-});
-
-// Route to confirm login (manual or OAuth)
-router.get('/check', verifyToken, (req, res) => {
-    if (req.user) {
-        res.status(200).json({ msg: 'User login success', user: req.user });
-    } else {
-        res.status(401).json({ msg: 'Unauthorized' });
-    }
-=======
 // Google OAuth routes
 router.get(
   "/google",
@@ -65,7 +40,7 @@ router.get("/google/callback", (req, res, next) => {
 router.get("/check", verifyToken, (req, res) => {
   if (req.user) {
     res.status(200).json({
-      success: true, // Changed from msg to success
+      success: true, // Changed from msg to success~~~~~~~
       user: req.user,
       message: "User login success", // Renamed msg to message for consistency
     });
@@ -75,7 +50,6 @@ router.get("/check", verifyToken, (req, res) => {
       message: "Unauthorized",
     });
   }
->>>>>>> Stashed changes
 });
 
 module.exports = router;
