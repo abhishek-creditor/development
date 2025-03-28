@@ -41,7 +41,8 @@ const generateToken = (res, body) => {
     last_name: body.last_name,
     email: body.email,
     phone: body.phone,
-    gender: body.gender
+    gender: body.gender,
+    role: body.role,
   };
 
   const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn });
