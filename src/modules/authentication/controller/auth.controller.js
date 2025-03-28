@@ -201,8 +201,6 @@ const resetPassword = async (req, res) => {
   }
 };
 
-// Add checkAuthStatus here
-
 
 module.exports = {
   registerUser,

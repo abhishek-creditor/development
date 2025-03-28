@@ -43,8 +43,6 @@ const createQuestionController = async (req, res) => {
     try {
         let { section_id, question, response } = req.body;
 
-        section_id = parseInt(section_id);
-
         const newQuestion = await createQuestion(section_id, question, response);
 
         return res.status(201).json({ msg: "Question created successfully", question: newQuestion });
@@ -58,10 +56,7 @@ const createQuestionController = async (req, res) => {
 const getQuestionsBySectionController = async (req, res) => {
     try {
         let { section_id } = req.params;
-
-        section_id = parseInt(section_id);
-        
-        const questions = await getQuestionsBySection(parseInt(section_id));
+        const questions = await getQuestionsBySection(section_id);
 
         return res.status(200).json({ questions });
     } catch (err) {
@@ -74,7 +69,7 @@ const getQuestionResponseController = async (req, res) => {
     try {
         const { question_id } = req.params;
 
-        const question = await getQuestionResponse(parseInt(question_id));
+        const question = await getQuestionResponse(question_id);
 
         if (!question) {
             return res.status(404).json({ error: "Question not found" });

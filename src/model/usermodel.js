@@ -32,9 +32,8 @@ const createUser = async({ first_name, last_name, email, password, phone = null,
 
 const findUserById = async (id) => {
   try{
-    const IntID = parseInt(id, 10)
     return await prisma.users.findUnique({
-      where: {id: IntID},
+      where: {id},
     });
   }
   catch(err){
@@ -108,6 +107,47 @@ const checkEmailOrPhone = async (email, phone) => {
   }
 };
 
+const getUserDetailFunc = async (userId) => {
+  try {
+    return await prisma.users.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        image: true,
+        dob: true,
+        created_at: true,
+        user_pillar_access: {
+          select: {
+            pillars: {
+              select: {
+                id: true,
+                name: true,
+                description: true,
+                courses: {
+                  select: {
+                    id: true,
+                    title: true,
+                    description: true,
+                    instructor: true,
+                    schedule: true,
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching user data:", error.message);
+    throw new Error("Database query failed");
+  }
+};
+
+
 module.exports = {
   createUser,
   findByEmail,
@@ -116,4 +156,5 @@ module.exports = {
   checkEmailOrPhone,
   updateUserProfileFunc,
   updateUserEmail,
+  getUserDetailFunc,
 };

@@ -7,7 +7,8 @@ const {
   updateEmail,
   verifyOTPForEmail,
   passwordUpdate,
-  getUserDetails
+  getUserDetails,
+  getUserDetails2
 } = require("../controller/user.controller");
 
 router.use(verifyToken);
@@ -18,5 +19,6 @@ router.post("/update/email", updateEmail);
 router.put("/verify/otp", verifyOTPForEmail);
 router.put("/update/password", passwordUpdate);
 router.get("/userDashboard", getUserDetails);
+router.get("/get/userdetails", getUserDetails2)
 
 module.exports = router;

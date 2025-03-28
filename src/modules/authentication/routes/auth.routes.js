@@ -10,7 +10,6 @@ const {
     forgotPassword,
     resetPassword,
     resendOtp,
-    getUserDetails
 } = require("../controller/auth.controller");
 const { generateToken, verifyResetToken } = require("../function/function");
 
@@ -21,6 +20,8 @@ router.post("/login", loginUser);
 router.get("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
+
+
 // Google OAuth routes
 router.get(
     "/google",

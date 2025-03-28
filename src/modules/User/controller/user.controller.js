@@ -4,7 +4,7 @@ const multer = require('multer');
 const cloudinary = require('../../../config/cloudinaryConfig');
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
-const { findByEmail, findUserById, updateUserProfileFunc, updateUserEmail, updatePassword } = require('../../../model/usermodel');
+const { findByEmail, findUserById, updateUserProfileFunc, updateUserEmail, updatePassword, getUserDetailFunc} = require('../../../model/usermodel');
 const { deleteOTP, storeOTP, getOTP } = require('../../authentication/function/function');
 
 
@@ -149,12 +149,7 @@ const passwordUpdate = async (req, res) => {
     const { password, newPassword } = req.body;
     const userId = req.user.id;
 
-    const IntUserId = parseInt(userId, 10);
-    if (isNaN(IntUserId)) {
-      return res.status(400).json({ error: "Invalid user ID" });
-    }
-
-    const userExist = await findUserById(IntUserId);
+    const userExist = await findUserById(userId);
     if (!userExist) {
       return res.status(404).json({ error: "User not found" });
     }
@@ -196,10 +191,26 @@ const getUserDetails = async (req, res) => {
       user_details: user,
     });
   } catch (error) {
-    res.status(500).json({ message: "Internal server error", error });
+    console.log(error.message)
+    res.status(500).json({ message: "Internal server error", Error : error.message });
   }
 }
 
+const getUserDetails2 = async (req, res) => {
+  try {
+    const userId = req.user.id; // Extract user ID from auth middleware
 
+    const user = await getUserDetailFunc(userId);
 
-module.exports = { updateUserProfile, updateUserProfileImage, uploadeMiddleware, updateEmail, verifyOTPForEmail, passwordUpdate, getUserDetails }
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.status(200).json({ success: true, user });
+  } catch (error) {
+    console.error("Error fetching user details:", error.message);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+module.exports = { updateUserProfile, updateUserProfileImage, uploadeMiddleware, updateEmail, verifyOTPForEmail, passwordUpdate, getUserDetails, getUserDetails2 }
