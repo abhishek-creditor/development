@@ -211,5 +211,5 @@ module.exports = {
   forgotPassword,
   resetPassword,
   verifyOtp,
-  resendOtp
+  resendOtp,
 };

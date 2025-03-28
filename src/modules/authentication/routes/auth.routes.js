@@ -3,13 +3,14 @@ const router = express.Router();
 const passport = require("passport");
 const { verifyToken } = require("../../../middleware/authMiddleware");
 const {
-  registerUser,
-  verifyOtp,
-  logoutUser,
-  loginUser,
-  forgotPassword,
-  resetPassword,
-  resendOtp,
+    registerUser,
+    verifyOtp,
+    logoutUser,
+    loginUser,
+    forgotPassword,
+    resetPassword,
+    resendOtp,
+    getUserDetails
 } = require("../controller/auth.controller");
 const { generateToken, verifyResetToken } = require("../function/function");
 
@@ -20,11 +21,10 @@ router.post("/login", loginUser);
 router.get("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
-
 // Google OAuth routes
 router.get(
-  "/google",
-  passport.authenticate("google", { scope: ["profile", "email"] })
+    "/google",
+    passport.authenticate("google", { scope: ["profile", "email"] })
 );
 router.get("/google/callback", (req, res, next) => {
   passport.authenticate("google", (err, user, info) => {
@@ -37,18 +37,18 @@ router.get("/google/callback", (req, res, next) => {
 });
 
 router.get("/check", verifyToken, (req, res) => {
-  if (req.user) {
-    res.status(200).json({
-      success: true, // Changed from msg to success
-      user: req.user,
-      message: "User login success", // Renamed msg to message for consistency
-    });
-  } else {
-    res.status(401).json({
-      success: false, // Added success: false for consistency
-      message: "Unauthorized",
-    });
-  }
+    if (req.user) {
+        res.status(200).json({
+            success: true, // Changed from msg to success
+            user: req.user,
+            message: "User login success", // Renamed msg to message for consistency
+        });
+    } else {
+        res.status(401).json({
+            success: false, // Added success: false for consistency
+            message: "Unauthorized",
+        });
+    }
 });
 
 module.exports = router;

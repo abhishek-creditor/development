@@ -5,10 +5,10 @@ const cloudinary = require('../../../config/cloudinaryConfig');
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
 const { findByEmail, findUserById, updateUserProfileFunc, updateUserEmail, updatePassword } = require('../../../model/usermodel');
-const {  deleteOTP, storeOTP, getOTP } = require('../../authentication/function/function');
+const { deleteOTP, storeOTP, getOTP } = require('../../authentication/function/function');
 
 
-const getUserById = async (req, res) => {
+/* const getUserById = async (req, res) => {
   try{
     const {id} = req.user
      const user = await findUserById(id)
@@ -23,7 +23,7 @@ const getUserById = async (req, res) => {
     console.log(`Error on getting user by id : ${error.message}`)
     return res.status(500).json({"Error on getting user by id" : error.message})
   }
-}
+} */
 
 const updateUserProfile = async (req, res) => {
   try {
@@ -58,33 +58,33 @@ const updateUserProfile = async (req, res) => {
 
 const updateUserProfileImage = async (req, res) => {
   try {
-      if (!req.files || !req.files.image) {
-          return res.status(400).json({ message: "No image file uploaded" });
-      }
+    if (!req.files || !req.files.image) {
+      return res.status(400).json({ message: "No image file uploaded" });
+    }
 
       const file = req.files.image; 
       const userId = req.user.id;
 
-      const result = await cloudinary.uploader.upload(file.tempFilePath, {
-          folder: 'profile-pictures',
-          public_id: `${userId}`,
-          resource_type: 'image',
-      });
+    const result = await cloudinary.uploader.upload(file.tempFilePath, {
+      folder: 'profile-pictures',
+      public_id: `${userId}`,
+      resource_type: 'image',
+    });
 
-      const updates = {image: result.secure_url}
+    const updates = { image: result.secure_url }
 
-      const updatedUser = await updateUserProfileFunc(updates, userId);
+    const updatedUser = await updateUserProfileFunc(updates, userId);
 
 
-      return res.status(200).json({
-          msg: `Profile Picture updated successfully`,
-          imageURL: result.secure_url,
-          updatedUser,
-      });
+    return res.status(200).json({
+      msg: `Profile Picture updated successfully`,
+      imageURL: result.secure_url,
+      updatedUser,
+    });
 
   } catch (error) {
-      console.error('Error in updateUserProfileImage:', error);
-      return res.status(500).json({ message: 'Server error', error: error.message });
+    console.error('Error in updateUserProfileImage:', error);
+    return res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 
@@ -94,18 +94,18 @@ const updateUserProfileImage = async (req, res) => {
 const uploadeMiddleware = upload.single('image');
 
 const updateEmail = async (req, res) => {
-    try{
-       const userId = req.user.id;
-       const { email } = req.body;
-       const userExist = await findUserById(userId);
-         if(!userExist) {
-              return res.status(404).json('User not found');
-         }
+  try {
+    const userId = req.user.id;
+    const { email } = req.body;
+    const userExist = await findUserById(userId);
+    if (!userExist) {
+      return res.status(404).json('User not found');
+    }
 
     const otp = Math.floor(100000 + Math.random() * 900009).toString();
     await storeOTP(email, otp);
     console.log(`OTP for email verification`, otp)
-    
+
     await sendOTP(email, otp);
 
     return res.status(200).json({ msg: "OTP sent to your email!" });
@@ -124,7 +124,7 @@ const verifyOTPForEmail = async (req, res) => {
     const otpNumber = Number(otp);
     const otpRecordNumber = Number(otpRecord);
 
-    if(isNaN(otpNumber) || isNaN(otpRecordNumber)) {
+    if (isNaN(otpNumber) || isNaN(otpRecordNumber)) {
       return res.status(400).json('Invaid OTP format')
     }
     
@@ -181,6 +181,25 @@ const passwordUpdate = async (req, res) => {
   }
 };
 
+const getUserDetails = async (req, res) => {
+  try {
+    const { id } = req.user;
+    const user = await findUserById(id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+    res.status(200).json({
+      success: true,
+      user_details: user,
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error", error });
+  }
+}
 
 
-module.exports = { getUserById, updateUserProfile, updateUserProfileImage, uploadeMiddleware, updateEmail, verifyOTPForEmail, passwordUpdate}
+
+module.exports = { updateUserProfile, updateUserProfileImage, uploadeMiddleware, updateEmail, verifyOTPForEmail, passwordUpdate, getUserDetails }
