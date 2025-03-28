@@ -8,8 +8,8 @@ datasource db {
 }
 
 model courses {
-  id            Int       @id @default(autoincrement())
-  pillar_id     Int
+  id            String    @id @default(uuid())
+  pillar_id     String
   lms_course_id String    @unique @db.VarChar(300)
   title         String    @db.VarChar(150)
   description   String
@@ -22,19 +22,20 @@ model courses {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model order_items {
-  id        Int     @id @default(autoincrement())
-  order_id  Int
-  pillar_id Int
+  id        String  @id @default(uuid())
+  order_id  String
+  pillar_id String
   price     Decimal @db.Decimal(10, 2)
   quantity  Int?    @default(1)
+
   orders    orders  @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   pillars   pillars @relation(fields: [pillar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model orders {
-  id           Int           @id @default(autoincrement())
-  user_id      Int
+  id           String        @id @default(uuid())
+  user_id      String
   total_amount Decimal       @db.Decimal(10, 2)
   status       String?       @default("pending") @db.VarChar(50)
   order_date   DateTime?     @default(now()) @db.Timestamptz(6)
@@ -46,7 +47,7 @@ model orders {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model pillars {
-  id                 Int                  @id @default(autoincrement())
+  id                 String               @id @default(uuid())
   name               String               @unique @db.VarChar(100)
   description        String
   price              Decimal              @db.Decimal(10, 2)
@@ -60,9 +61,9 @@ model pillars {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model user_pillar_access {
-  id                 Int       @id @default(autoincrement())
-  user_id            Int
-  pillar_id          Int
+  id                 String    @id @default(uuid())
+  user_id            String
+  pillar_id          String
   subscription_start DateTime? @default(now()) @db.Timestamptz(6)
   subscription_end   DateTime  @db.Timestamptz(6)
   granted_on         DateTime? @default(now()) @db.Timestamptz(6)
@@ -71,7 +72,7 @@ model user_pillar_access {
 }
 
 model users {
-  id                 Int                  @id @default(autoincrement())
+  id                 String               @id @default(uuid())
   first_name         String               @db.VarChar(100)
   last_name          String               @default("") @db.VarChar(100)
   email              String               @unique @db.VarChar(255)
@@ -93,7 +94,7 @@ model users {
 }
 
 model Section {
-  id            Int          @id @default(autoincrement())
+  id            String       @id @default(uuid())
   name          String       @unique
   created_at    DateTime     @default(now())
 
@@ -101,8 +102,8 @@ model Section {
 }
 
 model Question {
-  id                Int       @id @default(autoincrement())
-  section_id        Int
+  id                String    @id @default(uuid())
+  section_id        String
   question          String       
   response          String          
   created_at        DateTime  @default(now())
@@ -111,7 +112,7 @@ model Question {
 }
 
 model ContactModel {
-  id                Int       @id @default(autoincrement())
+  id                String    @id @default(uuid())
   first_name        String    @db.VarChar(50)
   last_name         String    @db.VarChar(50)
   phone             String    

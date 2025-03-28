@@ -46,8 +46,6 @@ const generateToken = (res, body) => {
 
   const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn });
 
-  console.log(token);
-
   // Set token in cookie
   res.cookie("token", token, {
     httpOnly: true, // Prevents client-side JS access

@@ -19,7 +19,7 @@ redisClient.ping((err, result) => {
     if (err) {
       console.error("❌ Redis connection error:", err);
     } else {
-      console.log(`✅ Redis is connected: ${result}`);
+      console.log(`Redis is connected: ${result}`);
     }
   });
   

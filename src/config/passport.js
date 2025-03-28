@@ -12,8 +12,6 @@ module.exports = (passport) => {
       },
       async (accessToken, refreshToken, profile, done) => {
         try{
-         console.log("Google Profile: ", profile);
-
          const email = profile.emails?.[0]?.value || "";
 
          if(!email) {
@@ -24,7 +22,6 @@ module.exports = (passport) => {
 
          if(user){
           if(user.auth_provider !== "google" || !user.provider_id) {
-            console.log(`Updating existing user with Google OAuth details...`);
 
             await updateUserProfileFunc(
               {

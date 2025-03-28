@@ -11,7 +11,6 @@ const {  deleteOTP, storeOTP, getOTP } = require('../../authentication/function/
 const getUserById = async (req, res) => {
   try{
     const {id} = req.user
-    console.log(req.user, 'REQ.USER')
      const user = await findUserById(id)
 
      if(!user){
@@ -66,8 +65,6 @@ const updateUserProfileImage = async (req, res) => {
       const file = req.files.image; 
       const userId = req.user.id;
 
-      console.log("UPDATE_USER_PROFILE_IMAGE", req.user);
-
       const result = await cloudinary.uploader.upload(file.tempFilePath, {
           folder: 'profile-pictures',
           public_id: `${userId}`,
@@ -78,7 +75,6 @@ const updateUserProfileImage = async (req, res) => {
 
       const updatedUser = await updateUserProfileFunc(updates, userId);
 
-      console.log({ msg: `Profile Picture updated successfully`, result });
 
       return res.status(200).json({
           msg: `Profile Picture updated successfully`,
@@ -137,8 +133,7 @@ const verifyOTPForEmail = async (req, res) => {
         }
       
       
-      const newEmail = await updateUserProfileFunc({email}, userId)
-      console.log('New Email', newEmail)
+      await updateUserProfileFunc({email}, userId)
       await deleteOTP(email)
       const user = await findByEmail(email);
       res.status(201).json({msg: `Email updated successfully`, user});

@@ -31,7 +31,6 @@ router.get("/google/callback", (req, res, next) => {
     if (err || !user) {
       return res.redirect("http://localhost:3000/auth?mode=login");
     }
-    console.log(`/google/callback route : ${JSON.stringify(user)}`);
     generateToken(res, user);
     return res.redirect("http://localhost:3000/home");
   })(req, res, next);
