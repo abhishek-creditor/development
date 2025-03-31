@@ -10,7 +10,6 @@ datasource db {
 model courses {
   id            String    @id @default(uuid())
   pillar_id     String
-  lms_course_id String    @unique @db.VarChar(300)
   title         String    @db.VarChar(150)
   description   String
   instructor    String    @db.VarChar(100)
@@ -79,7 +78,6 @@ model users {
   phone              String?              @db.VarChar(20)
   password           String?              @db.VarChar(255)
   role               role_enum            @default(user)
-  lms_user_id        String?              @unique @db.VarChar(300)
   auth_provider      auth_provider_enum   @default(local)
   provider_id        String?              @unique @db.VarChar(300)
   gender             gender_enum?
