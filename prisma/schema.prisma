@@ -7,17 +7,29 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model courses {
-  id            String    @id @default(uuid())
-  pillar_id     String
-  title         String    @db.VarChar(150)
-  description   String
-  instructor    String    @db.VarChar(100)
-  schedule      String?   @db.VarChar(100)
-  created_at    DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
-  pillars       pillars   @relation(fields: [pillar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+model users {
+  id                   String               @id @default(uuid())
+  first_name           String               @db.VarChar(100)
+  last_name            String               @default("") @db.VarChar(100)
+  email                String               @unique @db.VarChar(255)
+  phone                String?              @db.VarChar(20)
+  password             String?              @db.VarChar(255)
+  role                 role_enum            @default(user)
+  auth_provider        auth_provider_enum   @default(local)
+  provider_id          String?              @unique @db.VarChar(300)
+  gender               gender_enum?
+  dob                  DateTime?            @default(now()) 
+  bio                  String?
+  joined_at            DateTime?            @default(now()) @db.Timestamptz(6)
+  last_login           DateTime?            @db.Timestamptz(6)
+  created_at           DateTime?            @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?            @default(now()) @db.Timestamptz(6)
+  image                String?              @default("") @db.VarChar(300)
+  orders               orders[]
+  user_pillar_access   user_pillar_access[]
+  user_lesson_progress user_lesson_progress[]
 }
+
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model order_items {
@@ -58,43 +70,95 @@ model pillars {
   user_pillar_access user_pillar_access[]
 }
 
+
+model courses {
+  id            String    @id @default(uuid())
+  pillar_id     String
+  title         String    @db.VarChar(150)
+  description   String
+  instructor    String    @db.VarChar(100)
+  schedule      String?   @db.VarChar(100)
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+  pillars       pillars   @relation(fields: [pillar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  modules       modules[]
+}
+
+
+model modules {
+  id               String       @id @default(uuid())
+  course_id        String
+  title            String       @db.VarChar(150)
+  description      String?
+  order            Int
+  created_at       DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @db.Timestamptz(6)
+  courses          courses      @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  lessons          lessons[]
+}
+
+
+model lessons {
+  id               String       @id @default(uuid())
+  module_id        String
+  title            String       @db.VarChar(150)
+  description      String?
+  order            Int
+  resources        lesson_resource[]
+  created_at       DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @db.Timestamptz(6)
+  modules          modules      @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  progress         user_lesson_progress[]
+}
+
+
+model lesson_resource {
+  id               String        @id @default(uuid())
+  lesson_id        String
+  resource_type    ResourceType
+  url              String
+  description      String?
+  is_preview       Boolean       @default(false)
+  duration         Int?
+  created_at       DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?     @default(now()) @db.Timestamptz(6)
+  lesson           lessons      @relation(fields: [lesson_id], references: [id], onDelete: Cascade)  
+}
+
+
+model user_lesson_progress {
+  id               String       @id @default(uuid())
+  user_id          String
+  lesson_id        String
+  completed        Boolean      @default(false)
+  completed_at     DateTime?
+  created_at       DateTime?    @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?    @default(now()) @db.Timestamptz(6)
+  users            users        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lessons          lessons      @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+}
+
+
+
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model user_pillar_access {
   id                 String    @id @default(uuid())
   user_id            String
   pillar_id          String
   subscription_start DateTime? @default(now()) @db.Timestamptz(6)
-  subscription_end   DateTime  @db.Timestamptz(6)
+  subscription_end   DateTime?  @db.Timestamptz(6)
+  status             String    @default("active")
   granted_on         DateTime? @default(now()) @db.Timestamptz(6)
   pillars            pillars   @relation(fields: [pillar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users              users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
-model users {
-  id                 String               @id @default(uuid())
-  first_name         String               @db.VarChar(100)
-  last_name          String               @default("") @db.VarChar(100)
-  email              String               @unique @db.VarChar(255)
-  phone              String?              @db.VarChar(20)
-  password           String?              @db.VarChar(255)
-  role               role_enum            @default(user)
-  auth_provider      auth_provider_enum   @default(local)
-  provider_id        String?              @unique @db.VarChar(300)
-  gender             gender_enum?
-  dob                DateTime             @default(now()) 
-  joined_at          DateTime?            @default(now()) @db.Timestamptz(6)
-  last_login         DateTime?            @db.Timestamptz(6)
-  created_at         DateTime?            @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime?            @default(now()) @db.Timestamptz(6)
-  image              String?              @default("") @db.VarChar(300)
-  orders             orders[]
-  user_pillar_access user_pillar_access[]
-}
+
 
 model Section {
   id            String       @id @default(uuid())
   name          String       @unique
-  created_at    DateTime     @default(now())
+  created_at    DateTime?     @default(now())
 
   questions     Question[]
 }
@@ -104,7 +168,7 @@ model Question {
   section_id        String
   question          String       
   response          String          
-  created_at        DateTime  @default(now())
+  created_at        DateTime?  @default(now())
 
   section           Section   @relation(fields: [section_id], references: [id], onDelete: Cascade)
 }
@@ -133,4 +197,15 @@ enum role_enum {
   user
   admin
   instructor
+}
+
+
+enum ResourceType {
+  VIDEO
+  PDF
+  TRANSCRIPT
+  AUDIO
+  LINK
+  IMAGE
+  TEXT
 }
