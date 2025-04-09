@@ -21,4 +21,19 @@ const verifyToken = async (req, res, next) => {
     }
 };
 
-module.exports = { verifyToken };
+
+const restrictTo = (...allowedRoles) => {
+    return (req, res, next) => {
+        if(!req.user || !req.user.role) {
+            return res.status(403).json({msg: `User role not found. Access denied`});
+        }
+
+        if(!allowedRoles.includes(req.user.role)){
+            return res.status(403).json({msg: `You do not have permission to perform this action`});
+        }
+        
+        next();
+    }
+}
+
+module.exports = { verifyToken, restrictTo};

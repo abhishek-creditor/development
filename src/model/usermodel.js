@@ -117,6 +117,7 @@ const getUserDetailFunc = async (userId) => {
         last_name: true,
         email: true,
         image: true,
+        role: true,
         dob: true,
         created_at: true,
         user_pillar_access: {
