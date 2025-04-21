@@ -134,6 +134,13 @@ const getUserDetailFunc = async (userId) => {
                     description: true,
                     instructor: true,
                     schedule: true,
+                    modules: {
+                      select: {
+                        id: true,
+                        title: true,
+                        description: true
+                      }
+                    }
                   }
                 }
               }
