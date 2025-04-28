@@ -95,6 +95,7 @@ const updateUserEmail = async (userId, email) => {
   }
 };
 
+
 const checkEmailOrPhone = async (email, phone) => {
   try {
    return await prisma.users.findFirst({
