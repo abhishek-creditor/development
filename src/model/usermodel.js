@@ -1,6 +1,5 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../config/prismaClient");
-const { authproviders } = require("@prisma/client");
 
 
 const createUser = async({ first_name, last_name, email, password, phone = null, gender = null, auth_provider = 'local', provider_id = null, image = '', dob = new Date() }) => {

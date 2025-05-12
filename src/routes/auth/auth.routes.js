@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const passport = require("passport");
-const { verifyToken } = require("../../../middleware/authMiddleware");
+// const { verifyToken } = require("../../../middleware/authMiddleware");
 const {
     registerUser,
     verifyOtp,
@@ -10,8 +10,8 @@ const {
     forgotPassword,
     resetPassword,
     resendOtp,
-} = require("../controller/auth.controller");
-const { generateToken, verifyResetToken } = require("../function/function");
+} = require("../../controllers/auth/auth.controller");
+const { generateToken, verifyResetToken } = require("../../helpers/auth/auth.function");
 
 router.post("/registerUser", registerUser);
 router.post("/verify-otp", verifyOtp);
@@ -37,7 +37,7 @@ router.get("/google/callback", (req, res, next) => {
   })(req, res, next);
 });
 
-router.get("/check", verifyToken, (req, res) => {
+router.get("/check", (req, res) => {
     if (req.user) {
         res.status(200).json({
             success: true, // Changed from msg to success

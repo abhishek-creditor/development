@@ -1,5 +1,7 @@
 const jwt = require("jsonwebtoken");
-const {getUserMember} = require("../Functions/generalFunctions")
+const {getUserMember} = require("../Functions/generalFunctions");
+const { findUserRoles } = require("../dao/auth/auth");
+const redisClient = require("../config/Redis");
 
 // Midedleware to vaerify access token at the time of login
 const verifyToken = async (req, res, next) => {
@@ -11,6 +13,7 @@ const verifyToken = async (req, res, next) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        console.log("Decoded token:", decoded);
         req.user = decoded;
         next();
     } catch (error) {
@@ -22,18 +25,47 @@ const verifyToken = async (req, res, next) => {
 };
 
 
-const restrictTo = (...allowedRoles) => {
-    return (req, res, next) => {
-        if(!req.user || !req.user.role) {
-            return res.status(403).json({msg: `User role not found. Access denied`});
-        }
+const accessTo = (...allowedRoles) => {
+  return async (req, res, next) => {
+    try {
+      // Validate allowedRoles
+      if (!allowedRoles.length) {
+        return res.status(500).json({ message: 'Server error: No roles specified for access' });
+      }
 
-        if(!allowedRoles.includes(req.user.role)){
-            return res.status(403).json({msg: `You do not have permission to perform this action`});
+      // Check if user is authenticated
+      if (!req.user) {
+        return res.status(401).json({ message: 'Unauthorized: Please log in' });
+      }
+
+      // Fetch user roles
+      let roles = await redisClient.get(`user_roles_${req.user.id}`);
+
+        if (!roles) {
+            roles = await findUserRoles(req.user.id);
+            redisClient.set(`user_roles_${req.user.id}`, JSON.stringify(roles), 'EX', 3600); 
+            console.log(`User roles for ${req.user.id} cached successfully :  user_roles_${req.user.id}`);
+        } else {
+            roles =  JSON.parse(roles);
         }
         
-        next();
-    }
-}
+      const userRoles = roles.map((r) => r.role);
 
-module.exports = { verifyToken, restrictTo};
+      // Check if user has any allowed role
+      const hasRole = allowedRoles.some((role) => userRoles.includes(role));
+      if (!hasRole) {
+        return res.status(403).json({
+          message: `Forbidden: Access restricted to ${allowedRoles.join(', ')} roles`,
+        });
+      }
+
+      next();
+    } catch (error) {
+      console.error(`AccessTo middleware error: ${error.message}`);
+      return res.status(500).json({ message: 'Internal server error', error: error.message });
+    }
+  };
+};
+
+
+module.exports = { verifyToken, accessTo};

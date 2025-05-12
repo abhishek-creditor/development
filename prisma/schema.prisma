@@ -8,234 +8,416 @@ datasource db {
 }
 
 model users {
-  id                   String               @id @default(uuid())
-  first_name           String               @db.VarChar(100)
-  last_name            String               @default("") @db.VarChar(100)
-  email                String               @unique @db.VarChar(255)
-  phone                String?              @db.VarChar(20)
-  password             String?              @db.VarChar(255)
-  role                 role_enum            @default(user)
-  auth_provider        auth_provider_enum   @default(local)
-  provider_id          String?              @unique @db.VarChar(300)
+  id                   String                 @id @default(uuid())
+  first_name           String                 @db.VarChar(100)
+  last_name            String                 @default("") @db.VarChar(100)
+  email                String                 @unique @db.VarChar(255)
+  phone                String                 @db.VarChar(15)
+  password             String?                @db.VarChar(255)
+  auth_provider        auth_provider_enum     @default(local)
+  provider_id          String?                @unique @db.VarChar(300)
   gender               gender_enum?
-  dob                  DateTime?            @default(now()) 
+  last_login           DateTime?              @db.Timestamptz(6)
+  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  image                String?                @db.VarChar(300)
+  dob                  DateTime?
   bio                  String?
-  last_login           DateTime?            @db.Timestamptz(6)
-  created_at           DateTime?            @default(now()) @db.Timestamptz(6)
-  updated_at           DateTime?            @default(now()) @db.Timestamptz(6)
-  image                String?              @default("") @db.VarChar(300)
-  orders               orders[]
+  deleted_at           DateTime?              @db.Timestamptz(6)
+  course_admins        course_admins[]
+  course_instructors   course_instructors[]
+  course_reviews       course_reviews[]
   courses              courses[]
-  user_pillar_access   user_pillar_access[]
+  logs                 logs[]
+  notifications        notifications[]
+  orders               orders[]
+  user_catalog_access  user_catalog_access[]
+  user_course_access   user_course_access[]
   user_lesson_progress user_lesson_progress[]
+  user_module_progress user_module_progress[]
+  quiz_attempts        user_quiz_attempts[]
+  user_roles           user_roles[]
 
-  @@index([role])
+  @@index([email])
   @@index([last_login])
 }
 
+model user_roles {
+  user_id String
+  role    role_enum
+  user    users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-model order_items {
-  id        String  @id @default(uuid())
-  order_id  String
-  pillar_id String
-  price     Decimal @db.Decimal(10, 2)
-
-  order     orders  @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  pillar    pillars @relation(fields: [pillar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@index([order_id])
-  @@index([pillar_id])
+  @@id([user_id, role])
+  @@index([user_id])
+  @@index([role])
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model orders {
-  id               String            @id @default(uuid())
-  user_id          String
-  total_amount     Decimal           @db.Decimal(10, 2)
-  order_status     OrderStatus       @default(PENDING)
-  order_date       DateTime?         @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?         @default(now()) @db.Timestamptz(6)
-  payment_id       String?           @db.VarChar(150)
-  payment_method   String?           @db.VarChar(100)
-  order_items      order_items[]
-  user             users             @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id             String        @id @default(uuid())
+  user_id        String
+  total_amount   Decimal       @db.Decimal(10, 2)
+  order_date     DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?     @default(now()) @db.Timestamptz(6)
+  order_status   OrderStatus   @default(PENDING)
+  payment_id     String?       @db.VarChar(150)
+  payment_method String?       @db.VarChar(100)
+  deleted_at     DateTime?     @db.Timestamptz(6)
+  order_items    order_items[]
+  user           users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([user_id])
   @@index([order_date])
 }
 
+model order_items {
+  id         String    @id @default(uuid())
+  order_id   String
+  price      Decimal   @db.Decimal(10, 2)
+  catalog_id String?   @map("catalogId")
+  course_id  String?   @map("courseId")
+  catalog    catalogs? @relation(fields: [catalog_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  course     courses?  @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  order      orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-model pillars {
-  id                 String               @id @default(uuid())
-  name               String               @unique @db.VarChar(100)
-  description        String?
-  pillar_status      PillarStatus         @default(ACTIVE)
-  thumbnail          String?              @db.VarChar(300)
-  category           String?              @db.VarChar(50)
-  price              Decimal              @db.Decimal(10, 2)
-  duration_months    Int?                 @default(3)
-  created_at         DateTime?            @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime?            @default(now()) @db.Timestamptz(6)
-  courses            courses[]
-  order_items        order_items[]
-  user_pillar_access user_pillar_access[]
+  @@index([order_id])
+  @@index([course_id])
+  @@index([catalog_id])
 }
 
+model course_instructors {
+  id        String  @id @default(uuid())
+  course_id String
+  user_id   String
+  isPrimary Boolean @default(false)
+  course    courses @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user      users   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([course_id, user_id])
+  @@index([course_id])
+  @@index([user_id])
+}
+
+model course_admins {
+  course_id String
+  user_id   String
+  course    courses @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  user      users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([course_id, user_id])
+  @@index([course_id])
+  @@index([user_id])
+}
+
+model catalogs {
+  id                  String                @id @default(uuid())
+  name                String                @unique @db.VarChar(100)
+  description         String?               @db.VarChar(300)
+  thumbnail           String?               @db.VarChar(300)
+  created_at          DateTime?             @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
+  catalog_courses     catalog_courses[]
+  order_items         order_items[]
+  user_catalog_access user_catalog_access[]
+
+  @@index([name])
+}
+
+model catalog_courses {
+  catalog_id String
+  course_id  String
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  catalog    catalogs  @relation(fields: [catalog_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  course     courses   @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([catalog_id, course_id])
+  @@index([catalog_id])
+  @@index([course_id])
+}
+
+model user_catalog_access {
+  id                 String       @id @default(uuid())
+  user_id            String
+  catalog_id         String
+  granted_by         GrantType    @default(MANUAL)
+  subscription_start DateTime?    @default(now()) @db.Timestamptz(6)
+  subscription_end   DateTime?    @db.Timestamptz(6)
+  status             AccessStatus @default(ACTIVE)
+  granted_on         DateTime?    @default(now()) @db.Timestamptz(6)
+  catalog            catalogs     @relation(fields: [catalog_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user               users        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id])
+  @@index([catalog_id])
+}
+
+model user_course_access {
+  id                 String       @id @default(uuid())
+  user_id            String
+  course_id          String
+  granted_by         GrantType    @default(MANUAL)
+  subscription_start DateTime?    @default(now()) @db.Timestamptz(6)
+  subscription_end   DateTime?    @db.Timestamptz(6)
+  status             AccessStatus @default(ACTIVE)
+  granted_on         DateTime?    @default(now()) @db.Timestamptz(6)
+  course             courses      @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user               users        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id])
+  @@index([course_id])
+}
 
 model courses {
-  id                  String          @id @default(uuid())
-  pillar_id           String      
-  title               String          @db.VarChar(150)
-  description         String      
-  instructor_id       String          @db.VarChar(100)
-  schedule            String?         @db.VarChar(100)
-  isHidden            Boolean         @default(false)
-  course_status       ContentStatus   @default(DRAFT)
-  estimated_duration  Int?            
-  category            String?         @db.VarChar(50)
-  created_at          DateTime?       @default(now()) @db.Timestamptz(6)
-  updated_at          DateTime?       @default(now()) @db.Timestamptz(6)
-  pillar              pillars         @relation(fields: [pillar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  instructor          users           @relation(fields: [instructor_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  modules             modules[]
+  id                 String               @id @default(uuid())
+  title              String               @db.VarChar(150)
+  description        String
+  created_at         DateTime?            @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime?            @default(now()) @db.Timestamptz(6)
+  isHidden           Boolean              @default(false)
+  category           String?              @db.VarChar(50)
+  course_status      ContentStatus        @default(DRAFT)
+  estimated_duration Int?
+  instructor_id      String?
+  courseType         CourseType           @default(SEQUENTIAL)
+  deleted_at         DateTime?            @db.Timestamptz(6)
+  lockModules        LockModules          @default(LOCKED)
+  price              Decimal              @default(0.00) @db.Decimal(10, 2)
+  requireFinalQuiz   Boolean              @default(true)
+  thumbnail          String?              @db.VarChar(300)
+  catalog_courses    catalog_courses[]
+  chatbot_questions  chatbot_questions[]
+  course_admins      course_admins[]
+  course_instructors course_instructors[]
+  reviews            course_reviews[]
+  instructor         users?               @relation(fields: [instructor_id], references: [id], onUpdate: NoAction)
+  modules            modules[]
+  order_items        order_items[]
+  user_course_access user_course_access[]
 
-  @@index([pillar_id])
+  @@index([instructor_id])
+  @@index([course_status])
 }
 
-
 model modules {
-  id                      String         @id @default(uuid())
-  course_id               String
-  title                   String         @db.VarChar(150)
-  description             String?
-  order                   Int
-  module_status           ContentStatus  @default(DRAFT)
-  estimated_duration      Int?
-  created_at              DateTime?      @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime?      @default(now()) @db.Timestamptz(6)
-  course                  courses        @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  units                   units[]
+  id                   String                 @id @default(uuid())
+  course_id            String
+  title                String                 @db.VarChar(150)
+  description          String?
+  order                Int
+  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  estimated_duration   Int?
+  module_status        ContentStatus          @default(DRAFT)
+  thumbnail            String?                @db.VarChar(300)
+  course               courses                @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  quizzes              quizzes[]
+  units                units[]
+  user_module_progress user_module_progress[]
 
   @@index([course_id])
 }
 
-
 model units {
-  id                 String         @id @default(uuid())
-  module_id          String
-  title              String         @db.VarChar(150)
-  description        String?
-  order              Int
-  unit_status        ContentStatus  @default(DRAFT)
-  created_at         DateTime?      @default(now()) @db.Timestamptz(6)
-  updated_at         DateTime?      @default(now()) @db.Timestamptz(6)
-  module             modules        @relation(fields: [module_id], references: [id], onDelete: Cascade)
-  lessons            lessons[]
+  id          String        @id @default(uuid())
+  module_id   String
+  title       String        @db.VarChar(150)
+  description String?
+  order       Int
+  unit_status ContentStatus @default(DRAFT)
+  created_at  DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime?     @default(now()) @db.Timestamptz(6)
+  lessons     lessons[]
+  module      modules       @relation(fields: [module_id], references: [id], onDelete: Cascade)
 
   @@index([module_id])
 }
 
-
 model lessons {
-  id               String              @id @default(uuid())
-  unit_id          String
-  title            String              @db.VarChar(150)
-  description      String?
-  order            Int
-  lesson_status    ContentStatus       @default(DRAFT)
-  resources        lesson_resource[]
-  created_at       DateTime?           @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?           @default(now()) @db.Timestamptz(6)
-  unit             units               @relation(fields: [unit_id], references: [id], onDelete: Cascade)
-  progress         user_lesson_progress[]
+  id                String                 @id @default(uuid())
+  title             String                 @db.VarChar(150)
+  description       String?
+  order             Int
+  created_at        DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime?              @default(now()) @db.Timestamptz(6)
+  lesson_status     ContentStatus          @default(DRAFT)
+  unit_id           String
+  chatbot_questions chatbot_questions[]
+  resources         lesson_resource[]
+  unit              units                  @relation(fields: [unit_id], references: [id], onDelete: Cascade)
+  progress          user_lesson_progress[]
 
   @@index([unit_id])
 }
 
-
 model lesson_resource {
-  id               String        @id @default(uuid())
-  lesson_id        String
-  resource_type    ResourceType
-  url              String
-  description      String?
-  file_size        Int?           
-  is_preview       Boolean       @default(false)
-  duration         Int?
-  created_at       DateTime?     @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?     @default(now()) @db.Timestamptz(6)
-  lesson           lessons      @relation(fields: [lesson_id], references: [id], onDelete: Cascade)  
+  id            String       @id @default(uuid())
+  lesson_id     String
+  resource_type ResourceType
+  url           String       @db.VarChar(300)
+  description   String?
+  is_preview    Boolean      @default(false)
+  duration      Int?
+  created_at    DateTime?    @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?    @default(now()) @db.Timestamptz(6)
+  file_size     Int?
+  lesson        lessons      @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+
+  @@index([lesson_id])
+  @@index([resource_type])
 }
 
-
 model user_lesson_progress {
-  id               String       @id @default(uuid())
-  user_id          String
-  lesson_id        String
-  progress         Int?         @default(0)
-  time_spent       Int?         
-  completed        Boolean      @default(false)
-  completed_at     DateTime?
-  created_at       DateTime?    @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime?    @default(now()) @db.Timestamptz(6)
-  user             users        @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  lesson           lessons      @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  id           String    @id @default(uuid())
+  user_id      String
+  lesson_id    String
+  completed    Boolean   @default(false)
+  completed_at DateTime?
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+  progress     Int       @default(0)
+  time_spent   Int?
+  lesson       lessons   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  user         users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([lesson_id])
 }
 
-
-
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-model user_pillar_access {
-  id                 String        @id @default(uuid())
-  user_id            String
-  pillar_id          String
-  subscription_start DateTime?     @default(now()) @db.Timestamptz(6)
-  subscription_end   DateTime?     @db.Timestamptz(6)
-  status             AccessStatus  @default(ACTIVE)
-  auto_renew         Boolean?      @default(false)
-  payment_id         String?       @db.VarChar(150)
-  granted_on         DateTime?     @default(now()) @db.Timestamptz(6)
-  pillar             pillars       @relation(fields: [pillar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  user               users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
+model user_module_progress {
+  id           String    @id @default(uuid())
+  user_id      String
+  module_id    String
+  completed    Boolean   @default(false)
+  completed_at DateTime?
+  module       modules   @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  user         users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
-  @@index([pillar_id])
+  @@index([module_id])
 }
 
+model quizzes {
+  id            String               @id @default(uuid())
+  module_id     String
+  title         String               @db.VarChar(150)
+  type          QuizType
+  threshold     Int?
+  maxAttempts   Int?
+  created_at    DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?            @default(now()) @db.Timestamptz(6)
+  questions     quiz_questions[]
+  module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  user_attempts user_quiz_attempts[]
 
+  @@index([module_id])
+}
+
+model quiz_questions {
+  id             String    @id @default(uuid())
+  quiz_id        String
+  question       String    @db.VarChar(300)
+  options        Json
+  correct_answer String    @db.VarChar(300)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  quiz           quizzes   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+
+  @@index([quiz_id])
+}
+
+model user_quiz_attempts {
+  id           String   @id @default(uuid())
+  user_id      String
+  quiz_id      String
+  score        Int
+  passed       Boolean
+  attempt_date DateTime @default(now()) @db.Timestamptz(6)
+  quiz         quizzes  @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  user         users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([quiz_id])
+}
+
+model logs {
+  id          String   @id @default(uuid())
+  user_id     String?
+  action      String   @db.VarChar(100)
+  entity      String   @db.VarChar(50)
+  entity_id   String?  @db.VarChar(36)
+  details     Json?
+  ip_address  String?  @db.VarChar(45)
+  device_info String?  @db.VarChar(200)
+  timestamp   DateTime @default(now()) @db.Timestamptz(6)
+  user        users?   @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+  @@index([action])
+  @@index([entity])
+  @@index([timestamp])
+}
 
 model chatbot_sections {
-  id            String       @id @default(uuid())
-  name          String       @unique
-  created_at    DateTime?     @default(now())
+  id         String              @id @default(uuid())
+  name       String              @unique @db.VarChar(100)
+  created_at DateTime?           @default(now()) @db.Timestamptz(6)
+  questions  chatbot_questions[]
 
-  questions     chatbot_questions[]
+  @@index([name])
 }
 
 model chatbot_questions {
-  id                String    @id @default(uuid())
-  section_id        String
-  question          String       
-  response          String          
-  created_at        DateTime?  @default(now())
+  id         String           @id @default(uuid())
+  section_id String
+  question   String           @db.VarChar(300)
+  response   String           @db.VarChar(1000)
+  created_at DateTime?        @default(now()) @db.Timestamptz(6)
+  course_id  String?
+  lesson_id  String?
+  course     courses?         @relation(fields: [course_id], references: [id])
+  lesson     lessons?         @relation(fields: [lesson_id], references: [id])
+  section    chatbot_sections @relation(fields: [section_id], references: [id], onDelete: Cascade)
 
-  section           chatbot_sections   @relation(fields: [section_id], references: [id], onDelete: Cascade)
+  @@index([section_id])
+  @@index([course_id])
+  @@index([lesson_id])
 }
 
 model contactus {
-  id                String    @id @default(uuid())
-  first_name        String    @db.VarChar(50)
-  last_name         String    @db.VarChar(50)
-  phone             String    
-  email             String    @db.VarChar(100)
-  message           String    @db.VarChar(300)
+  id         String    @id @default(uuid())
+  first_name String    @db.VarChar(50)
+  last_name  String    @db.VarChar(50)
+  phone      String    @db.VarChar(20)
+  email      String    @db.VarChar(100)
+  message    String    @db.VarChar(300)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([email])
 }
 
+model course_reviews {
+  id         String   @id @default(uuid())
+  user_id    String
+  course_id  String
+  rating     Int
+  comment    String?  @db.VarChar(500)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  course     courses  @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([course_id])
+}
+
+model notifications {
+  id         String   @id @default(uuid())
+  user_id    String
+  title      String   @db.VarChar(150)
+  message    String   @db.VarChar(500)
+  read       Boolean  @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+}
 
 enum auth_provider_enum {
   local
@@ -245,6 +427,7 @@ enum auth_provider_enum {
 enum gender_enum {
   male
   female
+  other
 }
 
 enum role_enum {
@@ -252,7 +435,6 @@ enum role_enum {
   admin
   instructor
 }
-
 
 enum ResourceType {
   VIDEO
@@ -264,19 +446,11 @@ enum ResourceType {
   TEXT
 }
 
-
 enum OrderStatus {
   PENDING
   COMPLETED
   CANCELLED
   FAILED
-}
-
-
-enum PillarStatus {
-  ACTIVE
-  INACTIVE
-  ARCHIVED
 }
 
 enum ContentStatus {
@@ -285,9 +459,29 @@ enum ContentStatus {
   ARCHIVED
 }
 
-
 enum AccessStatus {
   ACTIVE
   EXPIRED
   CANCELLED
+}
+
+enum GrantType {
+  MANUAL
+  PAYMENT
+  PROMOTION
+}
+
+enum CourseType {
+  SEQUENTIAL
+  OPEN
+}
+
+enum LockModules {
+  LOCKED
+  UNLOCKED
+}
+
+enum QuizType {
+  GENERAL
+  FINAL
 }
