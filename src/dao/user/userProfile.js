@@ -1,5 +1,37 @@
 const prisma = require("../../config/prismaClient");
 
+// Get user profile
+const getUserProfile = async (userId) => {
+  try {
+    return await prisma.users.findUnique({
+      where: {
+        id: userId
+      },
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        phone: true,
+        gender: true,
+        location: true,
+        dob: true,
+        bio: true,
+        image: true,
+        created_at: true,
+        updated_at: true,
+        user_roles: {
+          select: {
+            role: true
+          }
+        }
+      }
+    });
+  } catch (error) {
+    throw new Error(`Error fetching user profile: ${error.message}`);
+  }
+};
+
 //user profile update
 const userProfileUpdate = async (userId, updateData) => {
   try {
@@ -23,10 +55,11 @@ const userProfileUpdate = async (userId, updateData) => {
         updated_at: true
       }
     });
-  }   catch (error) {
+  } catch (error) {
     throw new Error(`Error on updating profile: ${error.message}`);
   }
 };
+
 //user email update
 const updateUserEmail = async (userId, newEmail) => {
   try {
@@ -48,6 +81,7 @@ const updateUserEmail = async (userId, newEmail) => {
     throw new Error(`Error on updating email: ${error.message}`);
   }
 };
+
 //user profile picture update
 const updateProfileImage = async (userId, imageUrl) => {
   try {
@@ -71,6 +105,7 @@ const updateProfileImage = async (userId, imageUrl) => {
 };
 
 module.exports = {
+  getUserProfile,
   userProfileUpdate,
   updateUserEmail,
   updateProfileImage
