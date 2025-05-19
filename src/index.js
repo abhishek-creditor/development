@@ -9,11 +9,12 @@ const passport = require("passport");
 const prisma = require('./config/prismaClient')
 const fileUpload = require("express-fileupload");
 const authRoutes = require("../src/routes/auth/auth.routes");
+const userRoutes = require("./routes/user/userRoutes");
 
 app.use(express.json());
 app.use(fileUpload({
   useTempFiles: true,
-  tempFileDir: "/tmp/"
+  tempFileDir: "/tmp/" 
 }));
 
 app.use(cookieParser());
@@ -43,6 +44,8 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use('/api/users', userRoutes);
+
 
 (async function initialize() {
   try {
