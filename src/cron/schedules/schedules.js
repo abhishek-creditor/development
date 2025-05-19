@@ -17,4 +17,4 @@ let  sampleJob = () =>{
     
 }
 
-module.exports = {sendingNotifications, sendingProgress, cleanup};
+module.exports = {sendingNotifications, sendingProgress, cleanup, sampleJob};
