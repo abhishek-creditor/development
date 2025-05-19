@@ -9,6 +9,7 @@ const passport = require("passport");
 const prisma = require('./config/prismaClient')
 const fileUpload = require("express-fileupload");
 const authRoutes = require("../src/routes/auth/auth.routes");
+const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
 
 app.use(express.json());
 app.use(fileUpload({
@@ -43,6 +44,8 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+
+app.use("/api/chatbot",  chatbotRoutes);
 
 (async function initialize() {
   try {
