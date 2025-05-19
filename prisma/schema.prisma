@@ -420,6 +420,20 @@ model notifications {
   @@index([user_id])
 }
 
+model Course {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  duration    Int      // duration in minutes
+  price       Float
+  image_url   String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  is_active   Boolean  @default(true)
+  
+  @@map("courses")
+}
+
 enum auth_provider_enum {
   local
   google
