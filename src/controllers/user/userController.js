@@ -121,6 +121,7 @@ const updateProfileImage = async (req, res) => {
   }
 };
 
+let sumit = "jnuknk";
 module.exports = {
   updateUserProfile,
   emailUpdate,
