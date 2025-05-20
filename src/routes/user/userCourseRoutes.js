@@ -1,13 +1,13 @@
 const express = require('express')
 const router = express.Router()
 const { verifyToken } = require('../../middleware/authMiddleware');
-const { getMyCourses, getMyCourseById } = require('../../controllers/userCourse/userCourseController');
+const { getMyCourses, getMyCourseById } = require('../../controllers/user/userCourseController');
  
 // Apply auth middleware to all routes
 router.use(verifyToken);
 
 // Course Routes
-router.get('/my-courses', getMyCourses);
-router.get('/my-coursesid', getMyCourseById)
+router.get('/getMyCourses', getMyCourses);
+router.get('/getMyCourseById', getMyCourseById)
 
 module.exports = router;

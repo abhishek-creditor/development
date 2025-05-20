@@ -14,10 +14,10 @@ const upload = require('../../middleware/uploadMiddleware');
 router.use(verifyToken);
 
 // Profile routes
-router.get('/profile', getUserProfile);
-router.put('/profile', updateUserProfile);
-router.post('/profile/email/initiate', emailUpdate);
-router.post('/profile/email/verify', verifyEmail);
-router.post('/profile/image', upload.single('image'), updateProfileImage);
+router.get('/getUserProfile', getUserProfile);
+router.put('/updateUserProfile', updateUserProfile);
+router.post('/emailUpdate', emailUpdate);
+router.post('/verifyEmail', verifyEmail);
+router.post('/updateProfileImage', upload.single('image'), updateProfileImage);
 
 module.exports = router;

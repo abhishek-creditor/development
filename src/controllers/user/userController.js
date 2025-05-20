@@ -4,20 +4,20 @@ const { sendOTP, storeOTP, verifyOTP, deleteOTP } = require('../../helpers/auth/
 const { uploadToCloudinary } = require('../../utils/uploadUtility');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const cloudinary = require('../../config/cloudinary');
+const messages = require('../../utils/messages');
 
 // Get user profile
 const getUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
     const user = await findUserById(userId);
-    
+
     if (!user) {
-      return errorResponse(req, res, 404, "User not found");
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
-    return successResponse(req, res, user, 200, "User profile retrieved successfully");
+    return successResponse(req, res, user, 200, messages.PROFILE_FETCH);
   } catch (error) {
-    console.error('Profile fetch error:', error);
     return errorResponse(req, res, 500, `Error fetching user profile: ${error.message}`);
   }
 };
@@ -31,7 +31,7 @@ const updateUserProfile = async (req, res) => {
     // Check if user exists
     const userExist = await findUserById(userId);
     if (!userExist) {
-      return errorResponse(req, res, 404, "User not found");
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
     // Create updates object with only provided fields
@@ -44,14 +44,14 @@ const updateUserProfile = async (req, res) => {
 
     // Check if any fields were provided for update
     if (Object.keys(updates).length === 0) {
-      return errorResponse(req, res, 400, "No valid fields provided for update");
+      return errorResponse(req, res, 400, messages.FIELD_REQUIRED);
     }
 
     const updatedUser = await userProfileDao.userProfileUpdate(userId, updates);
-    return successResponse(req, res, updatedUser, 200, "User profile updated successfully");
+    return successResponse(req, res, updatedUser, 200, messages.PROFILE_UPDATED_SUCCESSFULLY);
 
   } catch (error) {
-    console.error('Profile update error:', error);
+
     return errorResponse(req, res, 500, `Error updating user profile: ${error.message}`);
   }
 };
@@ -63,18 +63,18 @@ const emailUpdate = async (req, res) => {
     const { newEmail } = req.body;
 
     if (!newEmail) {
-      return errorResponse(req, res, 400, "New email is required");
+      return errorResponse(req, res, 400, messages.NEW_EMAIL_REQUIRED);
     }
 
     // Check if user exists
     const userExist = await findUserById(userId);
     if (!userExist) {
-      return errorResponse(req, res, 404, "User not found");
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
     // Check if new email is different from current email
     if (userExist.email === newEmail) {
-      return errorResponse(req, res, 400, "New email is same as current email");
+      return errorResponse(req, res, 400, messages.NEW_EMAIL_IS_SAME_AS_CURRENT_EMAIL);
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -96,7 +96,7 @@ const verifyEmail = async (req, res) => {
     const { newEmail, otp } = req.body;
 
     if (!newEmail || !otp) {
-      return errorResponse(req, res, 400, "New email and OTP are required");
+      return errorResponse(req, res, 400, messages.NEW_EMAIL_AND_OTP_REQUIRED);
     }
 
     // Verify OTP
@@ -109,7 +109,7 @@ const verifyEmail = async (req, res) => {
     const updatedUser = await userProfileDao.updateUserEmail(userId, newEmail);
     await deleteOTP(newEmail);
 
-    return successResponse(req, res, updatedUser, 200, "Email updated successfully");
+    return successResponse(req, res, updatedUser, 200, messages.EMAIL_UPDATED_SUCCESSFULLY);
 
   } catch (error) {
     console.error('Email update error:', error);
@@ -121,15 +121,15 @@ const verifyEmail = async (req, res) => {
 const updateProfileImage = async (req, res) => {
   try {
     const userId = req.user.id;
-    
+
     if (!req.file) {
-      return errorResponse(req, res, 400, "No image file provided");
+      return errorResponse(req, res, 400, messages.NO_IMAGE_PROVIDED);
     }
 
     // Check if user exists
     const userExist = await findUserById(userId);
     if (!userExist) {
-      return errorResponse(req, res, 404, "User not found");
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
     // Upload new image to Cloudinary
@@ -142,7 +142,7 @@ const updateProfileImage = async (req, res) => {
     }
 
     const updatedUser = await userProfileDao.updateProfileImage(userId, result.secure_url);
-    return successResponse(req, res, updatedUser, 200, "Profile image updated successfully");
+    return successResponse(req, res, updatedUser, 200, messages.IMAGE_UPDATE_SUCCESSFUL);
 
   } catch (error) {
     console.error('Profile image update error:', error);

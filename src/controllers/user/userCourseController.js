@@ -1,16 +1,18 @@
-const userCourseDao = require("../../dao/Course/userCourse")
+const userCourseDao = require("../../dao/user/userCourse")
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const messages = require("../../utils/messages");
+
 
 const getMyCourses = async (req, res) => {
     try {
         const userId = req.user.id;
-        
-        
+
+
         if (!userId) {
-            return errorResponse(req, res, 400, "User ID is required");
+            return errorResponse(req, res, 400, messages.USER_ID_REQUIRED);
         }
         const courses = await userCourseDao.getMyCourses(userId);
-        return successResponse(req, res, courses, 200, "Enrolled courses retrieved successfully");
+        return successResponse(req, res, courses, 200, messages.COURSES_RETRIEVED_SUCCESSFULLY);
     } catch (error) {
         return errorResponse(req, res, 500, `Error fetching enrolled courses: ${error.message}`);
     }
@@ -21,13 +23,13 @@ const getMyCourseById = async (req, res) => {
         const userId = req.user.id;
         const { courseId } = req.params;
         if (!userId || !courseId) {
-            return errorResponse(req, res, 400, "User ID and Course ID are required");
+            return errorResponse(req, res, 400, messages.USER_ID_AND_COURSE_ID_REQUIRED);
         }
         const course = await userCourseDao.getMyCourseById(userId, courseId);
         if (!course) {
-            return errorResponse(req, res, 404, "Course not found or not enrolled");
+            return errorResponse(req, res, 404, messages.COURSE_NOT_FOUND_OR_NOT_ENROLLED);
         }
-        return successResponse(req, res, course, 200, "Course retrieved successfully");
+        return successResponse(req, res, course, 200, messages.COURSES_RETRIEVED_SUCCESSFULLY);
     } catch (error) {
         return errorResponse(req, res, 500, `Error fetching course: ${error.message}`);
     }
