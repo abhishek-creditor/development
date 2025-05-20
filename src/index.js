@@ -10,6 +10,7 @@ const prisma = require('./config/prismaClient')
 
 const authRoutes = require("../src/routes/auth/auth.routes");
 const userRoutes = require("./routes/user/userRoutes");
+const userCourseRoutes = require("./routes/userCourse/userCourseRoutes");
 
 app.use(express.json());
 app.use(cookieParser());
@@ -40,6 +41,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
+app.use("/api/userCourse", userCourseRoutes);
 
 (async function initialize() {
   try {
