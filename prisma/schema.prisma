@@ -38,10 +38,37 @@ model users {
   user_module_progress user_module_progress[]
   quiz_attempts        user_quiz_attempts[]
   user_roles           user_roles[]
+  sent_msg             chat_message[]             @relation("sender_messages")
+  received_msg         chat_message[]             @relation("receiver_messages")
+  conversation         conversations[]
 
   @@index([email])
   @@index([last_login])
 }
+
+
+model chat_message {  
+   id             String         @id @default(uuid()) 
+   receiver_id    String         @index
+   content        String         @index
+   conversation_id String        @index
+   timeStamp      DateTime       @default(now()) @db.Timestamptz(6)
+   
+   sender            users           @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
+   receiver          users           @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
+   conversation      conversations   @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+}
+
+
+model conversations {
+   id                    String       @id @default(uuid())
+   subject              String  
+   chatMsg              chat_message[]   
+   user_id              String
+   User_conversation    users         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+
 
 model user_roles {
   user_id String
