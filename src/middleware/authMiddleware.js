@@ -1,5 +1,4 @@
 const jwt = require("jsonwebtoken");
-const {getUserMember} = require("../Functions/generalFunctions");
 const { findUserRoles } = require("../dao/auth/auth");
 const redisClient = require("../config/Redis");
 

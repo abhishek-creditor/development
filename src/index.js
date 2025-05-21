@@ -17,6 +17,8 @@ app.use(fileUpload({
   tempFileDir: "/tmp/"
 }));
 
+const authRoutes = require("../src/routes/auth/auth.routes");
+const userRoutes = require("./routes/user/userRoutes");
 app.use(cookieParser());
 app.use(
   cors({
