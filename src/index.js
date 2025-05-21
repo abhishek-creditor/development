@@ -10,6 +10,8 @@ const prisma = require('./config/prismaClient')
 const fileUpload = require("express-fileupload");
 const authRoutes = require("../src/routes/auth/auth.routes");
 const userRoutes = require("./routes/user/userRoutes");
+const catalogRoutes = require('./routes/catalog/catalogRoutes');
+const authMiddleware = require('./middleware/authMiddleware');
 
 app.use(express.json());
 app.use(fileUpload({
@@ -45,6 +47,8 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/catalog', authMiddleware.verifyToken, catalogRoutes);
+
 
 
 (async function initialize() {
