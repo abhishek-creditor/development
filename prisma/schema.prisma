@@ -381,7 +381,6 @@ model chatbot_questions {
   @@index([course_id])
   @@index([lesson_id])
 }
-
 model contactus {
   id         String    @id @default(uuid())
   first_name String    @db.VarChar(50)
@@ -393,7 +392,6 @@ model contactus {
 
   @@index([email])
 }
-
 model course_reviews {
   id         String   @id @default(uuid())
   user_id    String
@@ -485,4 +483,39 @@ enum LockModules {
 enum QuizType {
   GENERAL
   FINAL
+}
+
+model User {
+  id             String         @id @default(uuid())
+  name           String
+  email          String         @unique
+  conversations1 Conversation[] @relation("User1Conversations")
+  conversations2 Conversation[] @relation("User2Conversations")
+  messages       Message[]
+}
+model Conversation {
+  id         String   @id @default(uuid())
+  user1Id    String
+  user2Id    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user1 User @relation("User1Conversations", fields: [user1Id], references: [id])
+  user2 User @relation("User2Conversations", fields: [user2Id], references: [id])
+  messages Message[]
+
+  @@unique([user1Id, user2Id])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  senderId       String
+  content        String       @db.VarChar(1000)
+  createdAt      DateTime     @default(now())
+  read           Boolean      @default(false)  // optional
+  deleted        Boolean      @default(false) // <-- Soft delete field
+  deletedAt      DateTime?    // <-- Optional: Timestamp of deletion
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  sender       User         @relation(fields: [senderId], references: [id])
 }
