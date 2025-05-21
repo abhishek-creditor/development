@@ -7,8 +7,10 @@ const {
   emailUpdate, 
   verifyEmail, 
   updateProfileImage 
-} = require('../../controllers/user/userController');
+} = require('../../controllers/user/userProfileController');
 const upload = require('../../middleware/uploadMiddleware');
+const { getMyCourses, getMyCourseById } = require('../../controllers/user/userCourseController');
+
 
 // Apply auth middleware to all routes
 router.use(verifyToken);
@@ -19,5 +21,9 @@ router.put('/updateUserProfile', updateUserProfile);
 router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
 router.post('/updateProfileImage', upload.single('image'), updateProfileImage);
+
+// Course Routes
+router.get('/getMyCourses', getMyCourses);
+router.get('/getMyCourseById', getMyCourseById)
 
 module.exports = router;
