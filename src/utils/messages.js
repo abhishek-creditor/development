@@ -5,6 +5,12 @@ module.exports = {
   OTP_RESENT_SUCCESSFULLY:"otp resend successfully",
   LOGOUT_SUCCESSFULLY:"Logout successfully",
   PROFILE_UPDATED_SUCCESSFULLY: "Profile updated successfully",
+  TITLE_DESCRIPTION_REQUIRED: 'Title and description are required.',
+  COURSE_CREATED_SUCCESSFULLY: 'Course created successfully.',
+  COURSES_FETCHED_SUCCESSFULLY: 'Courses fetched successfully.',
+  COURSE_FETCHED_SUCCESSFULLY: 'Course fetched successfully.',
+  COURSE_NOT_FOUND: 'Course not found.',
+  SERVER_ERROR: 'Internal server error.',
 
   EMAIL_SENT_SUCCESSFULLY: "Email sent successfully",
   OTP_RESEND_SUCCESSFULLY:"OTP resend successfully",
