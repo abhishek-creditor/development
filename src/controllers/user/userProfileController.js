@@ -1,5 +1,3 @@
-<<<<<<< HEAD:src/controllers/user/userController.js
-=======
 const userProfileDao = require('../../dao/user/userProfile');
 const { findUserById } = require('../../dao/auth/auth');
 const { sendOTP, storeOTP, verifyOTP, deleteOTP } = require('../../helpers/auth/auth.function');
@@ -152,4 +150,3 @@ module.exports = {
   verifyEmail,
   updateProfileImage
 };
->>>>>>> sumit:src/controllers/user/userProfileController.js
