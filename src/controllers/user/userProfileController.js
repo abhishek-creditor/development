@@ -6,7 +6,7 @@ const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const cloudinary = require('../../config/cloudinary');
 const messages = require('../../utils/messages');
 
-
+// Get user profile
 const getUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -22,16 +22,19 @@ const getUserProfile = async (req, res) => {
   }
 };
 
+// Update user profile
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
     const { first_name, last_name, phone, location, bio } = req.body;
 
+    // Check if user exists
     const userExist = await findUserById(userId);
     if (!userExist) {
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
+    // Create updates object with only provided fields
     const updates = {};
     if (first_name) updates.first_name = first_name;
     if (last_name) updates.last_name = last_name;
@@ -53,6 +56,7 @@ const updateUserProfile = async (req, res) => {
   }
 };
 
+// Initiate email update
 const emailUpdate = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -85,6 +89,7 @@ const emailUpdate = async (req, res) => {
   }
 };
 
+// Verify and update email
 const verifyEmail = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -100,6 +105,7 @@ const verifyEmail = async (req, res) => {
       return errorResponse(req, res, 400, verifyResult.message);
     }
 
+    // Update email
     const updatedUser = await userProfileDao.updateUserEmail(userId, newEmail);
     await deleteOTP(newEmail);
 
@@ -111,6 +117,7 @@ const verifyEmail = async (req, res) => {
   }
 };
 
+// Update profile image
 const updateProfileImage = async (req, res) => {
   try {
     const userId = req.user.id;
