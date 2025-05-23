@@ -1,7 +1,6 @@
 const userProfileDao = require('../../dao/user/userProfile');
 const { findUserById } = require('../../dao/auth/auth');
 const { sendOTP, storeOTP, verifyOTP, deleteOTP } = require('../../helpers/auth/auth.function');
-const { uploadToCloudinary } = require('../../utils/uploadUtility');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const cloudinary = require('../../config/cloudinary');
 const messages = require('../../utils/messages');
@@ -122,18 +121,11 @@ const updateProfileImage = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    if (!req.file) {
-      return errorResponse(req, res, 400, messages.NO_IMAGE_PROVIDED);
-    }
-
     // Check if user exists
     const userExist = await findUserById(userId);
     if (!userExist) {
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
-
-    // Upload new image to Cloudinary
-    const result = await uploadToCloudinary(req.file);
 
     // If user had a previous image, delete it from Cloudinary
     if (userExist.image) {
@@ -141,7 +133,8 @@ const updateProfileImage = async (req, res) => {
       await cloudinary.uploader.destroy(publicId);
     }
 
-    const updatedUser = await userProfileDao.updateProfileImage(userId, result.secure_url);
+    // Update user's image URL in database
+    const updatedUser = await userProfileDao.updateProfileImage(userId, req.file.path);
     return successResponse(req, res, updatedUser, 200, messages.IMAGE_UPDATE_SUCCESSFUL);
 
   } catch (error) {
