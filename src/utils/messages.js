@@ -5,6 +5,12 @@ module.exports = {
   OTP_RESENT_SUCCESSFULLY:"otp resend successfully",
   LOGOUT_SUCCESSFULLY:"Logout successfully",
   PROFILE_UPDATED_SUCCESSFULLY: "Profile updated successfully",
+  TITLE_DESCRIPTION_REQUIRED: 'Title and description are required.',
+  COURSE_CREATED_SUCCESSFULLY: 'Course created successfully.',
+  COURSES_FETCHED_SUCCESSFULLY: 'Courses fetched successfully.',
+  COURSE_FETCHED_SUCCESSFULLY: 'Course fetched successfully.',
+  COURSE_NOT_FOUND: 'Course not found.',
+  SERVER_ERROR: 'Internal server error.',
 
   EMAIL_SENT_SUCCESSFULLY: "Email sent successfully",
   OTP_RESEND_SUCCESSFULLY:"OTP resend successfully",
@@ -58,6 +64,10 @@ module.exports = {
   PACKAGE_BLOCK:"Package Block successfully",
   PACKAGE_UNBLOCK:"Package unblock successfully",
   PARTICIPANTS_FETCHED:"Participants fetch successfully",
+  PROFILE_FETCH:"User profile retrieved successfully",
+  IMAGE_UPDATE_SUCCESSFUL:"Profile image updated successfully",
+  COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
+  
 
 
   // Error messages
@@ -109,6 +119,13 @@ module.exports = {
   NO_PARTICIPANTS_FOUND:"No participants found",
   SUBSCRIPTION_ALREADY_EXISTS: "Subscription already exists",
   SUBSCRIPTION_ALREADY_PURCHASED: "Subscription already purchased",
+  FIELD_REQUIRED:"No valid fields provided for update",
+  NEW_EMAIL_REQUIRED:"New email is required",
+  NEW_EMAIL_IS_SAME_AS_CURRENT_EMAIL:"New email is same as current email",
+  NEW_EMAIL_AND_OTP_REQUIRED:"New email and otp required",
+  NO_IMAGE_PROVIDED:"No image file is provided",
+  USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
+  COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
 
 
   // Validation messages

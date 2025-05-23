@@ -1,6 +1,11 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
+
+const http = require('http');
+const socketIo = require('socket.io');
+const setupSockets = require('./sockets/socket');
+
 require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
@@ -10,6 +15,17 @@ const prisma = require('./config/prismaClient')
 const fileUpload = require("express-fileupload");
 const authRoutes = require("../src/routes/auth/auth.routes");
 const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
+const courseRoutes=require("../src/routes/admin/adminRoutes")
+
+const server = http.createServer(app);
+
+const io = socketIo(server, {
+  cors: {
+    origin: "http://localhost:3000",
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
+  }
+})
 
 app.use(express.json());
 app.use(fileUpload({
@@ -17,14 +33,17 @@ app.use(fileUpload({
   tempFileDir: "/tmp/"
 }));
 
+const userRoutes = require("./routes/user/userRoutes");
 app.use(cookieParser());
-app.use(
-  cors({
-    origin: "http://localhost:3000",
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    credentials: true,
-  })
-);
+
+
+// app.use(
+//   cors({
+//     origin: "http://localhost:3000",
+//     methods: ["GET", "POST", "PUT", "DELETE"],
+//     credentials: true,
+//   })
+// );
 
 app.use(
   session({
@@ -36,14 +55,19 @@ app.use(
 
 app.use(passport.initialize());
 app.use(passport.session());
+setupSockets(io);
 
 require("../src/config/passport")(passport);
+
+
 
 app.get("/", (req, res) => {
   res.send("Hello There!!!");
 });
 
 app.use("/api/auth", authRoutes);
+app.use('/api', courseRoutes);
+
 
 app.use("/api/chatbot",  chatbotRoutes);
 

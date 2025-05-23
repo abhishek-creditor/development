@@ -1,5 +1,6 @@
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const { findByEmail, createUser, updateUserProfileFunc } = require('../dao/auth/auth.js');
+require("dotenv").config();
 
 module.exports = (passport) => {
   passport.use(

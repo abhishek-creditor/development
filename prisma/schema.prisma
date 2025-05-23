@@ -8,6 +8,7 @@ datasource db {
 }
 
 model users {
+<<<<<<< HEAD
   id                   String                 @id @default(uuid())
   first_name           String                 @db.VarChar(100)
   last_name            String                 @default("") @db.VarChar(100)
@@ -41,7 +42,9 @@ model users {
   sent_msg             chat_message[]             @relation("sender_messages")
   received_msg         chat_message[]             @relation("receiver_messages")
   conversation         conversations[]
-
+  Chat_message_Chat_message_receiver_idTousers Chat_message[]         @relation("Chat_message_receiver_idTousers")
+  Chat_message_Chat_message_sender_idTousers   Chat_message[]         @relation("Chat_message_sender_idTousers")
+  
   @@index([email])
   @@index([last_login])
 }
@@ -445,6 +448,26 @@ model notifications {
   user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
+}
+
+model Chat_message {
+  id                                    String       @id
+  sender_id                             String
+  receiver_id                           String
+  content                               String
+  timeStamp                             DateTime     @default(now()) @db.Timestamptz(6)
+  conversation_id                       String
+  conversation                          conversation @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  users_Chat_message_receiver_idTousers users        @relation("Chat_message_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade)
+  users_Chat_message_sender_idTousers   users        @relation("Chat_message_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
+}
+
+model conversation {
+  conv_id      String         @id
+  subject      String
+  user_id      String
+  Chat_message Chat_message[]
+  users        users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 enum auth_provider_enum {
