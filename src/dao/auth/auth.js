@@ -85,6 +85,14 @@ const findUserById = async (id) => {
   try{
     return await prisma.users.findUnique({
       where: {id},
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        user_roles: {
+          select: {role: true}
+        }
+      }
     });
   }
   catch(err){
