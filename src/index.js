@@ -61,8 +61,7 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
-// Remove this line since userCourseRoutes is not exported
-// app.use("/api/user/course", userCourseRoutes);
+
 
 (async function initialize() {
   try {
