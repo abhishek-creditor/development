@@ -12,9 +12,10 @@ const PORT = process.env.PORT || 9000;
 const session = require("express-session");
 const passport = require("passport");
 const prisma = require('./config/prismaClient')
-const fileUpload = require("express-fileupload");
-const authRoutes = require("../src/routes/auth/auth.routes");
-const courseRoutes=require("../src/routes/admin/adminRoutes")
+
+const authRoutes = require("./routes/auth/auth.routes");
+const courseRoutes = require("./routes/admin/adminRoutes");
+const userRoutes = require("./routes/user/userRoutes");  
 
 const server = http.createServer(app);
 
@@ -27,14 +28,9 @@ const io = socketIo(server, {
 })
 
 app.use(express.json());
-app.use(fileUpload({
-  useTempFiles: true,
-  tempFileDir: "/tmp/"
-}));
 
-const userRoutes = require("./routes/user/userRoutes");
+
 app.use(cookieParser());
-
 
 // app.use(
 //   cors({
@@ -56,9 +52,7 @@ app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
 
-require("../src/config/passport")(passport);
-
-
+require("./config/passport")(passport);
 
 app.get("/", (req, res) => {
   res.send("Hello There!!!");
@@ -66,6 +60,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
+app.use("/api/user", userRoutes);
 
 
 (async function initialize() {
@@ -81,4 +76,4 @@ app.use('/api', courseRoutes);
     console.error('Error connecting to the database:', error.message);
     process.exit(1);
   }
-})();   
+})();

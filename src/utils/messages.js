@@ -126,8 +126,9 @@ module.exports = {
   NO_IMAGE_PROVIDED:"No image file is provided",
   USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
   COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
-
-
+  FILE_SIZE_TOO_LARGE:"File size cannot be larger than 5MB",
+  FILE_UPLOAD_ERROR:"Error uploading file",
+  PLEASE_UPLOAD_IMAGE_FILE:"Please upload an image file",
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

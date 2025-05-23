@@ -8,7 +8,7 @@ const {
   verifyEmail, 
   updateProfileImage 
 } = require('../../controllers/user/userProfileController');
-const upload = require('../../middleware/uploadMiddleware');
+const { uploadMiddleware } = require('../../middleware/uploadMiddleware');
 const { getMyCourses, getMyCourseById } = require('../../controllers/user/userCourseController');
 
 
@@ -20,7 +20,7 @@ router.get('/getUserProfile', getUserProfile);
 router.put('/updateUserProfile', updateUserProfile);
 router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
-router.post('/updateProfileImage', upload.single('image'), updateProfileImage);
+router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
 
 // Course Routes
 router.get('/getMyCourses', getMyCourses);
