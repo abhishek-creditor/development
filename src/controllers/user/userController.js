@@ -15,11 +15,11 @@ const updatePassword = async (req, res, next) => {
 
         // Validation
         if (!currentPassword || !newPassword || !confirmPassword) {
-            throw new ApiError(400, messages.REQUIRED_FIELD("All fields"));
+            throw new ApiError(400, messages.ALL_PASSWORD_FIELDS_REQUIRED);
         }
 
         if (newPassword.length < 8) {
-            throw new ApiError(400, messages.PASSWORD_TOO_SHORT || "Password must be at least 8 characters");
+            throw new ApiError(400, messages.PASSWORD_TOO_SHORT);
         }
 
         if (newPassword !== confirmPassword) {
@@ -27,7 +27,7 @@ const updatePassword = async (req, res, next) => {
         }
 
         if (currentPassword === newPassword) {
-            throw new ApiError(400, messages.SAME_AS_OLD_PASSWORD || "New password must differ from current password");
+            throw new ApiError(400, messages.SAME_AS_OLD_PASSWORD);
         }
 
         // Get user from DB
@@ -37,12 +37,12 @@ const updatePassword = async (req, res, next) => {
         }
 
         if (user.auth_provider !== 'local') {
-            throw new ApiError(400, messages.OAUTH_PASSWORD_CHANGE_NOT_ALLOWED || "OAuth users can't change passwords");
+            throw new ApiError(400, messages.OAUTH_PASSWORD_CHANGE_NOT_ALLOWED);
         }
 
         const isMatch = await bcryptjs.compare(currentPassword, user.password);
         if (!isMatch) {
-            throw new ApiError(400, messages.INCORRECT_CURRENT_PASSWORD || "Current password is incorrect");
+            throw new ApiError(400, messages.INCORRECT_CURRENT_PASSWORD);
         }
 
         const hashedPassword = await bcryptjs.hash(newPassword, 12);

@@ -13,6 +13,7 @@ const userRoutes = require("./routes/user/userRoutes");
 const catalogRoutes = require('./routes/catalog/catalogRoutes');
 const authMiddleware = require('./middleware/authMiddleware');
 
+
 app.use(express.json());
 app.use(fileUpload({
   useTempFiles: true,
@@ -47,7 +48,9 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use('/api/users', userRoutes);
-app.use('/catalog', authMiddleware.verifyToken, catalogRoutes);
+// app.use('/catalog', authMiddleware.verifyToken, catalogRoutes);
+app.use('/api/catalogs', catalogRoutes);
+// app.use('/api/catalogs', authMiddleware.verifyToken, catalogRoutes);
 
 
 

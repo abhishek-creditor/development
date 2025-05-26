@@ -109,6 +109,13 @@ module.exports = {
   NO_PARTICIPANTS_FOUND:"No participants found",
   SUBSCRIPTION_ALREADY_EXISTS: "Subscription already exists",
   SUBSCRIPTION_ALREADY_PURCHASED: "Subscription already purchased",
+  ACCESS_DENIED_PURCHASE_THE_CATALOG:'Access denied. Please purchase or subscribe to access this catalog.',
+  CATALOG_NAME_REQUIRED: 'Catalog name is required.',
+  ALL_PASSWORD_FIELDS_REQUIRED: 'All fields (current, new, and confirm password) are required.',
+  PASSWORD_TOO_SHORT: 'Password must be at least 8 characters long.',
+  SAME_AS_OLD_PASSWORD: 'New password must be different from the current password.',
+  OAUTH_PASSWORD_CHANGE_NOT_ALLOWED: "OAuth users can't change passwords.",
+  INCORRECT_CURRENT_PASSWORD: 'Current password is incorrect.',
 
 
   // Validation messages
