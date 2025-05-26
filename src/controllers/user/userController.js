@@ -1,3 +1,4 @@
+
 // src/controllers/User/UserController.js
 
 const bcryptjs = require('bcryptjs');
@@ -58,3 +59,4 @@ const updatePassword = async (req, res, next) => {
 };
 
 module.exports = { updatePassword };
+

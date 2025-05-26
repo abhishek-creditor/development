@@ -7,9 +7,10 @@ const PORT = process.env.PORT || 9000;
 const session = require("express-session");
 const passport = require("passport");
 const prisma = require('./config/prismaClient')
-const fileUpload = require("express-fileupload");
+
 const authRoutes = require("../src/routes/auth/auth.routes");
 const userRoutes = require("./routes/user/userRoutes");
+
 const catalogRoutes = require('./routes/catalog/catalogRoutes');
 const authMiddleware = require('./middleware/authMiddleware');
 
@@ -19,6 +20,7 @@ app.use(fileUpload({
   useTempFiles: true,
   tempFileDir: "/tmp/" 
 }));
+
 
 app.use(cookieParser());
 app.use(
@@ -47,10 +49,12 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+
 app.use('/api/users', userRoutes);
 // app.use('/catalog', authMiddleware.verifyToken, catalogRoutes);
 app.use('/api/catalogs', catalogRoutes);
 // app.use('/api/catalogs', authMiddleware.verifyToken, catalogRoutes);
+
 
 
 

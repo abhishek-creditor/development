@@ -58,6 +58,10 @@ module.exports = {
   PACKAGE_BLOCK:"Package Block successfully",
   PACKAGE_UNBLOCK:"Package unblock successfully",
   PARTICIPANTS_FETCHED:"Participants fetch successfully",
+  PROFILE_FETCH:"User profile retrieved successfully",
+  IMAGE_UPDATE_SUCCESSFUL:"Profile image updated successfully",
+  COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
+  
 
 
   // Error messages
@@ -116,6 +120,13 @@ module.exports = {
   SAME_AS_OLD_PASSWORD: 'New password must be different from the current password.',
   OAUTH_PASSWORD_CHANGE_NOT_ALLOWED: "OAuth users can't change passwords.",
   INCORRECT_CURRENT_PASSWORD: 'Current password is incorrect.',
+  FIELD_REQUIRED:"No valid fields provided for update",
+  NEW_EMAIL_REQUIRED:"New email is required",
+  NEW_EMAIL_IS_SAME_AS_CURRENT_EMAIL:"New email is same as current email",
+  NEW_EMAIL_AND_OTP_REQUIRED:"New email and otp required",
+  NO_IMAGE_PROVIDED:"No image file is provided",
+  USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
+  COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
 
 
   // Validation messages
