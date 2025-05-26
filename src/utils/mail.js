@@ -1,13 +1,15 @@
 const nodemailer = require("nodemailer");
-const config = require("../config/config");
+// const config = require("../config/");
+require("dotenv").config();
 
 const smtpConfig = {
-  host: config.EMAIL_SERVER_HOST,
+  // host: process.env.EMAIL_SERVER_HOST,#
+  service: "gmail",
   port: 465,
   secure: true,
   auth: {
-    user: config.EMAIL_SERVER,
-    pass: config.EMAIL_SERVER_PASSWORD,
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
   },
 };
 
@@ -16,7 +18,7 @@ const transporter = nodemailer.createTransport(smtpConfig);
 const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
   try {
     const mailOptions = {
-      from: config.EMAIL_SERVER,
+      from: process.env.EMAIL_USER,
       to: emailTo,
       subject: emailSubject,
       text: emailBody,
@@ -34,7 +36,7 @@ const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {})
 const sendMailToMultiUsers = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
   try {
     const mailOptions = {
-      from: config.EMAIL_SERVER,
+      from: process.env.EMAIL_USER,
       to: emailTo.join(', '),
       subject: emailSubject,
       text: emailBody,

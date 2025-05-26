@@ -17,6 +17,7 @@ const {
 } = require("../../dao/auth/auth.js");
 const crypto = require("crypto");
 
+const { sendMail } = require('../../utils/mail.js');
 
 
 const registerUser = async (req, res) => {
@@ -49,7 +50,7 @@ const registerUser = async (req, res) => {
     await storeOTP(email, otp, 300); // 5 minutes TTL
 
     // Send OTP
-    await sendOTP(email, otp);
+    await sendMail(email,`OTP Verification`, `Your OTP for email verification is ${otp}` );
 
     res.status(201).json({
       success: true,
