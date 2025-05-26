@@ -5,6 +5,12 @@ module.exports = {
   OTP_RESENT_SUCCESSFULLY:"otp resend successfully",
   LOGOUT_SUCCESSFULLY:"Logout successfully",
   PROFILE_UPDATED_SUCCESSFULLY: "Profile updated successfully",
+  TITLE_DESCRIPTION_REQUIRED: 'Title and description are required.',
+  COURSE_CREATED_SUCCESSFULLY: 'Course created successfully.',
+  COURSES_FETCHED_SUCCESSFULLY: 'Courses fetched successfully.',
+  COURSE_FETCHED_SUCCESSFULLY: 'Course fetched successfully.',
+  COURSE_NOT_FOUND: 'Course not found.',
+  SERVER_ERROR: 'Internal server error.',
 
   EMAIL_SENT_SUCCESSFULLY: "Email sent successfully",
   OTP_RESEND_SUCCESSFULLY:"OTP resend successfully",
@@ -127,8 +133,9 @@ module.exports = {
   NO_IMAGE_PROVIDED:"No image file is provided",
   USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
   COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
-
-
+  FILE_SIZE_TOO_LARGE:"File size cannot be larger than 5MB",
+  FILE_UPLOAD_ERROR:"Error uploading file",
+  PLEASE_UPLOAD_IMAGE_FILE:"Please upload an image file",
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

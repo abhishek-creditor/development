@@ -1,6 +1,11 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
+
+const http = require('http');
+const socketIo = require('socket.io');
+const setupSockets = require('./sockets/socket');
+
 require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
@@ -28,8 +33,20 @@ app.use(
     origin: "http://localhost:3000",
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true,
-  })
-);
+  }));
+
+app.use(express.json());
+
+
+app.use(cookieParser());
+
+// app.use(
+//   cors({
+//     origin: "http://localhost:3000",
+//     methods: ["GET", "POST", "PUT", "DELETE"],
+//     credentials: true,
+//   })
+// );
 
 app.use(
   session({
@@ -41,14 +58,18 @@ app.use(
 
 app.use(passport.initialize());
 app.use(passport.session());
+setupSockets(io);
 
-require("../src/config/passport")(passport);
+require("./config/passport")(passport);
 
 app.get("/", (req, res) => {
   res.send("Hello There!!!");
 });
 
 app.use("/api/auth", authRoutes);
+app.use('/api', courseRoutes);
+app.use("/api/user", userRoutes);
+
 
 app.use('/api/users', userRoutes);
 // app.use('/catalog', authMiddleware.verifyToken, catalogRoutes);
@@ -71,4 +92,4 @@ app.use('/api/catalogs', catalogRoutes);
     console.error('Error connecting to the database:', error.message);
     process.exit(1);
   }
-})();   
+})();
