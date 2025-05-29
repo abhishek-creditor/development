@@ -85,21 +85,19 @@ const updateUserEmail = async (userId, newEmail) => {
 //user profile picture update
 const updateProfileImage = async (userId, imageUrl) => {
   try {
-    return await prisma.users.update({
-      where: {
-        id: userId
-      },
-      data: {
-        image: imageUrl,
-        updated_at: new Date()
-      },
+    const updatedUser = await prisma.users.update({
+      where: { id: userId },
+      data: { image: imageUrl },
       select: {
         id: true,
-        image: true,
-        updated_at: true
+        first_name: true,
+        image: true
       }
     });
-  } catch (error) {
+
+    return updatedUser;
+  } catch(error) {
+    console.error('Update profile image error:', error);
     throw new Error(`Error on updating profile image: ${error.message}`);
   }
 };
