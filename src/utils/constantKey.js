@@ -1,8 +1,8 @@
 const CONST_KEY = {
     ROLE : {
-        ADMIN : "Admin",
-        USER : "User",
-        BUSINESS:"Business"
+        ADMIN : "admin",
+        USER : "user",
+        BUSINESS:"instructor"
     },
     GENDER:{
         MALE:"male",
@@ -19,8 +19,8 @@ const CONST_KEY = {
         DELETED : 2
     },
     CMS_ROLE : {
-        USER : "User",
-        BUSINESS:"Business"
+        USER : "user",
+        BUSINESS:"instructor"
     },
     OTP_TYPE:{
         SIGNUP:"signUp",
