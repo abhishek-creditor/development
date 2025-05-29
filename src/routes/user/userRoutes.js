@@ -22,7 +22,6 @@ router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
 router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
 
-
 // Course Routes
 router.get('/getMyCourses', getMyCourses);
 router.get('/getMyCourseById', getMyCourseById)
