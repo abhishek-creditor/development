@@ -311,6 +311,7 @@ model user_module_progress {
   updated_at     DateTime?             @default(now()) @db.Timestamptz(6)
   questions      quiz_questions[]
   user_attempts  user_quiz_attempts[]
+  user_quiz_assignments user_quiz_assignments[] 
   module         modules                @relation(fields: [module_id], references: [id],    onDelete: Cascade)
   min_score      Int?                  
   time_estimate  Int?                   
@@ -328,6 +329,8 @@ model user_module_progress {
   correct_answer String    @db.VarChar(300)
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
   quiz           quizzes   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  question_options question_options[]   
+  quiz_question_responses quiz_question_responses[] 
 
   @@index([quiz_id])
 }
@@ -344,6 +347,7 @@ model user_module_progress {
 
   quiz         quizzes  @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
   user         users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  quiz_question_responses quiz_question_responses[]
 
   @@index([user_id])
   @@index([quiz_id])
@@ -575,3 +579,7 @@ enum QuestionType {
   DESCRIPTIVE
 }
 
+enum QuizType {
+  INFORMAL
+  FORMAL
+}
