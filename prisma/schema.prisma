@@ -478,7 +478,7 @@ model chat_message {
   users_Chat_message_sender_idTousers   users         @relation("Chat_message_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
-model GroupMessage {
+model group_message {
   id        String      @id
   senderId  String
   roomId    String
