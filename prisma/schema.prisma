@@ -41,6 +41,7 @@ model users {
   user_module_progress                         user_module_progress[]
   quiz_attempts                                user_quiz_attempts[]
   user_roles                                   user_roles[]
+  user_quiz_assignments                        user_quiz_assignments[]
 
   @@index([email])
   @@index([last_login])
@@ -216,7 +217,7 @@ model modules {
   quizzes              quizzes[]
   units                units[]
   user_module_progress user_module_progress[]
-
+  user_quiz_assignments  user_quiz_assignments[]
   @@index([course_id])
 }
 
@@ -299,26 +300,30 @@ model user_module_progress {
   @@index([module_id])
 }
 
-model quizzes {
-  id            String               @id @default(uuid())
-  module_id     String
-  title         String               @db.VarChar(150)
-  type          QuizType
-  threshold     Int?
-  maxAttempts   Int?
-  created_at    DateTime             @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime?            @default(now()) @db.Timestamptz(6)
-  questions     quiz_questions[]
-  module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
-  user_attempts user_quiz_attempts[]
+ model quizzes {
+  id             String                 @id @default(uuid())
+  module_id      String
+  title          String                 @db.VarChar(150)
+  type           QuizType         @default(INFORMAL)
+  threshold      Int?
+  maxAttempts    Int?
+  created_at     DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?             @default(now()) @db.Timestamptz(6)
+  questions      quiz_questions[]
+  user_attempts  user_quiz_attempts[]
+  module         modules                @relation(fields: [module_id], references: [id],    onDelete: Cascade)
+  min_score      Int?                  
+  time_estimate  Int?                   
+  actions        Json?                  
 
   @@index([module_id])
 }
 
-model quiz_questions {
+ model quiz_questions {
   id             String    @id @default(uuid())
   quiz_id        String
   question       String    @db.VarChar(300)
+  question_type   QuestionType
   options        Json
   correct_answer String    @db.VarChar(300)
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
@@ -327,19 +332,76 @@ model quiz_questions {
   @@index([quiz_id])
 }
 
-model user_quiz_attempts {
+ model user_quiz_attempts {
   id           String   @id @default(uuid())
   user_id      String
   quiz_id      String
   score        Int
   passed       Boolean
   attempt_date DateTime @default(now()) @db.Timestamptz(6)
+  status       String? 
+  remarks      String?  
+
   quiz         quizzes  @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
   user         users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([quiz_id])
 }
+
+model question_options {
+  id         String   @id @default(uuid())
+  questionId  String
+  text       String   @db.VarChar(300)  
+  matchWith  String?  @db.VarChar(300) 
+  isCorrect  Boolean?                   
+  created_at DateTime? @default(now())
+
+  question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  @@index([questionId])
+}
+
+model quiz_question_responses {
+  id          String               @id @default(uuid())
+  attemptId   String
+  questionId  String
+  selected    Json 
+  isCorrect   Boolean
+  created_at  DateTime?            @default(now()) @db.Timestamptz(6)
+
+  attempt     user_quiz_attempts   @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question    quiz_questions       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@index([questionId])
+}
+
+
+model user_quiz_assignments {
+  id          String   @id @default(uuid())
+  user_id     String?
+  quiz_id     String
+  course_id   String?
+  assigned_at DateTime @default(now())
+
+  user    users?    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  quiz    quizzes   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  course  modules?  @relation(fields: [course_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([quiz_id])
+  @@index([course_id])
+}
+
+
+ model grading_scales {
+  id          String   @id @default(uuid())
+  name        String   @db.VarChar(100)
+  scale_type  String   @db.VarChar(50) // e.g., "letter", "pass/fail"
+  rules       Json     
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+}
+
 
 model logs {
   id          String   @id @default(uuid())
@@ -505,7 +567,11 @@ enum LockModules {
   UNLOCKED
 }
 
-enum QuizType {
-  GENERAL
-  FINAL
+enum QuestionType {
+  MCQ
+  TRUE_FALSE
+  FILL_BLANK
+  MATCHING
+  DESCRIPTIVE
 }
+
