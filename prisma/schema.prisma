@@ -43,33 +43,34 @@ model users {
   quiz_attempts                                user_quiz_attempts[]
   user_roles                                   user_roles[]
 
+  createdAssignments Assignment[]      @relation("InstructorAssignments")
+  submissions      AssignmentSubmission[]
+  
   @@index([email])
   @@index([last_login])
 }
 
-
-model chat_message {  
-   id             String         @id @default(uuid()) 
-   receiver_id    String         @index
-   content        String         @index
-   conversation_id String        @index
-   timeStamp      DateTime       @default(now()) @db.Timestamptz(6)
-   
-   sender            users           @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
-   receiver          users           @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
-   conversation      conversations   @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+model chat_message {
+  id              String        @id @default(uuid())
+  sender_id       String
+  receiver_id     String
+  content         String
+  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
+  conversation_id String
+  conversation    conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
+  sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
 }
-
 
 model conversations {
-   id                    String       @id @default(uuid())
-   subject              String  
-   chatMsg              chat_message[]   
-   user_id              String
-   User_conversation    users         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  conv_id      String         @id
+  subject      String
+  user1_id     String
+  user2_id     String
+  cov_messages chat_message[]
+  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
+  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
 }
-
-
 
 model user_roles {
   user_id String
@@ -241,9 +242,47 @@ model modules {
   quizzes              quizzes[]
   units                units[]
   user_module_progress user_module_progress[]
+  assignments          Assignment[]
 
   @@index([course_id])
 }
+
+
+model Assignment {
+  id            String   @id @default(uuid())
+  title         String   @db.VarChar(150)
+  description   String?  @db.Text
+  pdfUrl        String   @db.VarChar(500)  // stored S3/GCS/MinIO URL
+  maxMarks      Int      @default(100)
+  dueAt         DateTime
+
+  // Relations
+  module        modules   @relation(fields: [moduleId], references: [id])
+  moduleId      String
+  instructor    users     @relation("InstructorAssignments", fields: [instructorId], references: [id])
+  instructorId  String
+  submissions   AssignmentSubmission[]
+
+  createdAt DateTime @default(now())
+}
+
+/* Each student’s upload of the PDF assignment */
+model AssignmentSubmission {
+  id           String           @id @default(uuid())
+  assignment   Assignment       @relation(fields: [assignmentId], references: [id])
+  assignmentId String
+  student      users             @relation(fields: [studentId], references: [id])
+  studentId    String
+
+  Url          String           @db.VarChar(500) // student’s submitted PDF
+  submittedAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@unique([assignmentId, studentId]) // one submission per student
+}
+
+
 
 model units {
   id          String        @id @default(uuid())

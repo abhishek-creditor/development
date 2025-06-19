@@ -23,6 +23,7 @@ const { sendMail } = require('../../utils/mail.js');
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
+    console.log(new Date().toLocaleTimeString());    
     // Check if email is provided
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
@@ -47,7 +48,7 @@ const registerUser = async (req, res) => {
 
     // Generate secure OTP
     const otp = crypto.randomInt(100000, 999999).toString();
-    await storeOTP(email, otp, 300); // 5 minutes TTL
+    storeOTP(email, otp, 300); // 5 minutes TTL
 
     // Send OTP
     await sendMail(email,`OTP Verification`, `Your OTP for email verification is ${otp}` );

@@ -4,6 +4,7 @@ const messages = require('../../utils/messages');
 const { createCourseSchema } = require('../../validator/courseValidate');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const {createassignment} = require('../../dao/admin/createAssinment')
 
 
 // module.exports.createCourse = async (req, res) => {
@@ -199,4 +200,22 @@ module.exports.createModule = async (req, res) => {
       return res.status(500).json({ message: 'Internal server error' });
     }
   };
+
+  module.exports.createAssignment = async(req, res)=>{
+    try{
+      let AssignmentData = req.body;
+      AssignmentData.moduleId = req.params.id;
+      console.log(AssignmentData);
+      
+
+      await createassignment(AssignmentData);
+      return successResponse(req, res, AssignmentData, 200, "Assinment created successfully");
+    }
+      catch(err){
+        console.log('error in creating asignment', err);
+        return errorResponse(req, res, 500, messages.SERVER_ERROR);        
+      }
+  }
+  
+
   

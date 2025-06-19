@@ -1,7 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const {findQuestionById, getAllQuestions} = require('../../dao/chatbot/chatbot.js');
-const { sendMail} = require("../../utils/mail.js");
+const { sendMail, sendMailToMultiUsers} = require("../../utils/mail.js");
 const { successResponse, errorResponse } = require("../../utils/apiResponse.js");
 
 let displayquestions = async(req, res)=>{
@@ -17,8 +17,7 @@ let displayquestions = async(req, res)=>{
          console.log("this is chatbotsection error: ", err);
         //  res.status(500).json({message : "Internal server error"});
         errorResponse(req, res, 500, "Internal server error" );
-      }
-        
+      }        
 }
 
 
@@ -61,7 +60,17 @@ let sendDetails = (req, res)=>{
    
 }
 
-module.exports = {displayquestions, getAnswer, sendDetails};
+
+
+let contactAll = (req , res)=>{
+  let {emails} = req.body;
+   console.log(emails);
+   
+  sendMailToMultiUsers(emails,`NAME- zubair, SUBJECT- User Query from Chatbot`, `QUERY- `  )
+  successResponse(req, res,"",200, "your emails sent sucessfully through email" );
+}
+
+module.exports = {displayquestions, getAnswer, sendDetails, contactAll};
 
 
 

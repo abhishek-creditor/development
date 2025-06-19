@@ -20,7 +20,7 @@ const catalogRoutes = require("./routes/catalog/catalogRoutes");
 const fileUpload = require("express-fileupload");
 const authRoutes = require("../src/routes/auth/auth.routes");
 const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
-const courseRoutes=require("../src/routes/admin/adminRoutes")
+const courseRoutes=require("../src/routes/admin/adminRoutes");
 
 const server = http.createServer(app);
 
@@ -70,14 +70,21 @@ app.use("/api/catalog", catalogRoutes);
 
 app.use("/api/chatbot",  chatbotRoutes);
 
+app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
+
+
 (async function initialize() {
   try {
     await prisma.$connect();
     console.log(`Database connected!!`);
 
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
-    });
+    // app.listen(PORT, () => {
+    //   console.log(`Server is running on port ${PORT}`);
+    // });
+
+server.listen(PORT, () => {
+  console.log('server running at http://localhost:9000');
+});
 
   } catch (error) {
     console.error('Error connecting to the database:', error.message);
