@@ -16,9 +16,6 @@ async function getCoursesInCatalog(req, res) {
   try {
     const userId = req.user.id;           
     const catalogId = req.params.catalogId;
-
-   
-
     const courses = await catalogDao.getCoursesByCatalogId(catalogId);
     res.json({ courses });
   } catch (err) {
