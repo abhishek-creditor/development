@@ -4,7 +4,7 @@ const messages = require('../../utils/messages');
 const { createCourseSchema } = require('../../validator/courseValidate');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
-const {createassignment} = require('../../dao/admin/createAssinment')
+const {createassignment} = require('../../dao/admin/createAssignment')
 
 
 // module.exports.createCourse = async (req, res) => {

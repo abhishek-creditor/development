@@ -45,7 +45,7 @@ model users {
 
   createdAssignments Assignment[]      @relation("InstructorAssignments")
   submissions      AssignmentSubmission[]
-  
+
   @@index([email])
   @@index([last_login])
 }
@@ -529,17 +529,7 @@ model notifications {
   @@index([user_id])
 }
 
-model chat_message {
-  id                                    String        @id
-  sender_id                             String
-  receiver_id                           String
-  content                               String
-  timeStamp                             DateTime      @default(now()) @db.Timestamptz(6)
-  conversation_id                       String
-  conversation                          conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
-  users_Chat_message_receiver_idTousers users         @relation("Chat_message_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade)
-  users_Chat_message_sender_idTousers   users         @relation("Chat_message_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
-}
+
 
 model group_message {
   id        String      @id
@@ -551,15 +541,7 @@ model group_message {
   isPinned  Boolean     @default(false)
 }
 
-model conversations {
-  conv_id                             String         @id
-  subject                             String
-  user1_id                            String
-  user2_id                            String
-  chat_message                        chat_message[]
-  users_conversations_user1_idTousers users          @relation("conversations_user1_idTousers", fields: [user1_id], references: [id], onDelete: Cascade)
-  users_conversations_user2_idTousers users          @relation("conversations_user2_idTousers", fields: [user2_id], references: [id], onDelete: Cascade)
-}
+
 
 enum auth_provider_enum {
   local
