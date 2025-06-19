@@ -67,6 +67,8 @@ module.exports = {
   PROFILE_FETCH:"User profile retrieved successfully",
   IMAGE_UPDATE_SUCCESSFUL:"Profile image updated successfully",
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
+  CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
+  CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
   
 
 
@@ -126,8 +128,13 @@ module.exports = {
   NO_IMAGE_PROVIDED:"No image file is provided",
   USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
   COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
-
-
+  FILE_SIZE_TOO_LARGE:"File size cannot be larger than 5MB",
+  FILE_UPLOAD_ERROR:"Error uploading file",
+  PLEASE_UPLOAD_IMAGE_FILE:"Please upload an image file",
+ UPDATE_COURSES_ERROR:'Can only modify catalogs containing courses all in DRAFT or all in PUBLISHED status',
+ REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
+ DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
+ CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

@@ -8,43 +8,41 @@ datasource db {
 }
 
 model users {
-<<<<<<< HEAD
-  id                   String                 @id @default(uuid())
-  first_name           String                 @db.VarChar(100)
-  last_name            String                 @default("") @db.VarChar(100)
-  email                String                 @unique @db.VarChar(255)
-  phone                String                 @db.VarChar(15)
-  password             String?                @db.VarChar(255)
-  auth_provider        auth_provider_enum     @default(local)
-  provider_id          String?                @unique @db.VarChar(300)
-  gender               gender_enum?
-  location             String?                @db.VarChar(150)
-  last_login           DateTime?              @db.Timestamptz(6)
-  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
-  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
-  image                String?                @db.VarChar(300)
-  dob                  DateTime?
-  bio                  String?
-  deleted_at           DateTime?              @db.Timestamptz(6)
-  course_admins        course_admins[]
-  course_instructors   course_instructors[]
-  course_reviews       course_reviews[]
-  courses              courses[]
-  logs                 logs[]
-  notifications        notifications[]
-  orders               orders[]
-  user_catalog_access  user_catalog_access[]
-  user_course_access   user_course_access[]
-  user_lesson_progress user_lesson_progress[]
-  user_module_progress user_module_progress[]
-  quiz_attempts        user_quiz_attempts[]
-  user_roles           user_roles[]
-  sent_msg             chat_message[]             @relation("sender_messages")
-  received_msg         chat_message[]             @relation("receiver_messages")
-  conversation         conversations[]
-  Chat_message_Chat_message_receiver_idTousers Chat_message[]         @relation("Chat_message_receiver_idTousers")
-  Chat_message_Chat_message_sender_idTousers   Chat_message[]         @relation("Chat_message_sender_idTousers")
-  
+  id                                           String                 @id @default(uuid())
+  first_name                                   String                 @db.VarChar(100)
+  last_name                                    String                 @default("") @db.VarChar(100)
+  email                                        String                 @unique @db.VarChar(255)
+  phone                                        String                 @db.VarChar(15)
+  password                                     String?                @db.VarChar(255)
+  auth_provider                                auth_provider_enum     @default(local)
+  provider_id                                  String?                @unique @db.VarChar(300)
+  gender                                       gender_enum?
+  last_login                                   DateTime?              @db.Timestamptz(6)
+  created_at                                   DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at                                   DateTime?              @db.Timestamptz(6)
+  image                                        String?                @db.VarChar(300)
+  dob                                          DateTime?
+  bio                                          String?
+  deleted_at                                   DateTime?              @db.Timestamptz(6)
+  location                                     String?                @db.VarChar(150)
+  Chat_message_Chat_message_receiver_idTousers chat_message[]         @relation("Chat_message_receiver_idTousers")
+  Chat_message_Chat_message_sender_idTousers   chat_message[]         @relation("Chat_message_sender_idTousers")
+  conversations_conversations_user1_idTousers  conversations[]        @relation("conversations_user1_idTousers")
+  conversations_conversations_user2_idTousers  conversations[]        @relation("conversations_user2_idTousers")
+  course_admins                                course_admins[]
+  course_instructors                           course_instructors[]
+  course_reviews                               course_reviews[]
+  courses                                      courses[]
+  logs                                         logs[]
+  notifications                                notifications[]
+  orders                                       orders[]
+  user_catalog_access                          user_catalog_access[]
+  user_course_access                           user_course_access[]
+  user_lesson_progress                         user_lesson_progress[]
+  user_module_progress                         user_module_progress[]
+  quiz_attempts                                user_quiz_attempts[]
+  user_roles                                   user_roles[]
+
   @@index([email])
   @@index([last_login])
 }
@@ -327,46 +325,88 @@ model user_module_progress {
 }
 
 model quizzes {
-  id            String               @id @default(uuid())
-  module_id     String
-  title         String               @db.VarChar(150)
-  type          QuizType
-  threshold     Int?
-  maxAttempts   Int?
-  created_at    DateTime             @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime?            @default(now()) @db.Timestamptz(6)
-  questions     quiz_questions[]
-  module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
-  user_attempts user_quiz_attempts[]
+  id             String                 @id @default(uuid())
+  module_id      String
+  title          String                 @db.VarChar(150)
+  type           QuizType               @default(GENERAL)
+  maxAttempts    Int?
+  created_at     DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?              @default(now()) @db.Timestamptz(6)
+  questions      quiz_questions[]
+  user_attempts  user_quiz_attempts[]
+  module         modules                @relation(fields: [module_id], references: [id],  onDelete: Cascade)
+  max_score      Int                    @default(100)
+  min_score      Int                    @default(30)
+  time_estimate  Int?                   
+  actions        Json?                  
 
   @@index([module_id])
 }
 
 model quiz_questions {
-  id             String    @id @default(uuid())
-  quiz_id        String
-  question       String    @db.VarChar(300)
-  options        Json
-  correct_answer String    @db.VarChar(300)
-  created_at     DateTime? @default(now()) @db.Timestamptz(6)
-  quiz           quizzes   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  id                    String                    @id @default(uuid())
+  quiz_id               String
+  question              String                    @db.VarChar(300)
+  question_type         QuestionType              @default(MCQ)
+  options               Json?
+  correct_answer        String                    @db.VarChar(300)
+  created_at            DateTime?                 @default(now()) @db.Timestamptz(6)
+  quiz                  quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  question_options      question_options[]
+  question_response     quiz_question_responses[]
 
   @@index([quiz_id])
 }
 
 model user_quiz_attempts {
-  id           String   @id @default(uuid())
-  user_id      String
-  quiz_id      String
-  score        Int
-  passed       Boolean
-  attempt_date DateTime @default(now()) @db.Timestamptz(6)
-  quiz         quizzes  @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
-  user         users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id                     String          @id @default(uuid())
+  user_id                String
+  quiz_id                String
+  score                  Int
+  passed                 Boolean
+  attempt_date           DateTime        @default(now()) @db.Timestamptz(6)
+
+  status                 UserQuizStatus  @default(NOT_ATTEMPTED)
+  remarks                String?  
+
+  quiz                   quizzes         @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  user                   users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  attempts               quiz_question_responses[]
 
   @@index([user_id])
   @@index([quiz_id])
 }
+
+model question_options {
+  id             String             @id @default(uuid())
+  questionId     String
+  text           String             @db.VarChar(300)  
+  matchWith      String?            @db.VarChar(300)
+  isCorrect      Boolean?                   
+  created_at     DateTime?          @default(now())
+
+  question       quiz_questions     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  @@index([questionId])
+}
+
+
+
+model quiz_question_responses {
+  id          String               @id @default(uuid())
+  attemptId   String
+  questionId  String
+  selected    Json 
+  isCorrect   Boolean
+  created_at  DateTime?            @default(now()) @db.Timestamptz(6)
+
+  attempt     user_quiz_attempts   @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question    quiz_questions       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@index([questionId])
+}
+
+
 
 model logs {
   id          String   @id @default(uuid())
@@ -450,24 +490,36 @@ model notifications {
   @@index([user_id])
 }
 
-model Chat_message {
-  id                                    String       @id
+model chat_message {
+  id                                    String        @id
   sender_id                             String
   receiver_id                           String
   content                               String
-  timeStamp                             DateTime     @default(now()) @db.Timestamptz(6)
+  timeStamp                             DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id                       String
-  conversation                          conversation @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
-  users_Chat_message_receiver_idTousers users        @relation("Chat_message_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade)
-  users_Chat_message_sender_idTousers   users        @relation("Chat_message_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
+  conversation                          conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  users_Chat_message_receiver_idTousers users         @relation("Chat_message_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade)
+  users_Chat_message_sender_idTousers   users         @relation("Chat_message_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
-model conversation {
-  conv_id      String         @id
-  subject      String
-  user_id      String
-  Chat_message Chat_message[]
-  users        users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+model group_message {
+  id        String      @id
+  senderId  String
+  roomId    String
+  message   String
+  type      MessageType @default(TEXT)
+  createdAt DateTime    @default(now())
+  isPinned  Boolean     @default(false)
+}
+
+model conversations {
+  conv_id                             String         @id
+  subject                             String
+  user1_id                            String
+  user2_id                            String
+  chat_message                        chat_message[]
+  users_conversations_user1_idTousers users          @relation("conversations_user1_idTousers", fields: [user1_id], references: [id], onDelete: Cascade)
+  users_conversations_user2_idTousers users          @relation("conversations_user2_idTousers", fields: [user2_id], references: [id], onDelete: Cascade)
 }
 
 enum auth_provider_enum {
@@ -535,4 +587,28 @@ enum LockModules {
 enum QuizType {
   GENERAL
   FINAL
+}
+
+enum QuestionType {
+    MCQ
+    SCQ
+    TRUE_FALSE
+    ONE_WORD
+    FILL_UPS
+    DESCRIPTIVE
+    MATCHING
+  }
+
+enum UserQuizStatus {
+  PENDING
+  COMPLETED
+  NOT_ATTEMPTED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  FILE
 }
