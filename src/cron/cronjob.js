@@ -1,7 +1,8 @@
-let {emailJob , progressJob, cleanupJob} = require('./jobs/jobs.js');
-const startCronJobs = () => {
-  emailJob();
-  cleanupJob();
-  progressJob();
-};
-module.exports = {startCronJobs};
+// src/cron/deleteCron.js
+const cron = require("node-cron");
+const deleteOldMessages = require("../scripts/deleteOldUnpinnedMessages");
+
+cron.schedule("*/2 * * * *", async () => {
+  console.log("⏳ Running cron job to delete old unpinned messages...");
+  await deleteOldMessages();
+});

@@ -8,43 +8,72 @@ datasource db {
 }
 
 model users {
-  id                                           String                 @id @default(uuid())
-  first_name                                   String                 @db.VarChar(100)
-  last_name                                    String                 @default("") @db.VarChar(100)
-  email                                        String                 @unique @db.VarChar(255)
-  phone                                        String                 @db.VarChar(15)
-  password                                     String?                @db.VarChar(255)
-  auth_provider                                auth_provider_enum     @default(local)
-  provider_id                                  String?                @unique @db.VarChar(300)
-  gender                                       gender_enum?
-  last_login                                   DateTime?              @db.Timestamptz(6)
-  created_at                                   DateTime?              @default(now()) @db.Timestamptz(6)
-  updated_at                                   DateTime?              @default(now()) @db.Timestamptz(6)
-  image                                        String?                @db.VarChar(300)
-  dob                                          DateTime?
-  bio                                          String?
-  deleted_at                                   DateTime?              @db.Timestamptz(6)
-  location                                     String?                @db.VarChar(150)
-  Chat_message_Chat_message_receiver_idTousers Chat_message[]         @relation("Chat_message_receiver_idTousers")
-  Chat_message_Chat_message_sender_idTousers   Chat_message[]         @relation("Chat_message_sender_idTousers")
-  conversation                                 conversation[]
-  course_admins                                course_admins[]
-  course_instructors                           course_instructors[]
-  course_reviews                               course_reviews[]
-  courses                                      courses[]
-  logs                                         logs[]
-  notifications                                notifications[]
-  orders                                       orders[]
-  user_catalog_access                          user_catalog_access[]
-  user_course_access                           user_course_access[]
-  user_lesson_progress                         user_lesson_progress[]
-  user_module_progress                         user_module_progress[]
-  quiz_attempts                                user_quiz_attempts[]
-  user_roles                                   user_roles[]
+  id                     String                 @id @default(uuid())
+  first_name             String                 @db.VarChar(100)
+  last_name              String                 @default("") @db.VarChar(100)
+  email                  String                 @unique @db.VarChar(255)
+  phone                  String                 @db.VarChar(15)
+  password               String?                @db.VarChar(255)
+  auth_provider          auth_provider_enum     @default(local)
+  provider_id            String?                @unique @db.VarChar(300)
+  gender                 gender_enum?
+  last_login             DateTime?              @db.Timestamptz(6)
+  created_at             DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime?              @updatedAt @db.Timestamptz(6)
+  image                  String?                @db.VarChar(300)
+  dob                    DateTime?
+  bio                    String?
+  deleted_at             DateTime?              @db.Timestamptz(6)
+  location               String?                @db.VarChar(150)
+  received_msg           chat_message[]         @relation("receiver_messages")
+  sent_msg               chat_message[]         @relation("sender_messages")
+  conversations_as_user1 conversations[]        @relation("User1Conversations")
+  conversations_as_user2 conversations[]        @relation("User2Conversations")
+  course_admins          course_admins[]
+  course_instructors     course_instructors[]
+  course_reviews         course_reviews[]
+  courses                courses[]
+  logs                   logs[]
+  notifications          notifications[]
+  orders                 orders[]
+  user_catalog_access    user_catalog_access[]
+  user_course_access     user_course_access[]
+  user_lesson_progress   user_lesson_progress[]
+  user_module_progress   user_module_progress[]
+  quiz_attempts          user_quiz_attempts[]
+  user_roles             user_roles[]
 
   @@index([email])
   @@index([last_login])
 }
+
+model chat_message {
+  id              String        @id @default(uuid())
+  sender_id       String
+  receiver_id     String
+  content         String                             // Text or media/voice URL
+  type            MessageType   @default(TEXT)        // TEXT, VOICE, MEDIA
+  mime_type       String?                             // ✅ Optional MIME type for media (e.g., "image/png", "application/pdf")
+  is_pinned       Boolean        @default(false)
+  timeStamp       DateTime       @default(now()) @db.Timestamptz(6)
+  conversation_id String
+
+  // Relations
+  conversation    conversations  @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  receiver        users          @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
+  sender          users          @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
+}
+model conversations {
+  conv_id      String         @id
+  subject      String
+  user1_id     String
+  user2_id     String
+  cov_messages chat_message[]
+
+  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
+  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
+}
+
 
 model user_roles {
   user_id String
@@ -55,7 +84,6 @@ model user_roles {
   @@index([user_id])
   @@index([role])
 }
-
 model orders {
   id             String        @id @default(uuid())
   user_id        String
@@ -392,7 +420,6 @@ model contactus {
   email      String    @db.VarChar(100)
   message    String    @db.VarChar(300)
   created_at DateTime? @default(now()) @db.Timestamptz(6)
-
   @@index([email])
 }
 model course_reviews {
@@ -421,25 +448,16 @@ model notifications {
   @@index([user_id])
 }
 
-model Chat_message {
-  id                                    String       @id
-  sender_id                             String
-  receiver_id                           String
-  content                               String
-  timeStamp                             DateTime     @default(now()) @db.Timestamptz(6)
-  conversation_id                       String
-  conversation                          conversation @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
-  users_Chat_message_receiver_idTousers users        @relation("Chat_message_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade)
-  users_Chat_message_sender_idTousers   users        @relation("Chat_message_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
+model GroupMessage {
+  id         String       @id @default(uuid())
+  senderId   String
+  roomId     String
+  message    String
+  type       MessageType  @default(TEXT)
+  createdAt  DateTime     @default(now())
+  isPinned   Boolean      @default(false) 
 }
 
-model conversation {
-  conv_id      String         @id
-  subject      String
-  user_id      String
-  Chat_message Chat_message[]
-  users        users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
-}
 
 enum auth_provider_enum {
   local
@@ -508,37 +526,10 @@ enum QuizType {
   FINAL
 }
 
-model User {
-  id             String         @id @default(uuid())
-  name           String
-  email          String         @unique
-  conversations1 Conversation[] @relation("User1Conversations")
-  conversations2 Conversation[] @relation("User2Conversations")
-  messages       Message[]
-}
-model Conversation {
-  id         String   @id @default(uuid())
-  user1Id    String
-  user2Id    String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  user1 User @relation("User1Conversations", fields: [user1Id], references: [id])
-  user2 User @relation("User2Conversations", fields: [user2Id], references: [id])
-  messages Message[]
-
-  @@unique([user1Id, user2Id])
-}
-
-model Message {
-  id             String       @id @default(uuid())
-  conversationId String
-  senderId       String
-  content        String       @db.VarChar(1000)
-  createdAt      DateTime     @default(now())
-  read           Boolean      @default(false)  // optional
-  deleted        Boolean      @default(false) // <-- Soft delete field
-  deletedAt      DateTime?    // <-- Optional: Timestamp of deletion
-  conversation Conversation @relation(fields: [conversationId], references: [id])
-  sender       User         @relation(fields: [senderId], references: [id])
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  FILE
 }

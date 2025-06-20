@@ -11,7 +11,6 @@ module.exports = {
   COURSE_FETCHED_SUCCESSFULLY: 'Course fetched successfully.',
   COURSE_NOT_FOUND: 'Course not found.',
   SERVER_ERROR: 'Internal server error.',
-
   EMAIL_SENT_SUCCESSFULLY: "Email sent successfully",
   OTP_RESEND_SUCCESSFULLY:"OTP resend successfully",
   PASSWORD_RESET_SUCCESSFULLY: "Password reset successfully",
@@ -55,7 +54,6 @@ module.exports = {
   RESOURCE_DELETE:"Resource delete successfully",
   EVENTS_LIST:"Event list fetch successfully",
   EVENTS_FETCHED:"Events retrieved successfully.",
-  
   PACKAGE_ALREADY_EXISTS:"Package already exist",
   PACKAGE_CREATED:"Package created Successfully",
   PACKAGE_UPDATED:"Package updated successfully",
@@ -67,15 +65,11 @@ module.exports = {
   PROFILE_FETCH:"User profile retrieved successfully",
   IMAGE_UPDATE_SUCCESSFUL:"Profile image updated successfully",
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
-  
-
-
   // Error messages
   USER_ALREADY_EXIST: "User already exist",
   SERVER_ERROR: "Server error",
   USER_NOT_FOUND: "User not found",
   OTP_NOT_MATCHED: "OTP not matched",
-
   PASSWORDS_DO_NOT_MATCH: "Passwords do not match",
   INVALID_OR_EXPIRED_TOKEN: "Invalid or expired token",
   INVALID_CREDENTIALS: "Invalid credentials",
@@ -126,14 +120,10 @@ module.exports = {
   NO_IMAGE_PROVIDED:"No image file is provided",
   USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
   COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
-
-
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,
   CMS_NOT_FOUND: (type) => `No CMS entry found for type '${type}'`,
-
-
   //Auth Messages
   TOKEN_MISSING:"Authorization token is missing or invalid",
   TOKEN_IS_INVALID: "Your token is invalid!",

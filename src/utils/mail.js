@@ -1,53 +1,74 @@
-const nodemailer = require("nodemailer");
-const config = require("../config/config");
+// src/helpers/email/mail.js
 
+const nodemailer = require("nodemailer");
+require("dotenv").config();
+
+// SMTP transporter configuration for Gmail
 const smtpConfig = {
-  host: config.EMAIL_SERVER_HOST,
+  host: 'smtp.gmail.com',
   port: 465,
-  secure: true,
+  secure: true, // SSL
   auth: {
-    user: config.EMAIL_SERVER,
-    pass: config.EMAIL_SERVER_PASSWORD,
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
   },
 };
 
 const transporter = nodemailer.createTransport(smtpConfig);
 
-const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
+// Generic sendMail function
+const sendMail = async (emailTo, emailSubject, emailBody, Attachment = null) => {
+  const mailOptions = {
+    from: `"Athena LMS" <${process.env.EMAIL_USER}>`,
+    to: emailTo,
+    subject: emailSubject,
+    text: emailBody,
+  };
+
+  if (Attachment) {
+    mailOptions.attachments = [Attachment];
+  }
+
   try {
-    const mailOptions = {
-      from: config.EMAIL_SERVER,
-      to: emailTo,
-      subject: emailSubject,
-      text: emailBody,
-    };
-    if (Attachment) {
-      // mailOptions.attachments = [Attachment];
-    }
     return await transporter.sendMail(mailOptions);
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.error("❌ Unable to send email:", error);
     throw error;
   }
 };
 
-const sendMailToMultiUsers = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
-  try {
-    const mailOptions = {
-      from: config.EMAIL_SERVER,
-      to: emailTo.join(', '),
-      subject: emailSubject,
-      text: emailBody,
-    };
-    if (Attachment) {
-      mailOptions.attachments = [Attachment];
-    }
+// Send to multiple recipients
+const sendMailToMultiUsers = async (emailList, emailSubject, emailBody, Attachment = null) => {
+  const mailOptions = {
+    from: `"Athena LMS" <${process.env.EMAIL_USER}>`,
+    to: emailList.join(", "),
+    subject: emailSubject,
+    text: emailBody,
+  };
 
+  if (Attachment) {
+    mailOptions.attachments = [Attachment];
+  }
+
+  try {
     return await transporter.sendMail(mailOptions);
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.error("❌ Unable to send email to multiple users:", error);
     throw error;
   }
 };
 
-module.exports = { sendMail,sendMailToMultiUsers };
+// Send OTP email (fire-and-forget style)
+const sendOtpEmail = (email, otpCode) => {
+  const subject = "Your OTP Code";
+  const body = `Your OTP is ${otpCode}. It will expire in 5 minutes.`;
+
+  // Return promise so caller may await or ignore
+  return sendMail(email, subject, body);
+};
+
+module.exports = {
+  sendMail,
+  sendMailToMultiUsers,
+  sendOtpEmail,
+};

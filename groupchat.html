@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Group Chat Test</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    #messages { border: 1px solid #ccc; padding: 10px; height: 300px; overflow-y: auto; margin-top: 20px; }
+    #messages div { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <h2>Test Group Chat</h2>
+
+  <form id="textForm">
+    <label>Group ID: <input type="text" id="group_id" required></label><br><br>
+    <label>Sender ID: <input type="text" id="sender_id" required></label><br><br>
+    <label>Text Message: <input type="text" id="textMessage" /></label>
+    <button type="submit">Send Text</button>
+  </form>
+
+  <br>
+
+  <button id="startRecord">🎤 Start Recording</button>
+  <button id="stopRecord" disabled>Stop & Send Voice</button>
+
+  <br><br>
+
+  <label>Send Media File:
+    <input type="file" id="mediaFile" />
+    <button onclick="sendMedia()">Send Media</button>
+  </label>
+
+  <br><br><hr>
+  <h3>Messages</h3>
+  <input type="text" id="fetchGroupId" placeholder="Group ID to fetch" />
+  <button onclick="fetchMessages()">Fetch Messages</button>
+  <div id="messages"></div>
+
+  <script>
+    const serverUrl = "http://localhost:9000";
+
+    // TEXT MESSAGE
+    document.getElementById("textForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const group_id = document.getElementById("group_id").value;
+      const sender_id = document.getElementById("sender_id").value;
+      const content = document.getElementById("textMessage").value;
+
+      const res = await fetch(`${serverUrl}/api/group/messages/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ group_id, sender_id, content, type: "TEXT", mime_type: null }),
+      });
+
+      const data = await res.json();
+      alert("Text sent!");
+      document.getElementById("textMessage").value = "";
+    });
+
+    // VOICE MESSAGE
+    let mediaRecorder, audioChunks = [];
+
+    document.getElementById("startRecord").onclick = async () => {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+
+      mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const formData = new FormData();
+        formData.append("media", audioBlob, "voice.webm");
+        formData.append("senderId", document.getElementById("sender_id").value);
+        formData.append("roomId", document.getElementById("group_id").value);
+        formData.append("type", "VOICE");
+
+        const res = await fetch(`${serverUrl}/media/upload`, { method: "POST", body: formData });
+        const data = await res.json();
+        alert("Voice message sent!");
+      };
+
+      mediaRecorder.start();
+      document.getElementById("startRecord").disabled = true;
+      document.getElementById("stopRecord").disabled = false;
+    };
+
+    document.getElementById("stopRecord").onclick = () => {
+      mediaRecorder.stop();
+      document.getElementById("startRecord").disabled = false;
+      document.getElementById("stopRecord").disabled = true;
+    };
+
+    // MEDIA UPLOAD
+    async function sendMedia() {
+      const fileInput = document.getElementById("mediaFile");
+      const file = fileInput.files[0];
+      if (!file) return alert("Select a media file");
+
+      const formData = new FormData();
+      formData.append("media", file);
+      formData.append("senderId", document.getElementById("sender_id").value);
+      formData.append("roomId", document.getElementById("group_id").value);
+      formData.append("type", "MEDIA");
+
+      const res = await fetch(`${serverUrl}/media/upload`, { method: "POST", body: formData });
+      const data = await res.json();
+      alert("Media sent!");
+      fileInput.value = null;
+    }
+
+    // FETCH MESSAGES
+    async function fetchMessages() {
+      const groupId = document.getElementById("fetchGroupId").value;
+      if (!groupId) return alert("Enter group ID");
+
+      const res = await fetch(`${serverUrl}/api/group/messages/${groupId}`);
+      const messages = await res.json();
+      const container = document.getElementById("messages");
+      container.innerHTML = "";
+
+      messages.forEach(msg => {
+        const div = document.createElement("div");
+        const date = new Date(msg.timeStamp).toLocaleString();
+
+        let content = "";
+        if (msg.type === "TEXT") {
+          content = msg.content;
+        } else if (msg.type === "VOICE") {
+          content = `<audio controls src="${msg.content}"></audio>`;
+        } else {
+          if (msg.mime_type?.startsWith("video")) {
+            content = `<video width="250" controls src="${msg.content}"></video>`;
+          } else if (msg.mime_type?.startsWith("image")) {
+            content = `<img src="${msg.content}" width="200"/>`;
+          } else {
+            content = `<a href="${msg.content}" target="_blank">View Media</a>`;
+          }
+        }
+
+        div.innerHTML = `<b>${msg.sender_id}</b> (${msg.type}) - ${date}<br>${content}<br>`;
+        container.appendChild(div);
+      });
+    }
+  </script>
+
+</body>
+</html>
