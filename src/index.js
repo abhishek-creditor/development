@@ -15,7 +15,8 @@ const prisma = require('./config/prismaClient')
 
 const authRoutes = require("./routes/auth/auth.routes");
 const courseRoutes = require("./routes/admin/adminRoutes");
-const userRoutes = require("./routes/user/userRoutes");  
+const userRoutes = require("./routes/user/userRoutes"); 
+const catalogRoutes = require("./routes/catalog/catalogRoutes");
 
 const server = http.createServer(app);
 
@@ -61,7 +62,7 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
-
+app.use("/api/catalog", catalogRoutes);
 
 (async function initialize() {
   try {

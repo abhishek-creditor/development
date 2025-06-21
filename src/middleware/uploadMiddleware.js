@@ -8,6 +8,7 @@ const messages = require('../utils/messages');
 const storage = new CloudinaryStorage({
     cloudinary: cloudinary,
     params: {
+        folder: 'profile_images',
         allowed_formats: ['jpg', 'jpeg', 'png'],
         transformation: [
             { width: 500, height: 500, crop: 'limit' },
@@ -32,7 +33,7 @@ const upload = multer({
     limits: {
         fileSize: 5 * 1024 * 1024 // 5MB
     }
-}).single('image'); // Specify the field name here
+}).single('file'); // Changed from 'image' to 'file'
 
 // Error handling middleware
 const handleError = (err, req, res, next) => {
@@ -54,7 +55,8 @@ const uploadMiddleware = (req, res, next) => {
         if (err) {
             return handleError(err, req, res, next);
         }
-        if (!req.file) {
+        // Only check for file if type is 'image'
+        if (req.body.type === 'image' && !req.file) {
             return errorResponse(req, res, 400, 'Please provide an image file');
         }
         next();
