@@ -25,10 +25,10 @@ model users {
   bio                                          String?
   deleted_at                                   DateTime?              @db.Timestamptz(6)
   location                                     String?                @db.VarChar(150)
-  Chat_message_Chat_message_receiver_idTousers chat_message[]         @relation("Chat_message_receiver_idTousers")
-  Chat_message_Chat_message_sender_idTousers   chat_message[]         @relation("Chat_message_sender_idTousers")
-  conversations_conversations_user1_idTousers  conversations[]        @relation("conversations_user1_idTousers")
-  conversations_conversations_user2_idTousers  conversations[]        @relation("conversations_user2_idTousers")
+  receiver                                     chat_message[]         @relation("receiver_messages")
+  sender                                       chat_message[]         @relation("sender_messages")
+  conversations_sender                         conversations[]        @relation("User1Conversations")
+  conversations_receiver                       conversations[]        @relation("User2Conversations")
   course_admins                                course_admins[]
   course_instructors                           course_instructors[]
   course_reviews                               course_reviews[]
@@ -43,8 +43,8 @@ model users {
   quiz_attempts                                user_quiz_attempts[]
   user_roles                                   user_roles[]
 
-  createdAssignments Assignment[]      @relation("InstructorAssignments")
-  submissions      AssignmentSubmission[]
+  createdAssignments                           assignments[]             @relation("InstructorAssignments")
+  submissions                                  assignmentSubmission[]
 
   @@index([email])
   @@index([last_login])
@@ -242,40 +242,45 @@ model modules {
   quizzes              quizzes[]
   units                units[]
   user_module_progress user_module_progress[]
-  assignments          Assignment[]
+  assignment           assignments[]
 
   @@index([course_id])
 }
 
 
-model Assignment {
+model assignments {
   id            String   @id @default(uuid())
   title         String   @db.VarChar(150)
   description   String?  @db.Text
-  pdfUrl        String   @db.VarChar(500)  // stored S3/GCS/MinIO URL
-  maxMarks      Int      @default(100)
-  dueAt         DateTime
+  maxScore      Int      @default(100)
+  timeLimit     Int
+  attempts      Int
+  difficulty    Difficulty @default(EASY)
+  instructions          String[]
+  sumissionRequirements String[]
+  questions             String[]
 
   // Relations
   module        modules   @relation(fields: [moduleId], references: [id])
   moduleId      String
   instructor    users     @relation("InstructorAssignments", fields: [instructorId], references: [id])
   instructorId  String
-  submissions   AssignmentSubmission[]
+  submissions   assignmentSubmission[]
 
   createdAt DateTime @default(now())
 }
 
 /* Each student’s upload of the PDF assignment */
-model AssignmentSubmission {
+model assignmentSubmission {
   id           String           @id @default(uuid())
-  assignment   Assignment       @relation(fields: [assignmentId], references: [id])
+  assignment   assignments       @relation(fields: [assignmentId], references: [id])
   assignmentId String
   student      users             @relation(fields: [studentId], references: [id])
   studentId    String
 
-  Url          String           @db.VarChar(500) // student’s submitted PDF
-  submittedAt  DateTime?
+  url          String           @db.VarChar(500) // student’s submitted PDF
+  additionalNotes String        
+  submittedAt  DateTime         @default(now())
 
   createdAt DateTime @default(now())
 
@@ -632,4 +637,11 @@ enum MessageType {
   VIDEO
   AUDIO
   FILE
+}
+
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
 }

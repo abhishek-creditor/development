@@ -207,7 +207,6 @@ module.exports.createModule = async (req, res) => {
       AssignmentData.moduleId = req.params.id;
       console.log(AssignmentData);
       
-
       await createassignment(AssignmentData);
       return successResponse(req, res, AssignmentData, 200, "Assinment created successfully");
     }

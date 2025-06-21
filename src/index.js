@@ -14,13 +14,11 @@ const passport = require("passport");
 const prisma = require('./config/prismaClient')
 
 const authRoutes = require("./routes/auth/auth.routes");
-const courseRoutes = require("./routes/admin/adminRoutes");
+const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
 const fileUpload = require("express-fileupload");
-const authRoutes = require("../src/routes/auth/auth.routes");
 const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
-const courseRoutes=require("../src/routes/admin/adminRoutes");
 
 const server = http.createServer(app);
 
@@ -64,13 +62,13 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-app.use('/api', courseRoutes);
+app.use('/api', adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 
 app.use("/api/chatbot",  chatbotRoutes);
 
-app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
+// app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
 
 
 (async function initialize() {

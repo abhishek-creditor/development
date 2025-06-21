@@ -1,14 +1,45 @@
 const prisma = require("../../config/prismaClient");
 
-const saveAssignmentSubmission = async (assignmentid, url , userid) => {
-    return await prisma.AssignmentSubmission.create({
+const getAllAssignment = async(moduleid)=>{
+  return await prisma.modules.findUnique({
+    where: {
+    id : moduleid,
+  },
+  select : {
+    assignment : true,
+  },
+  })
+}
+
+const getAssignment = async (assignmentid)=>{
+  return await prisma.assignments.findUnique({
+    where : {
+      id : assignmentid,
+    }
+  })
+}
+
+const getAssignmentQuestions = async(assignmentid)=>{
+  return await prisma.assignments.findUnique({
+    where : {
+      id : assignmentid
+    },
+    select :{
+      questions : true
+    }
+  })
+}
+
+const saveAssignmentSubmission = async (assignmentid, Url ,AdditionalNotes, userid) => {
+    return await prisma.assignmentSubmission.create({
       data : {
         assignmentId : assignmentid,
-        Url : url,
+        url : Url,
+        additionalNotes: AdditionalNotes ,
         studentId: userid
       },
     });
   };
 
 
-module.exports = {saveAssignmentSubmission};
+module.exports = {saveAssignmentSubmission, getAssignment, getAllAssignment, getAssignmentQuestions};
