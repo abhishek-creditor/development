@@ -52,35 +52,48 @@ const updateQuizById = async (quizId, data) => {
 
 
 const addQuestionToQuiz = async (quizId, questionData) => {
-  try {
-    return await prisma.$transaction(async (tx) => {
-      const createdQuestion = await tx.quiz_questions.create({
-        data: {
-          quiz_id: quizId,
-          question: questionData.text,
-          correct_answer: questionData.correctAnswer || '',
-          question_type: questionData.question_type || 'MCQ',
-        },
-      });
+  return await prisma.$transaction(async (tx) => {
+    const quizExists = await tx.quizzes.findUnique({ where: { id: quizId } });
 
-      if (Array.isArray(questionData.options) && questionData.options.length > 0) {
-        const optionData = questionData.options.map((opt) => ({
-          questionId: createdQuestion.id,
-          text: opt.text,
-          isCorrect: opt.isCorrect ?? false,
-          matchWith: opt.matchWith || null,
-        }));
+    if (!quizExists) {
+      throw new Error('Quiz not found with the given ID.');
+    }
 
-        await tx.question_options.createMany({
-          data: optionData,
-        });
-      }
-      return createdQuestion;
+    const createdQuestion = await tx.quiz_questions.create({
+      data: {
+        quiz_id: quizId,
+        question: questionData.text,
+        correct_answer: questionData.correctAnswer,
+        question_type: questionData.question_type || 'MCQ',
+      },
     });
-  } catch (error) {
-    console.error('Error adding question to quiz:', error);
-    throw error;
-  }
+
+    if (
+      !Array.isArray(questionData.question_options) ||
+      questionData.question_options.length === 0
+    ) {
+      throw new Error('question_options array is required and cannot be empty.');
+    }
+
+    const allOptionsValid = questionData.question_options.every(
+      (opt) => typeof opt.text === 'string' && opt.text.trim() !== ''
+    );
+
+    if (!allOptionsValid) {
+      throw new Error('All question_options must have non-empty text.');
+    }
+
+    const formattedOptions = questionData.question_options.map((opt) => ({
+      questionId: createdQuestion.id,
+      text: opt.text.trim(),
+      isCorrect: opt.isCorrect ?? false,
+      matchWith: opt.matchWith || null,
+    }));
+
+    await tx.question_options.createMany({ data: formattedOptions });
+
+    return createdQuestion;
+  });
 };
 
 const deleteQuiz = async (quizId) => {
@@ -145,17 +158,15 @@ const bulkUploadQuestions = async (quizId, questions) => {
           },
         });
 
-        if (Array.isArray(q.options) && q.options.length > 0) {
-          const optionData = q.options.map((opt) => ({
+        if (Array.isArray(q.question_options) && q.question_options.length > 0) {
+          const optionData = q.question_options.map((opt) => ({
             questionId: createdQuestion.id,
             text: opt.text,
             isCorrect: opt.isCorrect ?? false,
             matchWith: opt.matchWith || null,
           }));
 
-          await tx.question_options.createMany({
-            data: optionData,
-          });
+          await tx.question_options.createMany({ data: optionData });
         }
 
         createdQuestions.push(createdQuestion);
@@ -169,10 +180,13 @@ const bulkUploadQuestions = async (quizId, questions) => {
   }
 };
 
-const updateQuestionAndOptions = async (quizId, questionId, { question, correct_answer, question_type, question_options }) => {
+
+const updateQuestionWithOptions = async (quizId, questionId, {question, correct_answer, question_type, question_options }) => {
   return await prisma.$transaction(async (tx) => {
-    // Step 1: Ensure question exists and belongs to the correct quiz
-    const existing = await tx.quiz_questions.findUnique({ where: { id: questionId } });
+    const existing = await tx.quiz_questions.findUnique({
+      where: { id: questionId },
+    });
+
     if (!existing || existing.quiz_id !== quizId) {
       throw new Error('Question not found in specified quiz');
     }
@@ -197,12 +211,91 @@ const updateQuestionAndOptions = async (quizId, questionId, { question, correct_
       matchWith: opt.matchWith || null,
     }));
 
-    await tx.question_options.createMany({ data: formattedOptions });
+    await tx.question_options.createMany({
+      data: formattedOptions,
+    });
 
     return updatedQuestion;
   });
 };
 
+const bulkUpdateQuestions = async (quizId, questions) => {
+  return await prisma.$transaction(async (tx) => {
+    const updatedQuestions = [];
+
+    for (const q of questions) {
+      if (!q.id) {
+        console.warn('Skipping question without ID');
+        continue;
+      }
+
+      const existing = await tx.quiz_questions.findUnique({
+        where: { id: q.id },
+      });
+
+      if (!existing || existing.quiz_id !== quizId) {
+        console.warn(`Skipping: question not found or not in quiz ${quizId}`);
+        continue;
+      }
+
+      const updated = await tx.quiz_questions.update({
+        where: { id: q.id },
+        data: {
+          question: q.text,
+          correct_answer: q.correctAnswer,
+          question_type: q.question_type,
+        },
+      });
+
+      if (Array.isArray(q.question_options)) {
+        await tx.question_options.deleteMany({
+          where: { questionId: q.id },
+        });
+
+        const formattedOptions = q.question_options.map((opt) => ({
+          questionId: q.id,
+          text: opt.text,
+          isCorrect: opt.isCorrect ?? false,
+          matchWith: opt.matchWith || null,
+        }));
+
+        await tx.question_options.createMany({
+          data: formattedOptions,
+        });
+      }
+
+      updatedQuestions.push(updated);
+    }
+
+    return updatedQuestions;
+  });
+};
+
+const deleteQuestionById = async (quizId, questionId) => {
+  return await prisma.$transaction(async (tx) => {
+    const question = await tx.quiz_questions.findUnique({
+      where: { id: questionId },
+    });
+
+    if (!question || question.quiz_id !== quizId) {
+      throw new Error('Question not found in this quiz');
+    }
+
+    await tx.quiz_question_responses.deleteMany({
+      where: { questionId },
+    });
+
+    await tx.question_options.deleteMany({
+      where: { questionId },
+    });
+
+    const deleted = await tx.quiz_questions.delete({
+      where: { id: questionId },
+    });
+
+    return deleted;
+  });
+};
 
 module.exports = {
   createQuiz: QuizzeDao.createQuiz,
@@ -212,5 +305,8 @@ module.exports = {
   addQuestionToQuiz,
   deleteQuiz,
   bulkUploadQuestions,
-  updateQuestionAndOptions,
+  updateQuestionWithOptions,
+  bulkUpdateQuestions,
+  deleteQuestionById,
 };
+

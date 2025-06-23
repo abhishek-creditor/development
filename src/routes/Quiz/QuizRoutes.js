@@ -12,4 +12,7 @@ router.post('/:quizId/questions', QuizController.addQuestionToQuiz);
 router.delete('/admin/quizzes/:id', QuizController.deleteQuiz);
 router.post('/admin/quizzes/:quizId/questions/bulk-upload', QuizController.bulkUploadQuestions);
 router.put('/admin/quizzes/:quizId/questions/:questionId', QuizController.updateQuestion);
+router.put('/admin/quizzes/:quizId/updatebulkquestion', QuizController.bulkUpdateQuestions);
+router.delete('/admin/quizzes/:quizId/questions/:questionId', QuizController.deleteQuestion);
+
 module.exports = router;

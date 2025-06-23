@@ -25,14 +25,21 @@ model users {
   bio                                          String?
   deleted_at                                   DateTime?              @db.Timestamptz(6)
   location                                     String?                @db.VarChar(150)
+  assignmentSubmission                         assignmentSubmission[]
+  assignments                                  assignments[]
   chat_message_chat_message_receiver_idTousers chat_message[]         @relation("chat_message_receiver_idTousers")
   chat_message_chat_message_sender_idTousers   chat_message[]         @relation("chat_message_sender_idTousers")
+  comment                                      comment[]
   conversations_conversations_user1_idTousers  conversations[]        @relation("conversations_user1_idTousers")
   conversations_conversations_user2_idTousers  conversations[]        @relation("conversations_user2_idTousers")
   course_admins                                course_admins[]
   course_instructors                           course_instructors[]
   course_reviews                               course_reviews[]
   courses                                      courses[]
+  group_member                                 group_member[]
+  group_message                                group_message[]
+  group_post                                   group_post[]
+  like                                         like[]
   logs                                         logs[]
   notifications                                notifications[]
   orders                                       orders[]
@@ -213,6 +220,7 @@ model modules {
   estimated_duration   Int?
   module_status        ContentStatus          @default(DRAFT)
   thumbnail            String?                @db.VarChar(300)
+  assignments          assignments[]
   course               courses                @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   quizzes              quizzes[]
   units                units[]
@@ -483,12 +491,107 @@ model conversations {
 
 model group_message {
   id        String      @id
-  senderId  String
-  roomId    String
-  message   String
+  group_id  String
+  sender_id String
+  content   String
   type      MessageType @default(TEXT)
-  createdAt DateTime    @default(now())
-  isPinned  Boolean     @default(false)
+  mime_type String?
+  is_pinned Boolean     @default(false)
+  timeStamp DateTime    @default(now())
+  groups    groups      @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  users     users       @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+}
+
+model assignmentSubmission {
+  id           String      @id
+  assignmentId String
+  studentId    String
+  Url          String      @db.VarChar(500)
+  submittedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  assignments  assignments @relation(fields: [assignmentId], references: [id])
+  users        users       @relation(fields: [studentId], references: [id])
+
+  @@unique([assignmentId, studentId])
+}
+
+model assignments {
+  id                    String                 @id
+  title                 String                 @db.VarChar(150)
+  description           String?
+  maxScore              Int                    @default(100)
+  timeLimit             Int
+  attempts              Int
+  difficulty            Difficulty             @default(EASY)
+  instructions          String[]
+  sumissionRequirements String[]
+  questions             String[]
+  moduleId              String      
+  instructorId          String
+  createdAt             DateTime               @default(now())
+  assignmentSubmission  assignmentSubmission[]
+  users                 users                  @relation(fields: [instructorId], references: [id])
+  modules               modules                @relation(fields: [moduleId], references: [id])
+}
+
+model comment {
+  id         String     @id
+  post_id    String
+  user_id    String
+  content    String
+  createdAt  DateTime   @default(now())
+  group_post group_post @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  users      users      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model group_member {
+  id        String    @id
+  user_id   String
+  group_id  String
+  role      GroupRole @default(LEARNER)
+  joined_at DateTime  @default(now())
+  groups    groups    @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  users     users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, group_id])
+}
+
+model group_post {
+  id        String    @id
+  group_id  String
+  user_id   String
+  type      PostType  @default(POST)
+  title     String?
+  content   String
+  media_url String?
+  is_pinned Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  comment   comment[]
+  groups    groups    @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  users     users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  like      like[]
+}
+
+model groups {
+  id            String          @id
+  name          String
+  description   String?
+  created_by    String
+  createdAt     DateTime        @default(now())
+  group_member  group_member[]
+  group_message group_message[]
+  group_post    group_post[]
+}
+
+model like {
+  id         String     @id
+  post_id    String
+  user_id    String
+  createdAt  DateTime   @default(now())
+  group_post group_post @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  users      users      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([post_id, user_id])
 }
 
 enum auth_provider_enum {
@@ -580,4 +683,20 @@ enum UserQuizStatus {
   PENDING
   COMPLETED
   NOT_ATTEMPTED
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum GroupRole {
+  ADMIN
+  LEARNER
+}
+
+enum PostType {
+  POST
+  ANNOUNCEMENT
 }

@@ -131,19 +131,28 @@ const updateQuizById = async (req, res) => {
 const addQuestionToQuiz = async (req, res) => {
   try {
     const { quizId } = req.params;
-    const questionData = req.body;
+    const { text, correctAnswer, question_type, question_options } = req.body;
 
-    // Basic validation based on your schema
-    if (!questionData.text || !Array.isArray(questionData.options) || questionData.correctAnswer === undefined) {
-      return res.status(400).json({ message: 'Question text, options (as an array), and correct answer are required.', data: null });
+    if (!text || !correctAnswer || !question_type || !Array.isArray(question_options)) {
+      return res.status(400).json({
+        message: 'Required fields: text, correctAnswer, question_type, and question_options array.',
+      });
     }
 
-    const newQuestion = await QuizzeDao.addQuestionToQuiz(quizId, questionData);
+    const newQuestion = await QuizzeDao.addQuestionToQuiz(quizId, {
+      text,
+      correctAnswer,
+      question_type,
+      question_options,
+    });
 
-    res.status(201).json({ message: 'Question added to quiz successfully.', data: newQuestion });
+    res.status(201).json({
+      message: 'Question added to quiz successfully.',
+      data: newQuestion,
+    });
   } catch (error) {
     console.error('Error in addQuestionToQuiz:', error);
-    res.status(500).json({ message: 'Failed to add question to quiz.', data: null });
+    res.status(500).json({ message: 'Failed to add question to quiz.' });
   }
 };
 
@@ -166,13 +175,35 @@ const deleteQuiz = async (req, res) => {
 const bulkUploadQuestions = async (req, res) => {
   try {
     const { quizId } = req.params;
-    const questions = req.body.questions;
+    const { texts, correctAnswers, question_types, question_options } = req.body;
 
-    if (!Array.isArray(questions) || questions.length === 0) {
-      return res.status(400).json({ message: 'Questions array is required.' });
+    // Validate
+    if (
+      !Array.isArray(texts) ||
+      !Array.isArray(correctAnswers) ||
+      !Array.isArray(question_types) ||
+      !Array.isArray(question_options)
+    ) {
+      return res.status(400).json({ message: 'All fields must be arrays.' });
     }
 
-    const addedQuestions = await QuizzeDao.bulkUploadQuestions(quizId, questions);
+    const total = texts.length;
+    if (
+      correctAnswers.length !== total ||
+      question_types.length !== total ||
+      question_options.length !== total
+    ) {
+      return res.status(400).json({ message: 'All arrays must be of equal length.' });
+    }
+
+    const formattedQuestions = texts.map((text, index) => ({
+      text,
+      correctAnswer: correctAnswers[index],
+      question_type: question_types[index],
+      question_options: question_options[index],
+    }));
+
+    const addedQuestions = await QuizzeDao.bulkUploadQuestions(quizId, formattedQuestions);
 
     res.status(201).json({
       message: 'Questions added successfully',
@@ -184,17 +215,19 @@ const bulkUploadQuestions = async (req, res) => {
   }
 };
 
+
+
 const updateQuestion = async (req, res) => {
   const { quizId, questionId } = req.params;
-  const { question, correct_answer, question_type, question_options } = req.body;
+  const { text, correct_answer, question_type, question_options } = req.body;
 
-  if (!question || !correct_answer || !question_type || !Array.isArray(question_options)) {
+  if (!text || !correct_answer|| !question_type || !Array.isArray(question_options)) {
     return res.status(400).json({ message: 'Missing required fields or invalid question options' });
   }
 
   try {
-    const updatedQuestion = await QuizzeDao.updateQuestionAndOptions(quizId, questionId, {
-      question,
+    const updatedQuestion = await QuizzeDao.updateQuestionWithOptions(quizId, questionId, {
+      question: text,
       correct_answer,
       question_type,
       question_options,
@@ -206,10 +239,70 @@ const updateQuestion = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating question:', error);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: error.message || 'Server error' });
   }
 };
 
+
+const bulkUpdateQuestions = async (req, res) => {
+  try {
+    const { quizId } = req.params;
+    const { ids, texts, correctAnswers, question_types, question_options } = req.body;
+
+    // Validate all fields are arrays
+    if (
+      !Array.isArray(ids) ||
+      !Array.isArray(texts) ||
+      !Array.isArray(correctAnswers) ||
+      !Array.isArray(question_types) ||
+      !Array.isArray(question_options)
+    ) {
+      return res.status(400).json({ message: 'All fields must be arrays.' });
+    }
+
+    const total = ids.length;
+    if (
+      texts.length !== total ||
+      correctAnswers.length !== total ||
+      question_types.length !== total ||
+      question_options.length !== total
+    ) {
+      return res.status(400).json({ message: 'All arrays must be of equal length.' });
+    }
+
+    // Map all fields into a single array of question objects
+    const questions = ids.map((id, index) => ({
+      id,
+      text: texts[index],
+      correctAnswer: correctAnswers[index],
+      question_type: question_types[index],
+      question_options: question_options[index],
+    }));
+
+    const updated = await QuizzeDao.bulkUpdateQuestions(quizId, questions);
+
+    res.status(200).json({
+      message: 'Questions updated successfully',
+      data: updated,
+    });
+  } catch (error) {
+    console.error('Error in bulk update:', error);
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
+
+const deleteQuestion = async (req, res) => {
+  const { quizId, questionId } = req.params;
+
+  try {
+    const result = await QuizzeDao.deleteQuestionById(quizId, questionId);
+    res.status(200).json({ message: 'Question deleted successfully', data: result });
+  } catch (error) {
+    console.error('Error deleting question:', error);
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
 
 module.exports = {
   createQuiz,
@@ -220,5 +313,7 @@ module.exports = {
   deleteQuiz,
   bulkUploadQuestions,
   startQuizAttempt,
-  updateQuestion,
+  updateQuestion ,
+  bulkUpdateQuestions,
+  deleteQuestion,
 };
