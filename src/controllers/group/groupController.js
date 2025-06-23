@@ -1,46 +1,48 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-
+const groupDao = require('../../dao/group_feature/group.dao');
+const { successResponse, errorResponse } = require('../../utils/apiResponse');
 exports.createGroup = async (req, res) => {
-  const { name, description, created_by } = req.body;
   try {
-    const group = await prisma.groups.create({
-      data: {
-        name,
-        description,
-        created_by,
-        members: {
-          create: { user_id: created_by, role: 'ADMIN' },
-        },
-      },
-    });
-    res.json(group);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const { name, description, created_by } = req.body;
+
+    if (!name || !created_by) {
+      return errorResponse(res, 400, 'Missing required fields');
+    }
+
+    const group = await groupDao.createGroup({ name, description, created_by });
+
+    // ✅ Correct order: res, data, statusCode, message
+    return successResponse(res, group, 201, 'Group created successfully');
+
+  } catch (err) {
+    console.error('Create group error:', err);
+    return errorResponse(res, 500, err.message);
   }
 };
 
-exports.addMember = async (req, res) => {
-  const { group_id, user_id, role = 'MEMBER' } = req.body;
+
+exports.getAllGroups = async (req, res) => {
   try {
-    const member = await prisma.groupMember.create({
-      data: { group_id, user_id, role },
-    });
-    res.json(member);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const groups = await groupDao.getAllGroups();
+    successResponse(res, groups, 'Groups fetched successfully');
+  } catch (err) {
+    errorResponse(res, err.message);
   }
 };
 
-exports.getGroupMembers = async (req, res) => {
-  const { groupId } = req.params;
+exports.getGroupById = async (req, res) => {
   try {
-    const members = await prisma.groupMember.findMany({
-      where: { group_id: groupId },
-      include: { user: true },
-    });
-    res.json(members);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const group = await groupDao.getGroupById(req.params.id);
+    successResponse(res, group, 'Group fetched successfully');
+  } catch (err) {
+    errorResponse(res, err.message);
+  }
+};
+
+exports.deleteGroup = async (req, res) => {
+  try {
+    await groupDao.deleteGroup(req.params.id);
+    successResponse(res, {}, 'Group deleted successfully');
+  } catch (err) {
+    errorResponse(res, err.message);
   }
 };

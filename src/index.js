@@ -12,14 +12,17 @@ const { Server } = require("socket.io");
 const prisma = require("./config/prismaClient");
 const cloudinary = require("./config/cloudinary");
 const setupSockets = require("./sockets/Groupsockets/socket");
+// ==== Routes ====
 const authRoutes = require("./routes/auth/auth.routes");
 const chatbotRoutes = require("./routes/chatbotroutes");
-// Group Routes
-const groupRoutes = require("./routes/groupRoutes/groupRoutes");
-const messageRoutes = require("./routes/groupRoutes/messageRoutes");
-const postRoutes = require("./routes/groupRoutes/postRoutes");
-const commentRoutes = require("./routes/groupRoutes/commentRoutes");
-const announcementRoutes = require("./routes/groupRoutes/announcementRoutes");
+// ==== Group Feature Routes ====
+const groupRoutes = require('./routes/groupRoutes/groupRoutes');
+const memberRoutes = require('./routes/groupRoutes/memberRoutes');
+const postRoutes = require('./routes/groupRoutes/postRoutes');        // Includes announcement logic
+const commentRoutes = require('./routes/groupRoutes/commentRoutes');
+const likeRoutes = require('./routes/groupRoutes/like_routes');
+const messageRoutes = require('./routes/groupRoutes/messageRoutes');
+
 const PORT = process.env.PORT || 9000;
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -64,23 +67,23 @@ app.get("/", (req, res) => {
 // ==== Core Routes ====
 app.use("/api/auth", authRoutes);
 app.use("/api/chatbot", chatbotRoutes);
-
 // ==== Group Feature Routes ====
-app.use("/api/group", groupRoutes);
-app.use("/api/group/messages", messageRoutes);
-app.use("/api/group/posts", postRoutes);
-app.use("/api/group/comments", commentRoutes);
-app.use("/api/group/announcements", announcementRoutes);
+app.use('/api/group_feature/groups', groupRoutes);
+app.use('/api/group_feature/members', memberRoutes);
+app.use('/api/group_feature/posts', postRoutes);
+app.use('/api/group_feature/comments', commentRoutes);
+app.use('/api/group_feature/likes', likeRoutes);
+app.use('/api/group_feature/messages', messageRoutes);
+
 
 // ==== Media Upload Endpoint for Group Chat ====
 app.post("/media/upload", async (req, res) => {
   try {
-    const { senderId, roomId, type = "MEDIA" } = req.body;
+    const { sender_id, roomId, type = "MEDIA" } = req.body;
 
-    if (!req.files || !req.files.media || !senderId || !roomId) {
+    if (!req.files || !req.files.media || !sender_id || !roomId) {
       return res.status(400).json({ error: "Missing fields or file" });
     }
-
     const media = req.files.media;
     const bufferStream = new Readable();
     bufferStream.push(media.data);
@@ -99,10 +102,10 @@ app.post("/media/upload", async (req, res) => {
         try {
           const savedMessage = await prisma.groupMessage.create({
             data: {
-              sender_id: senderId,
+              sender_id: sender_id,
               group_id: roomId,
               content: fileUrl,
-              type: type.toUpperCase(), // Should match enum: TEXT, VOICE, MEDIA
+              type: type.toUpperCase(),
               mime_type: media.mimetype,
             },
           });

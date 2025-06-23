@@ -1,45 +1,52 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const messageDAO = require('../../dao/group_feature/message.dao');
+const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const messages = require('../../utils/messages');
 
-// Create a new group message (text, media, or voice)
 exports.sendMessage = async (req, res) => {
-  const { group_id, sender_id, content, type = 'TEXT', mime_type = null } = req.body;
-
-  if (!group_id || !sender_id || !content) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
-
   try {
-    const message = await prisma.groupMessage.create({
-      data: {
-        group_id,
-        sender_id,
-        content: content.trim(),
-        type: type.toUpperCase(), // 'TEXT' | 'MEDIA' | 'VOICE'
-        mime_type,
-      },
+    const { group_id, sender_id, content, type } = req.body;
+
+    if (!group_id || !sender_id || (!content && !req.file)) {
+      return errorResponse(req, res, 400, messages.MISSING_FIELDS);
+    }
+
+    let finalContent = content;
+    let mime_type = null;
+
+    // ✅ Use Cloudinary URL provided by multer-storage-cloudinary
+    if (req.file && req.file.path) {
+      finalContent = req.file.path; // already uploaded to Cloudinary
+      mime_type = req.file.mimetype;
+    }
+
+    const message = await messageDAO.sendMessage({
+      group_id,
+      sender_id,
+      content: finalContent,
+      type: type || 'TEXT',
+      mime_type,
     });
 
-    res.status(200).json(message);
+    return successResponse(req, res, message, 201, messages.MESSAGE_SENT);
   } catch (error) {
-    console.error("❌ Message send error:", error.message);
-    res.status(500).json({ error: error.message });
+    console.error('Send message error:', error);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 };
 
-// Fetch all messages for a group
-exports.getMessages = async (req, res) => {
-  const { groupId } = req.params;
-
+exports.getMessagesByGroup = async (req, res) => {
   try {
-    const messages = await prisma.groupMessage.findMany({
-      where: { group_id: groupId },
-      orderBy: { timeStamp: 'asc' },
-    });
+    const { group_id } = req.params;
 
-    res.status(200).json(messages);
+    if (!group_id) {
+      return errorResponse(req, res, 400, messages.MISSING_FIELDS);
+    }
+
+    const messagesList = await messageDAO.getMessagesByGroup(group_id);
+
+    return successResponse(req, res, messagesList, 200, messages.MESSAGE_FETCHED);
   } catch (error) {
-    console.error("❌ Fetch messages error:", error.message);
-    res.status(500).json({ error: error.message });
+    console.error('Fetch group messages error:', error);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 };

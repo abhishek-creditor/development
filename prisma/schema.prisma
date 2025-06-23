@@ -25,14 +25,21 @@ model users {
   bio                    String?
   deleted_at             DateTime?              @db.Timestamptz(6)
   location               String?                @db.VarChar(150)
+  assignmentSubmission   assignmentSubmission[]
+  assignments            assignments[]
   received_msg           chat_message[]         @relation("receiver_messages")
   sent_msg               chat_message[]         @relation("sender_messages")
+  comment                comment[]
   conversations_as_user1 conversations[]        @relation("User1Conversations")
   conversations_as_user2 conversations[]        @relation("User2Conversations")
   course_admins          course_admins[]
   course_instructors     course_instructors[]
   course_reviews         course_reviews[]
   courses                courses[]
+  group_member           group_member[]
+  group_message          group_message[]
+  group_post             group_post[]
+  like                   like[]
   logs                   logs[]
   notifications          notifications[]
   orders                 orders[]
@@ -51,29 +58,23 @@ model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
   receiver_id     String
-  content         String                             // Text or media/voice URL
-  type            MessageType   @default(TEXT)        // TEXT, VOICE, MEDIA
-  mime_type       String?                             // ✅ Optional MIME type for media (e.g., "image/png", "application/pdf")
-  is_pinned       Boolean        @default(false)
-  timeStamp       DateTime       @default(now()) @db.Timestamptz(6)
+  content         String
+  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id String
-
-  // Relations
-  conversation    conversations  @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
-  receiver        users          @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
-  sender          users          @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
+  conversation    conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
+  sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
 }
+
 model conversations {
   conv_id      String         @id
   subject      String
   user1_id     String
   user2_id     String
   cov_messages chat_message[]
-
   user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
   user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
 }
-
 
 model user_roles {
   user_id String
@@ -84,6 +85,7 @@ model user_roles {
   @@index([user_id])
   @@index([role])
 }
+
 model orders {
   id             String        @id @default(uuid())
   user_id        String
@@ -240,6 +242,7 @@ model modules {
   estimated_duration   Int?
   module_status        ContentStatus          @default(DRAFT)
   thumbnail            String?                @db.VarChar(300)
+  assignments          assignments[]
   course               courses                @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   quizzes              quizzes[]
   units                units[]
@@ -331,11 +334,14 @@ model quizzes {
   id            String               @id @default(uuid())
   module_id     String
   title         String               @db.VarChar(150)
-  type          QuizType
-  threshold     Int?
+  type          QuizType             @default(GENERAL)
   maxAttempts   Int?
   created_at    DateTime             @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?            @default(now()) @db.Timestamptz(6)
+  actions       Json?
+  max_score     Int                  @default(100)
+  min_score     Int                  @default(30)
+  time_estimate Int?
   questions     quiz_questions[]
   module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user_attempts user_quiz_attempts[]
@@ -344,26 +350,32 @@ model quizzes {
 }
 
 model quiz_questions {
-  id             String    @id @default(uuid())
-  quiz_id        String
-  question       String    @db.VarChar(300)
-  options        Json
-  correct_answer String    @db.VarChar(300)
-  created_at     DateTime? @default(now()) @db.Timestamptz(6)
-  quiz           quizzes   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  id                      String                    @id @default(uuid())
+  quiz_id                 String
+  question                String                    @db.VarChar(300)
+  options                 Json?
+  correct_answer          String                    @db.VarChar(300)
+  created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
+  question_type           QuestionType              @default(MCQ)
+  question_options        question_options[]
+  quiz_question_responses quiz_question_responses[]
+  quiz                    quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
 
   @@index([quiz_id])
 }
 
 model user_quiz_attempts {
-  id           String   @id @default(uuid())
-  user_id      String
-  quiz_id      String
-  score        Int
-  passed       Boolean
-  attempt_date DateTime @default(now()) @db.Timestamptz(6)
-  quiz         quizzes  @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
-  user         users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id                      String                    @id @default(uuid())
+  user_id                 String
+  quiz_id                 String
+  score                   Int
+  passed                  Boolean
+  attempt_date            DateTime                  @default(now()) @db.Timestamptz(6)
+  remarks                 String?
+  status                  UserQuizStatus            @default(NOT_ATTEMPTED)
+  quiz_question_responses quiz_question_responses[]
+  quiz                    quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  user                    users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([quiz_id])
@@ -412,6 +424,7 @@ model chatbot_questions {
   @@index([course_id])
   @@index([lesson_id])
 }
+
 model contactus {
   id         String    @id @default(uuid())
   first_name String    @db.VarChar(50)
@@ -420,8 +433,10 @@ model contactus {
   email      String    @db.VarChar(100)
   message    String    @db.VarChar(300)
   created_at DateTime? @default(now()) @db.Timestamptz(6)
+
   @@index([email])
 }
+
 model course_reviews {
   id         String   @id @default(uuid())
   user_id    String
@@ -448,16 +463,136 @@ model notifications {
   @@index([user_id])
 }
 
-model GroupMessage {
-  id         String       @id @default(uuid())
-  senderId   String
-  roomId     String
-  message    String
-  type       MessageType  @default(TEXT)
-  createdAt  DateTime     @default(now())
-  isPinned   Boolean      @default(false) 
+model assignmentSubmission {
+  id           String      @id
+  assignmentId String
+  studentId    String
+  Url          String      @db.VarChar(500)
+  submittedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  assignments  assignments @relation(fields: [assignmentId], references: [id])
+  users        users       @relation(fields: [studentId], references: [id])
+
+  @@unique([assignmentId, studentId])
 }
 
+model assignments {
+  id                    String                 @id
+  title                 String                 @db.VarChar(150)
+  description           String?
+  maxScore              Int                    @default(100)
+  timeLimit             Int
+  attempts              Int
+  difficulty            Difficulty             @default(EASY)
+  instructions          String[]
+  sumissionRequirements String[]
+  questions             String[]
+  moduleId              String
+  instructorId          String
+  createdAt             DateTime               @default(now())
+  assignmentSubmission  assignmentSubmission[]
+  users                 users                  @relation(fields: [instructorId], references: [id])
+  modules               modules                @relation(fields: [moduleId], references: [id])
+}
+
+model comment {
+  id         String     @id
+  post_id    String
+  user_id    String
+  content    String
+  createdAt  DateTime   @default(now())
+  group_post group_post @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  users      users      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model group_member {
+  id        String    @id
+  user_id   String
+  group_id  String
+  role      GroupRole @default(LEARNER)
+  joined_at DateTime  @default(now())
+  groups    groups    @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  users     users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, group_id])
+}
+
+model group_message {
+  id        String      @id
+  group_id  String
+  sender_id String
+  content   String
+  type      MessageType @default(TEXT)
+  mime_type String?
+  is_pinned Boolean     @default(false)
+  timeStamp DateTime    @default(now())
+  groups    groups      @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  users     users       @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+}
+
+model group_post {
+  id        String    @id
+  group_id  String
+  user_id   String
+  type      PostType  @default(POST)
+  title     String?
+  content   String
+  media_url String?
+  is_pinned Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  comment   comment[]
+  groups    groups    @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  users     users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  like      like[]
+}
+
+model groups {
+  id            String          @id
+  name          String
+  description   String?
+  created_by    String
+  createdAt     DateTime        @default(now())
+  group_member  group_member[]
+  group_message group_message[]
+  group_post    group_post[]
+}
+
+model like {
+  id         String     @id
+  post_id    String
+  user_id    String
+  createdAt  DateTime   @default(now())
+  group_post group_post @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  users      users      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([post_id, user_id])
+}
+
+model question_options {
+  id             String         @id
+  questionId     String
+  text           String         @db.VarChar(300)
+  matchWith      String?        @db.VarChar(300)
+  isCorrect      Boolean?
+  created_at     DateTime?      @default(now())
+  quiz_questions quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model quiz_question_responses {
+  id                 String             @id
+  attemptId          String
+  questionId         String
+  selected           Json
+  isCorrect          Boolean
+  created_at         DateTime?          @default(now()) @db.Timestamptz(6)
+  user_quiz_attempts user_quiz_attempts @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  quiz_questions     quiz_questions     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([attemptId])
+  @@index([questionId])
+}
 
 enum auth_provider_enum {
   local
@@ -532,4 +667,36 @@ enum MessageType {
   VIDEO
   AUDIO
   FILE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum GroupRole {
+  ADMIN
+  LEARNER
+}
+
+enum PostType {
+  POST
+  ANNOUNCEMENT
+}
+
+enum QuestionType {
+  MCQ
+  SCQ
+  TRUE_FALSE
+  ONE_WORD
+  FILL_UPS
+  DESCRIPTIVE
+  MATCHING
+}
+
+enum UserQuizStatus {
+  PENDING
+  COMPLETED
+  NOT_ATTEMPTED
 }

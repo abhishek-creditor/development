@@ -1,22 +1,21 @@
-const successResponse = (req, res, data, code = 200, message) => {
-  res.status(code).send({
-    code,
-    data,
+// src/utils/apiResponse.js
+
+const successResponse = (res, data = {}, statusCode = 200, message = 'Success') => {
+  return res.status(statusCode).json({
     success: true,
     message,
+    data
   });
 };
 
-const errorResponse = (
-  req,
-  res,
-  code = 500,
-  errorMessage = "Something went wrong"
-) => {
-  res.status(code).json({
-    code,
-    errorMessage,
+const errorResponse = (res, statusCode = 500, message = 'Something went wrong') => {
+  return res.status(statusCode).json({
     success: false,
+    message
   });
 };
-module.exports = { successResponse, errorResponse };
+
+module.exports = {
+  successResponse,
+  errorResponse
+};
