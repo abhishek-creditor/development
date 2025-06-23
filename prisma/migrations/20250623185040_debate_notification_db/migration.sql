@@ -49,6 +49,15 @@ CREATE TYPE "Difficulty" AS ENUM ('EASY', 'MEDIUM', 'HARD');
 -- CreateEnum
 CREATE TYPE "PostType" AS ENUM ('POST', 'ANNOUNCEMENT');
 
+-- CreateEnum
+CREATE TYPE "VoteType" AS ENUM ('FOR', 'AGAINST', 'SUPPORT');
+
+-- CreateEnum
+CREATE TYPE "EngagementType" AS ENUM ('LIKE', 'DISLIKE');
+
+-- CreateEnum
+CREATE TYPE "DebateGroup" AS ENUM ('FOR', 'AGAINST');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
@@ -415,10 +424,13 @@ CREATE TABLE "course_reviews" (
 CREATE TABLE "notifications" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
+    "type" TEXT NOT NULL,
     "title" VARCHAR(150) NOT NULL,
     "message" VARCHAR(500) NOT NULL,
+    "data" JSONB,
     "read" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "notifications_pkey" PRIMARY KEY ("id")
 );
@@ -546,6 +558,84 @@ CREATE TABLE "group_message" (
     "timeStamp" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "group_message_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "debates" (
+    "id" TEXT NOT NULL,
+    "module_id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "statement" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'DRAFT',
+    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "deleted_at" TIMESTAMP(3),
+    "start_date" TIMESTAMP(3),
+    "end_date" TIMESTAMP(3),
+    "total_marks" INTEGER NOT NULL,
+
+    CONSTRAINT "debates_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "debate_statements" (
+    "id" TEXT NOT NULL,
+    "debate_id" TEXT NOT NULL,
+    "text" TEXT NOT NULL,
+    "position" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "debate_statements_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "debate_participants" (
+    "id" TEXT NOT NULL,
+    "debate_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "group" "DebateGroup" NOT NULL,
+    "joined_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "submitted_at" TIMESTAMP(3),
+
+    CONSTRAINT "debate_participants_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "debate_votes" (
+    "id" TEXT NOT NULL,
+    "debate_id" TEXT NOT NULL,
+    "statement_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "vote_type" "VoteType" NOT NULL,
+    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "debate_votes_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "debate_supports" (
+    "id" TEXT NOT NULL,
+    "debate_id" TEXT NOT NULL,
+    "statement_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "reason" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "marks" INTEGER NOT NULL,
+
+    CONSTRAINT "debate_supports_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "engagement" (
+    "id" TEXT NOT NULL,
+    "support_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "type" "EngagementType" NOT NULL,
+    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "engagement_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -711,7 +801,7 @@ CREATE INDEX "course_reviews_user_id_idx" ON "course_reviews"("user_id");
 CREATE INDEX "course_reviews_course_id_idx" ON "course_reviews"("course_id");
 
 -- CreateIndex
-CREATE INDEX "notifications_user_id_idx" ON "notifications"("user_id");
+CREATE INDEX "notifications_type_idx" ON "notifications"("type");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "assignmentSubmission_assignmentId_studentId_key" ON "assignmentSubmission"("assignmentId", "studentId");
@@ -721,6 +811,66 @@ CREATE UNIQUE INDEX "group_member_user_id_group_id_key" ON "group_member"("user_
 
 -- CreateIndex
 CREATE UNIQUE INDEX "like_post_id_user_id_key" ON "like"("post_id", "user_id");
+
+-- CreateIndex
+CREATE INDEX "debates_module_id_idx" ON "debates"("module_id");
+
+-- CreateIndex
+CREATE INDEX "debates_status_idx" ON "debates"("status");
+
+-- CreateIndex
+CREATE INDEX "debate_statements_debate_id_idx" ON "debate_statements"("debate_id");
+
+-- CreateIndex
+CREATE INDEX "debate_statements_position_idx" ON "debate_statements"("position");
+
+-- CreateIndex
+CREATE INDEX "debate_participants_debate_id_idx" ON "debate_participants"("debate_id");
+
+-- CreateIndex
+CREATE INDEX "debate_participants_user_id_idx" ON "debate_participants"("user_id");
+
+-- CreateIndex
+CREATE INDEX "debate_participants_group_idx" ON "debate_participants"("group");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "debate_participants_debate_id_user_id_key" ON "debate_participants"("debate_id", "user_id");
+
+-- CreateIndex
+CREATE INDEX "debate_votes_debate_id_idx" ON "debate_votes"("debate_id");
+
+-- CreateIndex
+CREATE INDEX "debate_votes_statement_id_idx" ON "debate_votes"("statement_id");
+
+-- CreateIndex
+CREATE INDEX "debate_votes_user_id_idx" ON "debate_votes"("user_id");
+
+-- CreateIndex
+CREATE INDEX "debate_votes_vote_type_idx" ON "debate_votes"("vote_type");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "debate_votes_debate_id_statement_id_user_id_key" ON "debate_votes"("debate_id", "statement_id", "user_id");
+
+-- CreateIndex
+CREATE INDEX "debate_supports_debate_id_idx" ON "debate_supports"("debate_id");
+
+-- CreateIndex
+CREATE INDEX "debate_supports_statement_id_idx" ON "debate_supports"("statement_id");
+
+-- CreateIndex
+CREATE INDEX "debate_supports_user_id_idx" ON "debate_supports"("user_id");
+
+-- CreateIndex
+CREATE INDEX "engagement_support_id_idx" ON "engagement"("support_id");
+
+-- CreateIndex
+CREATE INDEX "engagement_user_id_idx" ON "engagement"("user_id");
+
+-- CreateIndex
+CREATE INDEX "engagement_type_idx" ON "engagement"("type");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "engagement_support_id_user_id_key" ON "engagement"("support_id", "user_id");
 
 -- AddForeignKey
 ALTER TABLE "user_roles" ADD CONSTRAINT "user_roles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -892,3 +1042,42 @@ ALTER TABLE "group_message" ADD CONSTRAINT "group_message_group_id_fkey" FOREIGN
 
 -- AddForeignKey
 ALTER TABLE "group_message" ADD CONSTRAINT "group_message_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debates" ADD CONSTRAINT "debates_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "modules"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_statements" ADD CONSTRAINT "debate_statements_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_statements" ADD CONSTRAINT "debate_statements_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_participants" ADD CONSTRAINT "debate_participants_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_participants" ADD CONSTRAINT "debate_participants_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_votes" ADD CONSTRAINT "debate_votes_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_votes" ADD CONSTRAINT "debate_votes_statement_id_fkey" FOREIGN KEY ("statement_id") REFERENCES "debate_statements"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_votes" ADD CONSTRAINT "debate_votes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_supports" ADD CONSTRAINT "debate_supports_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_supports" ADD CONSTRAINT "debate_supports_statement_id_fkey" FOREIGN KEY ("statement_id") REFERENCES "debate_statements"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "debate_supports" ADD CONSTRAINT "debate_supports_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "engagement" ADD CONSTRAINT "engagement_support_id_fkey" FOREIGN KEY ("support_id") REFERENCES "debate_supports"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "engagement" ADD CONSTRAINT "engagement_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
