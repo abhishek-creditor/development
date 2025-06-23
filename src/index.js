@@ -13,11 +13,6 @@ const session = require("express-session");
 const passport = require("passport");
 const prisma = require('./config/prismaClient')
 
-// calendar imports
-const eventRoutes = require('./api/events/event.routes.js');
-const participantRoutes = require('./api/participants/participants.routes');
-const reminderRoutes = require('./api/reminders/reminders.routes');
-
 const authRoutes = require("./routes/auth/auth.routes");
 const courseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
@@ -67,20 +62,15 @@ app.get("/", (req, res) => {
   res.send("Hello There!!!");
 });
 
-// Optional: Calendar root check
-app.get('/calendar', (req, res) => {
-  res.send('Calendar API is running!');
-});
-
 app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 
 // calendar routes
-app.use("/api/events", eventRoutes);
-app.use("/api/participants", participantRoutes);
-app.use("/api/reminders", reminderRoutes);
+app.use("/calendar/events", eventRoutes);
+app.use("/calendar/participants", participantRoutes);
+app.use("/calendar/reminders", reminderRoutes);
 
 
 (async function initialize() {
