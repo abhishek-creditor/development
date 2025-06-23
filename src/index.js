@@ -88,6 +88,3 @@ app.use("/calendar/reminders", reminderRoutes);
   }
 })();
 
-
-
-// just check
