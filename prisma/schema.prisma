@@ -50,9 +50,7 @@ model users {
   likes                                        like[]
   comments                                     comment[]
   debate_participants                          debate_participants[]
-  debate_votes                                 debate_votes[]
-  debate_supports                              debate_supports[]
-  debate_statements                            debate_statements[]
+  debate_response                              debate_response[]
   engagement                                   engagement[]
   events                                       event[]                 @relation("EventCreator")
   eventParticipant                             event_participant[]
@@ -630,32 +628,27 @@ model debates {
   total_marks   Int
 
   module        modules         @relation(fields: [module_id], references: [id], onDelete: Cascade)
-  statements    debate_statements[]
+  statements    debate_response[]
   participants  debate_participants[]
-  votes         debate_votes[]
-  supports      debate_supports[]
 
   @@index([module_id])
   @@index([status])
 }
 
 
-model debate_statements {
+model debate_response {
   id          String    @id @default(uuid())
   debate_id   String
   text        String
-  position    String
   user_id     String
   created_at  DateTime? @default(now())
   updated_at  DateTime? @default(now())
 
   debate      debates   @relation(fields: [debate_id], references: [id], onDelete: Cascade)
   user        users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  votes       debate_votes[]
-  supports    debate_supports[]
+  engagement  engagement[]
 
   @@index([debate_id])
-  @@index([position])
 }
 
 model debate_participants {
@@ -675,58 +668,19 @@ model debate_participants {
   @@index([group])
 }
 
-model debate_votes {
-  id              String    @id @default(uuid())
-  debate_id       String
-  statement_id    String
-  user_id         String
-  vote_type       VoteType
-  created_at      DateTime? @default(now())
-
-  debate          debates           @relation(fields: [debate_id], references: [id], onDelete: Cascade)
-  statement       debate_statements @relation(fields: [statement_id], references: [id], onDelete: Cascade)
-  user            users             @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  @@unique([debate_id, statement_id, user_id])
-  @@index([debate_id])
-  @@index([statement_id])
-  @@index([user_id])
-  @@index([vote_type])
-}
-
-
-model debate_supports {
-  id            String    @id @default(uuid())
-  debate_id     String
-  statement_id  String
-  user_id       String
-  reason        String
-  created_at    DateTime? @default(now())
-  marks         Int 
-
-  debate        debates           @relation(fields: [debate_id], references: [id], onDelete: Cascade)
-  statement     debate_statements @relation(fields: [statement_id], references: [id], onDelete: Cascade)
-  user          users             @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  likes         engagement[]
-
-  @@index([debate_id])
-  @@index([statement_id])
-  @@index([user_id])
-}
-
 
 model engagement {
   id           String        @id @default(uuid())
-  support_id   String
+  res_id       String
   user_id      String
   type         EngagementType
   created_at   DateTime?     @default(now())
 
-  support      debate_supports @relation(fields: [support_id], references: [id], onDelete: Cascade)
   user         users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  response     debate_response @relation(fields: [res_id], references: [id], onDelete: Cascade)
 
-  @@unique([support_id, user_id])
-  @@index([support_id])
+  @@unique([res_id, user_id])
+  @@index([res_id])
   @@index([user_id])
   @@index([type])
 }
