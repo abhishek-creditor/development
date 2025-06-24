@@ -58,6 +58,21 @@ CREATE TYPE "EngagementType" AS ENUM ('LIKE', 'DISLIKE');
 -- CreateEnum
 CREATE TYPE "DebateGroup" AS ENUM ('FOR', 'AGAINST');
 
+-- CreateEnum
+CREATE TYPE "CalendarType" AS ENUM ('PERSONAL', 'GROUP', 'COURSE');
+
+-- CreateEnum
+CREATE TYPE "Visibility" AS ENUM ('PRIVATE', 'SHARED', 'PUBLIC');
+
+-- CreateEnum
+CREATE TYPE "Frequency" AS ENUM ('DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY');
+
+-- CreateEnum
+CREATE TYPE "ParticipantRole" AS ENUM ('HOST', 'EDITOR', 'VIEWER');
+
+-- CreateEnum
+CREATE TYPE "ReminderMethod" AS ENUM ('EMAIL', 'PUSH');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
@@ -458,15 +473,15 @@ CREATE TABLE "conversations" (
 );
 
 -- CreateTable
-CREATE TABLE "assignmentSubmission" (
+CREATE TABLE "assignment_submission" (
     "id" TEXT NOT NULL,
     "assignmentId" TEXT NOT NULL,
     "studentId" TEXT NOT NULL,
-    "Url" VARCHAR(500) NOT NULL,
+    "url" VARCHAR(500) NOT NULL,
     "submittedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "assignmentSubmission_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "assignment_submission_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -638,6 +653,57 @@ CREATE TABLE "engagement" (
     CONSTRAINT "engagement_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "event" (
+    "id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "startTime" TIMESTAMP(3) NOT NULL,
+    "endTime" TIMESTAMP(3) NOT NULL,
+    "location" TEXT,
+    "isRecurring" BOOLEAN NOT NULL DEFAULT false,
+    "calendarType" "CalendarType" NOT NULL,
+    "visibility" "Visibility" NOT NULL DEFAULT 'PRIVATE',
+    "creatorId" TEXT NOT NULL,
+    "groupId" TEXT,
+
+    CONSTRAINT "event_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "recurrence_rule" (
+    "id" TEXT NOT NULL,
+    "eventId" TEXT NOT NULL,
+    "frequency" "Frequency" NOT NULL,
+    "interval" INTEGER NOT NULL DEFAULT 1,
+    "byDay" TEXT,
+    "endDate" TIMESTAMP(3),
+    "count" INTEGER,
+
+    CONSTRAINT "recurrence_rule_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "event_participant" (
+    "id" TEXT NOT NULL,
+    "eventId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "role" "ParticipantRole" NOT NULL DEFAULT 'VIEWER',
+
+    CONSTRAINT "event_participant_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "reminder" (
+    "id" TEXT NOT NULL,
+    "eventId" TEXT NOT NULL,
+    "userId" TEXT,
+    "triggerTime" TIMESTAMP(3) NOT NULL,
+    "method" "ReminderMethod" NOT NULL,
+
+    CONSTRAINT "reminder_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
@@ -804,7 +870,7 @@ CREATE INDEX "course_reviews_course_id_idx" ON "course_reviews"("course_id");
 CREATE INDEX "notifications_type_idx" ON "notifications"("type");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "assignmentSubmission_assignmentId_studentId_key" ON "assignmentSubmission"("assignmentId", "studentId");
+CREATE UNIQUE INDEX "assignment_submission_assignmentId_studentId_key" ON "assignment_submission"("assignmentId", "studentId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "group_member_user_id_group_id_key" ON "group_member"("user_id", "group_id");
@@ -871,6 +937,12 @@ CREATE INDEX "engagement_type_idx" ON "engagement"("type");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "engagement_support_id_user_id_key" ON "engagement"("support_id", "user_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "recurrence_rule_eventId_key" ON "recurrence_rule"("eventId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "event_participant_eventId_userId_key" ON "event_participant"("eventId", "userId");
 
 -- AddForeignKey
 ALTER TABLE "user_roles" ADD CONSTRAINT "user_roles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1002,10 +1074,10 @@ ALTER TABLE "conversations" ADD CONSTRAINT "conversations_user1_id_fkey" FOREIGN
 ALTER TABLE "conversations" ADD CONSTRAINT "conversations_user2_id_fkey" FOREIGN KEY ("user2_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "assignmentSubmission" ADD CONSTRAINT "assignmentSubmission_assignmentId_fkey" FOREIGN KEY ("assignmentId") REFERENCES "assignments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "assignment_submission" ADD CONSTRAINT "assignment_submission_assignmentId_fkey" FOREIGN KEY ("assignmentId") REFERENCES "assignments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "assignmentSubmission" ADD CONSTRAINT "assignmentSubmission_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "assignment_submission" ADD CONSTRAINT "assignment_submission_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "assignments" ADD CONSTRAINT "assignments_instructorId_fkey" FOREIGN KEY ("instructorId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1081,3 +1153,24 @@ ALTER TABLE "engagement" ADD CONSTRAINT "engagement_support_id_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "engagement" ADD CONSTRAINT "engagement_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "event" ADD CONSTRAINT "event_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "event" ADD CONSTRAINT "event_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "groups"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "recurrence_rule" ADD CONSTRAINT "recurrence_rule_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reminder" ADD CONSTRAINT "reminder_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reminder" ADD CONSTRAINT "reminder_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
