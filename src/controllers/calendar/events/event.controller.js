@@ -1,134 +1,55 @@
-const { PrismaClient } = require('../../generated/prisma');
-const prisma = new PrismaClient();
+const calendarDao = require('../../dao/calendarDao');
+const messages = require('../../utils/message');
 
 module.exports = {
-  // Create a new event
   async createEvent(req, res) {
     try {
-      const data = req.body;
-      const event = await prisma.event.create({
-        data: {
-          title: data.title,
-          description: data.description,
-          startTime: new Date(data.startTime),
-          endTime: new Date(data.endTime),
-          location: data.location,
-          calendarType: data.calendarType,
-          visibility: data.visibility || 'PRIVATE',
-          creatorId: data.creatorId,
-          groupId: data.groupId || null,
-          isRecurring: data.isRecurring || false
-        }
-      });
-      res.status(201).json(event);
+      const event = await calendarDao.createEvent(req.body);
+      res.status(201).json({ message: messages.RESOURCE_CREATED, data: event });
     } catch (err) {
       console.error(err);
-      res.status(500).json({ error: 'Failed to create event' });
+      res.status(500).json({ error: messages.SERVER_ERROR });
     }
   },
 
-  // Get all events with optional filters
   async getAllEvents(req, res) {
     try {
-      const { userId, groupId, startDate, endDate } = req.query;
-
-      const filters = {};
-      if (userId) {
-        filters.participants = { some: { userId } };
-      }
-      if (groupId) {
-        filters.groupId = groupId;
-      }
-      if (startDate && endDate) {
-        filters.startTime = {
-          gte: new Date(startDate),
-          lte: new Date(endDate)
-        };
-      }
-
-      const events = await prisma.event.findMany({
-        where: filters,
-        include: {
-          participants: true,
-          reminder: true,
-          recurrenceRule: true
-        }
-      });
-
-      res.json(events);
+      const events = await calendarDao.getAllEvents(req.query);
+      res.status(200).json({ message: messages.EVENTS_FETCHED, data: events });
     } catch (err) {
       console.error(err);
-      res.status(500).json({ error: 'Failed to fetch events' });
+      res.status(500).json({ error: messages.SERVER_ERROR });
     }
   },
 
-  // Get event by ID
   async getEventById(req, res) {
     try {
-      const event = await prisma.event.findUnique({
-        where: { id: req.params.id },
-        include: {
-          participants: true,
-          reminder: true,
-          recurrenceRule: true
-        }
-      });
-
-      if (!event) {
-        return res.status(404).json({ error: 'Event not found' });
-      }
-
-      res.json(event);
+      const event = await calendarDao.getEventById(req.params.id);
+      if (!event) return res.status(404).json({ error: messages.USER_NOT_FOUND });
+      res.status(200).json({ message: messages.EVENTS_FETCHED, data: event });
     } catch (err) {
       console.error(err);
-      res.status(500).json({ error: 'Failed to fetch event' });
+      res.status(500).json({ error: messages.SERVER_ERROR });
     }
   },
 
-  // Update event
   async updateEvent(req, res) {
     try {
-      const updated = await prisma.event.update({
-        where: { id: req.params.id },
-        data: req.body
-      });
-
-      res.json(updated);
+      const updated = await calendarDao.updateEvent(req.params.id, req.body);
+      res.status(200).json({ message: messages.RESOURCE_UPDATED, data: updated });
     } catch (err) {
       console.error(err);
-      res.status(500).json({ error: 'Failed to update event' });
+      res.status(500).json({ error: messages.SERVER_ERROR });
     }
   },
 
-  // Delete event
   async deleteEvent(req, res) {
     try {
-      await prisma.event.delete({
-        where: { id: req.params.id }
-      });
-
+      await calendarDao.deleteEvent(req.params.id);
       res.status(204).end();
     } catch (err) {
       console.error(err);
-      res.status(500).json({ error: 'Failed to delete event' });
-    }
-  },
-
-  // Get recurrence rule for an event
-  async getRecurrenceRule(req, res) {
-    try {
-      const rule = await prisma.recurrenceRule.findUnique({
-        where: { eventId: req.params.id }
-      });
-
-      if (!rule) {
-        return res.status(404).json({ error: 'Recurrence rule not found' });
-      }
-
-      res.json(rule);
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: 'Failed to fetch recurrence rule' });
+      res.status(500).json({ error: messages.SERVER_ERROR });
     }
   }
 };

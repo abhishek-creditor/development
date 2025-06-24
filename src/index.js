@@ -33,9 +33,8 @@ const io = socketIo(server, {
   }
 })
 
-app.use(express.json());
-app.use(cookieParser());
 
+// this part was commented before that had to be changed for calendar functioning
 // app.use(
 //   cors({
 //     origin: "http://localhost:3000",
@@ -43,6 +42,8 @@ app.use(cookieParser());
 //     credentials: true,
 //   })
 // );
+app.use(express.json());
+app.use(cookieParser());
 
 app.use(
   session({

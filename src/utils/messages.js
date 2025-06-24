@@ -69,7 +69,17 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
-  
+  EVENTS_FETCHED: 'Event(s) fetched successfully.',
+  EVENT_NOT_FOUND: 'Event not found.',
+   PARTICIPANTS_FETCHED: 'Participant(s) fetched successfully.',
+  PARTICIPANT_ADDED: 'Participant added successfully.',
+  PARTICIPANT_REMOVED: 'Participant removed successfully.',
+   REMINDERS_FETCHED: 'Reminder(s) fetched successfully.',
+  REMINDER_CREATED: 'Reminder created successfully.',
+  REMINDER_DELETED: 'Reminder deleted successfully.',
+ RECURRENCE_FETCHED: 'Recurrence rule fetched successfully.',
+ 
+
 
 
   // Error messages
@@ -135,6 +145,7 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

@@ -1,33 +1,34 @@
-const { prisma } = require('../../prisma/client');
+const calendarDao = require('../../dao/calendarDao');
+const messages = require('../../utils/message');
 
-exports.addReminder = async (req, res) => {
-  const { id } = req.params;
-  const { userId, triggerTime, method } = req.body;
+module.exports = {
+  async createReminder(req, res) {
+    try {
+      const reminder = await calendarDao.createReminder(req.body);
+      res.status(201).json({ message: messages.RESOURCE_CREATED, data: reminder });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: messages.SERVER_ERROR });
+    }
+  },
 
-  try {
-    const reminder = await prisma.reminder.create({
-      data: {
-        eventId: id,
-        userId,
-        triggerTime: new Date(triggerTime),
-        method
-      }
-    });
-    res.status(201).json(reminder);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to add reminder', details: error });
-  }
-};
+  async getRemindersByEvent(req, res) {
+    try {
+      const reminders = await calendarDao.getRemindersByEvent(req.params.eventId);
+      res.status(200).json({ message: messages.REMINDERS_FETCHED, data: reminders });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: messages.SERVER_ERROR });
+    }
+  },
 
-exports.deleteReminder = async (req, res) => {
-  const { reminderId } = req.params;
-
-  try {
-    await prisma.reminder.delete({
-      where: { id: reminderId }
-    });
-    res.status(204).send();
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to delete reminder', details: error });
+  async deleteReminder(req, res) {
+    try {
+      await calendarDao.deleteReminder(req.params.id);
+      res.status(204).end();
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: messages.SERVER_ERROR });
+    }
   }
 };
