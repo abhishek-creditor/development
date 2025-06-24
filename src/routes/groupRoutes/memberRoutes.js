@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const memberController = require('../../controllers/group/membercontrller');
+const memberController = require('../../controllers/group/member_Controller');
 
-// Add member
+// ✅ Add member
 router.post('/', memberController.addMember);
 
-// Remove member
+// ✅ Remove member
 router.delete('/', memberController.removeMember);
 
-// Get all members of a group
+// ✅ Get all members of a group
 router.get('/:group_id', memberController.getMembersByGroup);
 
 module.exports = router;

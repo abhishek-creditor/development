@@ -2,30 +2,17 @@ const postDAO = require('../../dao/group_feature/post.dao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 
+// src/controllers/group/postController.js
 exports.createPost = async (req, res) => {
   try {
-    const { group_id, user_id, title, content, type, media_url, is_pinned } = req.body;
-
-    if (!group_id || !user_id || !content) {
-      return errorResponse(req, res, 400, messages.MISSING_FIELDS);
-    }
-
-    const post = await postDAO.createPost({
-      group_id,
-      user_id,
-      title,
-      content,
-      type: type || 'POST',
-      media_url,
-      is_pinned
-    });
-
-    return successResponse(req, res, post, 201, messages.POST_CREATED);
+    const post = await postDAO.createPost(req.body);
+  return successResponse(res, post, 201, "Post created successfully");
   } catch (error) {
-    console.error('Create post error:', error);
-    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+    console.error("❌ Error creating post:", error.message);
+    return errorResponse(res, error.message);
   }
 };
+
 
 exports.getGroupPosts = async (req, res) => {
   try {

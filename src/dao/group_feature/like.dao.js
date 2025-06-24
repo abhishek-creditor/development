@@ -17,8 +17,8 @@ exports.removeLike = async ({ post_id, user_id }) => {
     where: {
       post_id_user_id: {
         post_id,
-        user_id
-      }
-    }
+        user_id,
+      },
+    },
   });
 };

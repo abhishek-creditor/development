@@ -158,7 +158,11 @@ module.exports = {
   LIKE_COUNT_FETCHED_SUCCESSFULLY: 'Like count fetched successfully.',
   COMMENT_ADDED: 'Comment added successfully',
   COMMENT_FETCHED: 'Comments fetched successfully',
-  COMMENT_DELETED: 'Comment deleted successfully'
+COMMENT_DELETED: 'Comment deleted successfully',
+ADMIN_FETCHED: "Admins fetched successfully",
+FAILED_TO_FETCH_ADMINS: "Failed to fetch admins"
+
+
 
 
 };

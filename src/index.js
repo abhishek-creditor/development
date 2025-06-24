@@ -12,28 +12,23 @@ const { Server } = require("socket.io");
 const prisma = require("./config/prismaClient");
 const cloudinary = require("./config/cloudinary");
 const setupSockets = require("./sockets/Groupsockets/socket");
+
 // ==== Routes ====
 const authRoutes = require("./routes/auth/auth.routes");
 const chatbotRoutes = require("./routes/chatbotroutes");
-// ==== Group Feature Routes ====
-const groupRoutes = require('./routes/groupRoutes/groupRoutes');
-const memberRoutes = require('./routes/groupRoutes/memberRoutes');
-const postRoutes = require('./routes/groupRoutes/postRoutes');        // Includes announcement logic
-const commentRoutes = require('./routes/groupRoutes/commentRoutes');
-const likeRoutes = require('./routes/groupRoutes/like_routes');
-const messageRoutes = require('./routes/groupRoutes/messageRoutes');
+const groupRoutes = require("./routes/groupRoutes/groupRoutes");
+const postRoutes = require("./routes/groupRoutes/postRoutes");
+const commentRoutes = require("./routes/groupRoutes/commentRoutes");
+const likeRoutes = require("./routes/groupRoutes/like_routes");
+const messageRoutes = require("./routes/groupRoutes/messageRoutes");
+const memberRoutes = require("./routes/groupRoutes/memberRoutes");
+const adminRoutes = require('./routes/groupRoutes/adminRoutes');
+app.use('/api/group_feature/admins', adminRoutes);
 
-const PORT = process.env.PORT || 9000;
-const server = http.createServer(app);
-const io = new Server(server, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"],
-  },
-});
-
-// ==== Middleware ====
+// ==== Middleware ==== ✅ This must come before routes
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
 app.use(
   fileUpload({
     useTempFiles: true,
@@ -67,14 +62,14 @@ app.get("/", (req, res) => {
 // ==== Core Routes ====
 app.use("/api/auth", authRoutes);
 app.use("/api/chatbot", chatbotRoutes);
-// ==== Group Feature Routes ====
+
+// ==== Group Feature Routes ==== ✅ Now comes after middleware
 app.use('/api/group_feature/groups', groupRoutes);
 app.use('/api/group_feature/members', memberRoutes);
 app.use('/api/group_feature/posts', postRoutes);
 app.use('/api/group_feature/comments', commentRoutes);
 app.use('/api/group_feature/likes', likeRoutes);
 app.use('/api/group_feature/messages', messageRoutes);
-
 
 // ==== Media Upload Endpoint for Group Chat ====
 app.post("/media/upload", async (req, res) => {
@@ -84,6 +79,7 @@ app.post("/media/upload", async (req, res) => {
     if (!req.files || !req.files.media || !sender_id || !roomId) {
       return res.status(400).json({ error: "Missing fields or file" });
     }
+
     const media = req.files.media;
     const bufferStream = new Readable();
     bufferStream.push(media.data);
@@ -126,6 +122,13 @@ app.post("/media/upload", async (req, res) => {
 });
 
 // ==== Socket.IO Setup ====
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"],
+  },
+});
 setupSockets(io);
 
 // ==== Start Server ====
@@ -134,8 +137,8 @@ setupSockets(io);
     await prisma.$connect();
     console.log("✅ Database connected");
 
-    server.listen(PORT, () => {
-      console.log(`🚀 Server is running on port ${PORT}`);
+    server.listen(process.env.PORT || 9000, () => {
+      console.log(`🚀 Server is running on port ${process.env.PORT || 9000}`);
     });
   } catch (error) {
     console.error("❌ Error connecting to the database:", error.message);
