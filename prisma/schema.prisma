@@ -283,7 +283,7 @@ model assignmentSubmission {
   assignmentId String
   student      users             @relation(fields: [studentId], references: [id])
   studentId    String
-
+  
   url          String           @db.VarChar(500) // student’s submitted PDF
   additionalNotes String        
   submittedAt  DateTime         @default(now())
