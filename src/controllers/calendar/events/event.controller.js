@@ -1,5 +1,5 @@
-const calendarDao = require('../../dao/calendarDao');
-const messages = require('../../utils/message');
+const calendarDao = require('../../../dao/calendar/calendarDao');
+const messages = require('../../../utils/messages');
 
 module.exports = {
   async createEvent(req, res) {
@@ -25,7 +25,7 @@ module.exports = {
   async getEventById(req, res) {
     try {
       const event = await calendarDao.getEventById(req.params.id);
-      if (!event) return res.status(404).json({ error: messages.USER_NOT_FOUND });
+      if (!event) return res.status(404).json({ error: messages.EVENT_NOT_FOUND });
       res.status(200).json({ message: messages.EVENTS_FETCHED, data: event });
     } catch (err) {
       console.error(err);
@@ -51,5 +51,16 @@ module.exports = {
       console.error(err);
       res.status(500).json({ error: messages.SERVER_ERROR });
     }
+  },
+  async getEventsByGroup(req, res) {
+  try {
+    const { groupId } = req.params;
+    const events = await calendarDao.getEventsByGroupId(groupId);
+    res.status(200).json({ message: messages.EVENTS_FETCHED, data: events });
+  } catch (err) {
+    console.error('Error in getEventsByGroup:', err);
+    res.status(500).json({ error: messages.SERVER_ERROR });
   }
+}
+
 };

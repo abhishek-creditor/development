@@ -1,15 +1,24 @@
+// reminders.routes.js
 const express = require('express');
 const router = express.Router();
 const remindersController = require('../../../controllers/calendar/reminders/reminders.controller');
 
-router.post('/:id/reminders', remindersController.addReminder);
+// Create reminder for an event
+router.post('/:id/reminders', remindersController.createReminder);
 
+// Get all reminders
 router.get('/reminders', remindersController.getAllReminders);
 
-router.put('/reminders/:reminderId', remindersController.updateReminder);
+// Update a specific reminder (optional if implemented)
+// router.put('/reminders/:reminderId', remindersController.updateReminder);
 
+// Delete a specific reminder by event and reminder id
 router.delete('/:eventId/reminders/:reminderId', remindersController.deleteReminder);
-router.get('/:eventId', remindersController.getRemindersByEvent);
-router.get('/user/:userId', remindersController.getRemindersByUser);
+
+// Get reminders for an event
+router.get('/:eventId/reminders', remindersController.getRemindersByEvent);
+
+// Get reminders for a user
+router.get('/user/:userId/reminders', remindersController.getRemindersByUser);
 
 module.exports = router;

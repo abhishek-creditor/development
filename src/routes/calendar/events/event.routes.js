@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const controller = require('../../../controllers/calendar/events/event.controller.js');
+const controller = require('../../../controllers/calendar/events/event.controller');
 
 // Create Event
 router.post('/', controller.createEvent);
@@ -16,11 +16,11 @@ router.patch('/:id', controller.updateEvent);
 
 // Delete Event
 router.delete('/:id', controller.deleteEvent);
+//get all the events for a particular group
+router.get('/groupevent/:groupId', controller.getEventsByGroup);
 
-// Get Recurrence Rule
-router.get('/:id/recurrence', controller.getRecurrenceRule);
-
-// Export iCal (optional)
+// Uncomment if recurrence/export needed
+// router.get('/:id/recurrence', controller.getRecurrenceRule);
 // router.get('/:id/export', controller.exportICal);
 
 module.exports = router;
