@@ -10,7 +10,7 @@ const {
   logoutUser,
   forgotPassword,
   resetPassword,
-} = require("../../controllers/auth/auth.controller");
+} = require("../../controllers/auth/auth_controller");
 // 🔐 Auth routes
 router.post("/registerUser", registerUser);
 router.post("/verify-otp", verifyOtp);

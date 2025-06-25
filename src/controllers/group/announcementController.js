@@ -3,17 +3,12 @@ const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
-
-// Create Announcement
 module.exports.createAnnouncement = async (req, res) => {
   try {
     const { group_id, user_id, title, content, media_url } = req.body;
-
-    // Basic validation
     if (!group_id || !user_id || !title || !content) {
       return errorResponse(req, res, 400, messages.MISSING_REQUIRED_FIELDS);
     }
-
     const newAnnouncement = await announcementDAO.createAnnouncement({
       group_id,
       user_id,
@@ -29,7 +24,7 @@ module.exports.createAnnouncement = async (req, res) => {
   }
 };
 
-// Get all announcements for a group
+
 module.exports.getGroupAnnouncements = async (req, res) => {
   try {
     const { group_id } = req.params;

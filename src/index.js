@@ -14,7 +14,7 @@ const cloudinary = require("./config/cloudinary");
 const setupSockets = require("./sockets/Groupsockets/socket");
 
 // ==== Routes ====
-const authRoutes = require("./routes/auth/auth.routes");
+const authRoutes = require("./routes/auth/authroutes");
 const chatbotRoutes = require("./routes/chatbotroutes");
 const groupRoutes = require("./routes/groupRoutes/groupRoutes");
 const postRoutes = require("./routes/groupRoutes/postRoutes");
@@ -23,9 +23,10 @@ const likeRoutes = require("./routes/groupRoutes/like_routes");
 const messageRoutes = require("./routes/groupRoutes/messageRoutes");
 const memberRoutes = require("./routes/groupRoutes/memberRoutes");
 const adminRoutes = require('./routes/groupRoutes/adminRoutes');
+const groupResourceRoutes = require('./routes/groupRoutes/resource_routes');
+
 app.use('/api/group_feature/admins', adminRoutes);
 
-// ==== Middleware ==== ✅ This must come before routes
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -53,25 +54,18 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 require("./config/passport")(passport);
-
-// ==== Base Route ====
 app.get("/", (req, res) => {
   res.send("Hello There!!!");
 });
-
-// ==== Core Routes ====
 app.use("/api/auth", authRoutes);
 app.use("/api/chatbot", chatbotRoutes);
-
-// ==== Group Feature Routes ==== ✅ Now comes after middleware
 app.use('/api/group_feature/groups', groupRoutes);
 app.use('/api/group_feature/members', memberRoutes);
 app.use('/api/group_feature/posts', postRoutes);
 app.use('/api/group_feature/comments', commentRoutes);
 app.use('/api/group_feature/likes', likeRoutes);
 app.use('/api/group_feature/messages', messageRoutes);
-
-// ==== Media Upload Endpoint for Group Chat ====
+app.use('/api/group_feature/resources', groupResourceRoutes);
 app.post("/media/upload", async (req, res) => {
   try {
     const { sender_id, roomId, type = "MEDIA" } = req.body;
@@ -120,8 +114,6 @@ app.post("/media/upload", async (req, res) => {
     res.status(500).json({ error: "Unexpected error occurred" });
   }
 });
-
-// ==== Socket.IO Setup ====
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
@@ -130,8 +122,6 @@ const io = new Server(server, {
   },
 });
 setupSockets(io);
-
-// ==== Start Server ====
 (async function initialize() {
   try {
     await prisma.$connect();

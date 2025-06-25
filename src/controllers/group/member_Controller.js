@@ -1,20 +1,27 @@
 const { v4: uuidv4 } = require('uuid');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
-// ✅ Add group member
+
+
 exports.addMember = async (req, res) => {
   console.log("🔥 addMember endpoint hit");
   console.log("📦 Received body:", req.body);
 
-  const { user_id, group_id, role } = req.body;
+  const { group_id, role } = req.body;
+  const user_id = req.user.id; 
 
-  if (!user_id || !group_id || !role) {
+  if (!group_id || !role) {
     return res.status(400).json({ success: false, message: "Missing fields" });
   }
 
   try {
     const newMember = await prisma.group_member.create({
-      data: { id: uuidv4(), user_id, group_id, role },
+      data: {
+        id: uuidv4(),
+        user_id,
+        group_id,
+        role,
+      },
     });
 
     res.status(201).json({ success: true, member: newMember });
@@ -24,7 +31,6 @@ exports.addMember = async (req, res) => {
   }
 };
 
-// ✅ Get all members in a group
 exports.getMembersByGroup = async (req, res) => {
   const { group_id } = req.params;
 
@@ -41,12 +47,14 @@ exports.getMembersByGroup = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
-
-// ✅ Remove a member
 exports.removeMember = async (req, res) => {
-  const { user_id, group_id } = req.body;
-
   try {
+    const { user_id, group_id } = req.body;
+
+    if (!user_id || !group_id) {
+      return res.status(400).json({ success: false, message: "Missing fields" });
+    }
+
     await prisma.group_member.delete({
       where: {
         user_id_group_id: {
@@ -61,3 +69,4 @@ exports.removeMember = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+

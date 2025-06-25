@@ -1,7 +1,6 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-
 const {
   generateToken,
   clearToken,
@@ -11,15 +10,12 @@ const {
   getOTP,
   deleteOTP,
 } = require("../../helpers/auth/auth.function.js");
-
 const {
   createUser,
   findByEmail,
   updatePassword,
   checkEmailOrPhone,
 } = require("../../dao/auth/auth.js");
-
-// Register user and send OTP
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
@@ -46,8 +42,6 @@ const registerUser = async (req, res) => {
 
     // Store OTP with 300 seconds TTL (5 minutes)
     await storeOTP(email, otp, 300);
-
-    // Fire and forget send OTP email (do NOT await)
     sendOTP(email, otp).catch((err) => {
       console.error(`Error sending OTP email to ${email}:`, err);
     });
@@ -64,8 +58,6 @@ const registerUser = async (req, res) => {
     return res.status(500).json({ message: "Internal server error", error });
   }
 };
-
-// Verify OTP and create user
 const verifyOtp = async (req, res) => {
   try {
     const {
@@ -116,8 +108,6 @@ const verifyOtp = async (req, res) => {
     return res.status(500).json({ message: `Error on verifying OTP: ${err.message}` });
   }
 };
-
-// Resend OTP if none active
 const resendOtp = async (req, res) => {
   const { email } = req.body;
 
@@ -131,10 +121,10 @@ const resendOtp = async (req, res) => {
 
     const otp = crypto.randomInt(100000, 999999).toString();
 
-    // Store OTP with 300 seconds TTL (5 minutes)
+  
     await storeOTP(email, otp, 300);
 
-    // Fire and forget send OTP email (do NOT await)
+    
     sendOTP(email, otp).catch((err) => {
       console.error(`Error sending OTP email to ${email}:`, err);
     });
@@ -147,7 +137,7 @@ const resendOtp = async (req, res) => {
   }
 };
 
-// Login user with email and password
+
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -190,7 +180,7 @@ const loginUser = async (req, res) => {
   }
 };
 
-// Logout user and clear token
+
 const logoutUser = async (req, res) => {
   try {
     clearToken(res);
@@ -209,7 +199,7 @@ const logoutUser = async (req, res) => {
   }
 };
 
-// Forgot password: generate reset JWT token
+
 const forgotPassword = async (req, res) => {
   const { email } = req.body;
 
@@ -230,10 +220,9 @@ const forgotPassword = async (req, res) => {
   }
 };
 
-// Reset password with token verified email
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req; // assume middleware added email after token verification
+    const { email } = req; 
     const { password } = req.body;
 
     const hashedPassword = await bcrypt.hash(password, 10);

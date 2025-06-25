@@ -2,14 +2,28 @@ const postDAO = require('../../dao/group_feature/post.dao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 
-// src/controllers/group/postController.js
+
 exports.createPost = async (req, res) => {
   try {
-    const post = await postDAO.createPost(req.body);
-  return successResponse(res, post, 201, "Post created successfully");
+    const user_id = req.user.id; 
+    const { group_id, title, content, type } = req.body;
+
+    if (!group_id || !title || !content) {
+      return errorResponse(res, 400, messages.MISSING_FIELDS);
+    }
+
+    const post = await postDAO.createPost({
+      group_id,
+      title,
+      content,
+      type: type || 'POST',
+      user_id
+    });
+
+    return successResponse(res, post, 201, 'Post created successfully');
   } catch (error) {
     console.error("❌ Error creating post:", error.message);
-    return errorResponse(res, error.message);
+    return errorResponse(res, 500, error.message);
   }
 };
 
@@ -30,6 +44,7 @@ exports.getGroupPosts = async (req, res) => {
   }
 };
 
+
 exports.getAnnouncementsByGroup = async (req, res) => {
   try {
     const { group_id } = req.params;
@@ -46,6 +61,7 @@ exports.getAnnouncementsByGroup = async (req, res) => {
   }
 };
 
+// ✅ Delete Post
 exports.deletePost = async (req, res) => {
   try {
     const { id } = req.params;

@@ -2,21 +2,23 @@ const commentDAO = require('../../dao/group_feature/comment.dao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 
+
 exports.createComment = async (req, res) => {
   try {
-    const { post_id, user_id, content } = req.body;
-
-    if (!post_id || !user_id || !content) {
-      return errorResponse(res, 400, messages.MISSING_FIELDS); // 🟢 param order: res, statusCode, message
+    const { post_id, content } = req.body;
+    const user_id = req.user.id; 
+    if (!post_id || !content) {
+      return errorResponse(res, 400, messages.MISSING_FIELDS);
     }
 
     const comment = await commentDAO.createComment({ post_id, user_id, content });
-    return successResponse(res, comment, 201, messages.COMMENT_ADDED); // 🟢 param order: res, data, statusCode, message
+    return successResponse(res, comment, 201, messages.COMMENT_ADDED);
   } catch (error) {
     console.error('Create comment error:', error);
     return errorResponse(res, 500, messages.SERVER_ERROR);
   }
 };
+
 
 exports.getCommentsByPost = async (req, res) => {
   try {
@@ -33,6 +35,7 @@ exports.getCommentsByPost = async (req, res) => {
     return errorResponse(res, 500, messages.SERVER_ERROR);
   }
 };
+
 
 exports.deleteComment = async (req, res) => {
   try {

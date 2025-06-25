@@ -1,11 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const likeController = require('../../controllers/group/like_controller');
+const { verifyToken } = require('../../middleware/authMiddleware');
 
-// POST like
-router.post('/', likeController.addLike);
-
-// ✅ Remove like via POST (not DELETE)
-router.post('/remove', likeController.removeLike);
+router.post('/like', verifyToken, likeController.addLike);
+router.post('/unlike', verifyToken, likeController.removeLike);
 
 module.exports = router;

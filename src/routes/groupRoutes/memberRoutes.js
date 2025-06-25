@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
+
 const memberController = require('../../controllers/group/member_Controller');
 
-// ✅ Add member
-router.post('/', memberController.addMember);
 
-// ✅ Remove member
-router.delete('/', memberController.removeMember);
+const { verifyToken } = require('../../middleware/authMiddleware');
 
-// ✅ Get all members of a group
-router.get('/:group_id', memberController.getMembersByGroup);
+
+router.post('/add', verifyToken, memberController.addMember);
+router.delete('/remove', verifyToken, memberController.removeMember);
+router.get('/:group_id', verifyToken, memberController.getMembersByGroup);
 
 module.exports = router;

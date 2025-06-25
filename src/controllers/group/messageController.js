@@ -4,18 +4,17 @@ const messages = require('../../utils/messages');
 
 exports.sendMessage = async (req, res) => {
   try {
-    const { group_id, sender_id, content, type } = req.body;
+    const { group_id, content, type } = req.body;
+    const sender_id = req.user.id;
 
-    if (!group_id || !sender_id || (!content && !req.file)) {
+    if (!group_id || (!content && !req.file)) {
       return errorResponse(req, res, 400, messages.MISSING_FIELDS);
     }
 
     let finalContent = content;
     let mime_type = null;
-
-    // ✅ Use Cloudinary URL provided by multer-storage-cloudinary
     if (req.file && req.file.path) {
-      finalContent = req.file.path; // already uploaded to Cloudinary
+      finalContent = req.file.path;
       mime_type = req.file.mimetype;
     }
 
