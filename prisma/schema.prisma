@@ -279,13 +279,13 @@ model assignments {
   moduleId      String
   instructor    users     @relation("InstructorAssignments", fields: [instructorId], references: [id])
   instructorId  String
-  submissions   assignmentSubmission[]
+  submissions   assignment_submission[]
 
   createdAt DateTime @default(now())
 }
 
 /* Each student’s upload of the PDF assignment */
-model assignmentSubmission {
+model assignment_submission {
   id           String           @id @default(uuid())
   assignment   assignments       @relation(fields: [assignmentId], references: [id])
   assignmentId String
@@ -402,32 +402,32 @@ model quizzes {
 }
 
 model quiz_questions {
-  id                String                    @id @default(uuid())
-  quiz_id           String
-  question          String                    @db.VarChar(300)
-  options           Json?
-  correct_answer    String                    @db.VarChar(300)
-  created_at        DateTime?                 @default(now()) @db.Timestamptz(6)
-  question_type     QuestionType              @default(MCQ)
-  question_options  question_options[]
-  question_response quiz_question_responses[]
-  quiz              quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  id                      String                    @id @default(uuid())
+  quiz_id                 String
+  question                String                    @db.VarChar(300)
+  options                 Json?
+  correct_answer          String                    @db.VarChar(300)
+  created_at              DateTime?                 @default(now()) @db.Timestamptz(6)
+  question_type           QuestionType              @default(MCQ)
+  question_options        question_options[]
+  quiz_question_responses quiz_question_responses[]
+  quiz                    quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
 
   @@index([quiz_id])
 }
 
 model user_quiz_attempts {
-  id           String                    @id @default(uuid())
-  user_id      String
-  quiz_id      String
-  score        Int
-  passed       Boolean
-  attempt_date DateTime                  @default(now()) @db.Timestamptz(6)
-  remarks      String?
-  status       UserQuizStatus            @default(NOT_ATTEMPTED)
-  attempts     quiz_question_responses[]
-  quiz         quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
-  user         users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id                      String                    @id @default(uuid())
+  user_id                 String
+  quiz_id                 String
+  score                   Int
+  passed                  Boolean
+  attempt_date            DateTime                  @default(now()) @db.Timestamptz(6)
+  remarks                 String?
+  status                  UserQuizStatus            @default(NOT_ATTEMPTED)
+  quiz_question_responses quiz_question_responses[]
+  quiz                    quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  user                    users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([quiz_id])
