@@ -1,6 +1,5 @@
-const QuizzeDao = require('../../dao/Quiz/QuizDao');
+const QuizDao = require('../../dao/Quiz/QuizDao');
 const redis = require('../../config/Redis');
-
 
 const createQuiz = async (req, res) => {
   try {
@@ -10,40 +9,45 @@ const createQuiz = async (req, res) => {
       type,
       maxAttempts,
       time_estimate,
-      actions,
+      actions = {},
       max_score,
       min_score,
-
     } = req.body;
 
-
+    // Required fields
     if (!module_id || !title || !type) {
       return res.status(400).json({ message: 'Missing required fields: module_id, title, type' });
     }
 
-    
+    // Validations
     if (min_score !== undefined && (min_score < 0 || min_score > 100)) {
-      return res.status(400).json({ message: 'minimum score must be between 0 and 100' });
+      return res.status(400).json({ message: 'Minimum score must be between 0 and 100' });
     }
 
-    
     if (maxAttempts !== undefined && maxAttempts < 1) {
       return res.status(400).json({ message: 'Max attempts must be at least 1' });
     }
 
-    
     if ((max_score !== undefined && min_score !== undefined) && min_score > max_score) {
       return res.status(400).json({ message: 'Minimum score cannot be greater than maximum score' });
     }
 
-    
     if (time_estimate !== undefined && time_estimate < 1) {
       return res.status(400).json({ message: 'Time estimate must be a positive number' });
     }
 
-    
-    
-    const newQuiz = await QuizzeDao.createQuiz({
+    // Validate actions - it should be an object with boolean flags
+    const allowedActions = ['markCourseComplete', 'awardBadge', 'unlockNextLesson', 'sendNotification'];
+    for (const key in actions) {
+      if (!allowedActions.includes(key)) {
+        return res.status(400).json({ message: `Invalid action key: ${key}` });
+      }
+      if (typeof actions[key] !== 'boolean') {
+        return res.status(400).json({ message: `Action value for ${key} must be true or false` });
+      }
+    }
+
+    const newQuiz = await QuizDao.createQuiz({
       module_id,
       title,
       type,
@@ -56,7 +60,7 @@ const createQuiz = async (req, res) => {
 
     res.status(201).json({
       message: 'Quiz created successfully',
-      data: newQuiz
+      data: newQuiz,
     });
   } catch (error) {
     console.error('Error creating quiz:', error);
@@ -86,7 +90,7 @@ const startQuizAttempt = async (req, res) => {
 
 const getAllQuizzes = async (req, res) => {
   try {
-    const quizzes = await QuizzeDao.getAllQuizzes();
+    const quizzes = await QuizDao.getAllQuizzes();
     res.status(200).json({ data: quizzes });
   } catch (error) {
     console.error('Error fetching quizzes:', error);
@@ -98,7 +102,7 @@ const getQuizById = async (req, res) => {
   try {
     const quizId = req.params.id;
 
-    const quiz = await QuizzeDao.getQuizById(quizId);
+    const quiz = await QuizDao.getQuizById(quizId);
 
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found' });
@@ -116,7 +120,7 @@ const updateQuizById = async (req, res) => {
     const quizId = req.params.id;
     const updateData = req.body;
 
-    const updatedQuiz = await QuizzeDao.updateQuizById(quizId, updateData);
+    const updatedQuiz = await QuizDao.updateQuizById(quizId, updateData);
 
     res.status(200).json({
       message: 'Quiz updated successfully',
@@ -139,7 +143,7 @@ const addQuestionToQuiz = async (req, res) => {
       });
     }
 
-    const newQuestion = await QuizzeDao.addQuestionToQuiz(quizId, {
+    const newQuestion = await QuizDao.addQuestionToQuiz(quizId, {
       text,
       correctAnswer,
       question_type,
@@ -160,7 +164,7 @@ const deleteQuiz = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const result = await QuizzeDao.deleteQuiz(id);
+    const result = await QuizDao.deleteQuiz(id);
 
     res.status(200).json({
       message: 'Quiz and all related data deleted successfully.',
@@ -203,7 +207,7 @@ const bulkUploadQuestions = async (req, res) => {
       question_options: question_options[index],
     }));
 
-    const addedQuestions = await QuizzeDao.bulkUploadQuestions(quizId, formattedQuestions);
+    const addedQuestions = await QuizDao.bulkUploadQuestions(quizId, formattedQuestions);
 
     res.status(201).json({
       message: 'Questions added successfully',
@@ -226,7 +230,7 @@ const updateQuestion = async (req, res) => {
   }
 
   try {
-    const updatedQuestion = await QuizzeDao.updateQuestionWithOptions(quizId, questionId, {
+    const updatedQuestion = await QuizDao.updateQuestionWithOptions(quizId, questionId, {
       question: text,
       correct_answer,
       question_type,
@@ -279,7 +283,7 @@ const bulkUpdateQuestions = async (req, res) => {
       question_options: question_options[index],
     }));
 
-    const updated = await QuizzeDao.bulkUpdateQuestions(quizId, questions);
+    const updated = await QuizDao.bulkUpdateQuestions(quizId, questions);
 
     res.status(200).json({
       message: 'Questions updated successfully',
@@ -296,11 +300,141 @@ const deleteQuestion = async (req, res) => {
   const { quizId, questionId } = req.params;
 
   try {
-    const result = await QuizzeDao.deleteQuestionById(quizId, questionId);
+    const result = await QuizDao.deleteQuestionById(quizId, questionId);
     res.status(200).json({ message: 'Question deleted successfully', data: result });
   } catch (error) {
     console.error('Error deleting question:', error);
     res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
+const getAllQuestionsByQuizId = async (req, res) => {
+  try {
+    const { quizId } = req.params;
+
+    const questions = await QuizDao.getAllQuestionsByQuizId(quizId);
+
+    res.status(200).json({
+      message: 'Questions fetched successfully',
+      data: questions,
+    });
+  } catch (error) {
+    console.error('Error in getAllQuestionsByQuizId:', error);
+    res.status(500).json({
+      message: 'Internal server error',
+    });
+  }
+};
+
+const getAllAttemptsByQuizId = async (req, res) => {
+  try {
+    const { quizId } = req.params;
+
+    const attempts = await QuizDao.getAllAttemptsByQuizId(quizId);
+
+    res.status(200).json({
+      message: 'Quiz attempts fetched successfully',
+      data: attempts,
+    });
+  } catch (error) {
+    console.error('Error fetching quiz attempts:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const addOptionsToQuestion = async (req, res) => {
+  try {
+    const { questionId } = req.params;
+    const { options } = req.body;
+
+    if (!Array.isArray(options) || options.length === 0) {
+      return res.status(400).json({ message: 'Options must be a non-empty array.' });
+    }
+
+    const createdOptions = await QuizDao.addOptions(questionId, options);
+
+    res.status(201).json({
+      message: 'Options added successfully',
+      data: createdOptions,
+    });
+  } catch (error) {
+    console.error('Error adding options:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const updateOptionById = async (req, res) => {
+  try {
+    const { optionId } = req.params;
+    const { text, matchWith, isCorrect } = req.body;
+
+    const updatedOption = await QuizDao.updateOption(optionId, {
+      text,
+      matchWith,
+      isCorrect,
+    });
+
+    if (!updatedOption) {
+      return res.status(404).json({ message: 'Option not found' });
+    }
+
+    res.status(200).json({
+      message: 'Option updated successfully',
+      data: updatedOption,
+    });
+  } catch (error) {
+    console.error('Error updating option:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const deleteOptionById = async (req, res) => {
+  try {
+    const { optionId } = req.params;
+
+    const deleted = await QuizDao.deleteOption(optionId);
+
+    if (!deleted) {
+      return res.status(404).json({ message: 'Option not found' });
+    }
+
+    res.status(200).json({
+      message: 'Option deleted successfully',
+      data: deleted,
+    });
+  } catch (error) {
+    console.error('Error deleting option:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const getOverallQuizAnalytics = async (req, res) => {
+  try {
+    const { quizId } = req.params;
+    const analytics = await QuizDao.getOverallAnalyticsByQuizId(quizId); 
+
+    res.status(200).json({
+      message: 'Overall Quiz Performance fetched successfully',
+      data: analytics,
+    });
+  } catch (error) {
+    console.error('Error fetching quiz analytics:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+const getSpecificUserQuizAnalytics = async (req, res) => {
+  try {
+    const { quizId, userId } = req.params;
+    const analytics = await QuizDao.getUserQuizAnalytics(quizId, userId);
+
+    res.status(200).json({
+      message: 'User quiz performance fetched successfully',
+      data: analytics,
+    });
+  } catch (error) {
+    console.error('Error fetching user quiz performance:', error);
+    res.status(500).json({ message: 'Internal server error' });
   }
 };
 
@@ -316,4 +450,11 @@ module.exports = {
   updateQuestion ,
   bulkUpdateQuestions,
   deleteQuestion,
+  getAllQuestionsByQuizId,
+  getAllAttemptsByQuizId,
+  addOptionsToQuestion,
+  updateOptionById,
+  deleteOptionById,
+  getOverallQuizAnalytics,
+  getSpecificUserQuizAnalytics,
 };

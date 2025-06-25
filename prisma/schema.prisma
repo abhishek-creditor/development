@@ -8,34 +8,39 @@ datasource db {
 }
 
 model users {
-  id                                           String                 @id @default(uuid())
-  first_name                                   String                 @db.VarChar(100)
-  last_name                                    String                 @default("") @db.VarChar(100)
-  email                                        String                 @unique @db.VarChar(255)
-  phone                                        String                 @db.VarChar(15)
-  password                                     String?                @db.VarChar(255)
-  auth_provider                                auth_provider_enum     @default(local)
-  provider_id                                  String?                @unique @db.VarChar(300)
+  id                                           String                  @id @default(uuid())
+  first_name                                   String                  @db.VarChar(100)
+  last_name                                    String                  @default("") @db.VarChar(100)
+  email                                        String                  @unique @db.VarChar(255)
+  phone                                        String                  @db.VarChar(15)
+  password                                     String?                 @db.VarChar(255)
+  auth_provider                                auth_provider_enum      @default(local)
+  provider_id                                  String?                 @unique @db.VarChar(300)
   gender                                       gender_enum?
-  last_login                                   DateTime?              @db.Timestamptz(6)
-  created_at                                   DateTime?              @default(now()) @db.Timestamptz(6)
-  updated_at                                   DateTime?              @db.Timestamptz(6)
-  image                                        String?                @db.VarChar(300)
+  last_login                                   DateTime?               @db.Timestamptz(6)
+  created_at                                   DateTime?               @default(now()) @db.Timestamptz(6)
+  updated_at                                   DateTime?               @db.Timestamptz(6)
+  image                                        String?                 @db.VarChar(300)
   dob                                          DateTime?
   bio                                          String?
-  deleted_at                                   DateTime?              @db.Timestamptz(6)
-  location                                     String?                @db.VarChar(150)
-  assignmentSubmission                         assignmentSubmission[]
+  deleted_at                                   DateTime?               @db.Timestamptz(6)
+  location                                     String?                 @db.VarChar(150)
+  assignment_submission                        assignment_submission[]
   assignments                                  assignments[]
-  chat_message_chat_message_receiver_idTousers chat_message[]         @relation("chat_message_receiver_idTousers")
-  chat_message_chat_message_sender_idTousers   chat_message[]         @relation("chat_message_sender_idTousers")
+  chat_message_chat_message_receiver_idTousers chat_message[]          @relation("chat_message_receiver_idTousers")
+  chat_message_chat_message_sender_idTousers   chat_message[]          @relation("chat_message_sender_idTousers")
   comment                                      comment[]
-  conversations_conversations_user1_idTousers  conversations[]        @relation("conversations_user1_idTousers")
-  conversations_conversations_user2_idTousers  conversations[]        @relation("conversations_user2_idTousers")
+  conversations_conversations_user1_idTousers  conversations[]         @relation("conversations_user1_idTousers")
+  conversations_conversations_user2_idTousers  conversations[]         @relation("conversations_user2_idTousers")
   course_admins                                course_admins[]
   course_instructors                           course_instructors[]
   course_reviews                               course_reviews[]
   courses                                      courses[]
+  debate_participants                          debate_participants[]
+  debate_response                              debate_response[]
+  engagement                                   engagement[]
+  event                                        event[]
+  event_participant                            event_participant[]
   group_member                                 group_member[]
   group_message                                group_message[]
   group_post                                   group_post[]
@@ -43,6 +48,7 @@ model users {
   logs                                         logs[]
   notifications                                notifications[]
   orders                                       orders[]
+  reminder                                     reminder[]
   user_catalog_access                          user_catalog_access[]
   user_course_access                           user_course_access[]
   user_lesson_progress                         user_lesson_progress[]
@@ -221,6 +227,7 @@ model modules {
   module_status        ContentStatus          @default(DRAFT)
   thumbnail            String?                @db.VarChar(300)
   assignments          assignments[]
+  debates              debates[]
   course               courses                @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   quizzes              quizzes[]
   units                units[]
@@ -458,13 +465,16 @@ model course_reviews {
 model notifications {
   id         String   @id @default(uuid())
   user_id    String
+  type       String
   title      String   @db.VarChar(150)
   message    String   @db.VarChar(500)
+  data       Json?
   read       Boolean  @default(false)
   created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
   user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
-  @@index([user_id])
+  @@index([type])
 }
 
 model chat_message {
@@ -502,36 +512,23 @@ model group_message {
   users     users       @relation(fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
-model assignmentSubmission {
-  id           String      @id
-  assignmentId String
-  studentId    String
-  Url          String      @db.VarChar(500)
-  submittedAt  DateTime?
-  createdAt    DateTime    @default(now())
-  assignments  assignments @relation(fields: [assignmentId], references: [id])
-  users        users       @relation(fields: [studentId], references: [id])
-
-  @@unique([assignmentId, studentId])
-}
-
 model assignments {
-  id                    String                 @id
-  title                 String                 @db.VarChar(150)
+  id                    String                  @id
+  title                 String                  @db.VarChar(150)
   description           String?
-  maxScore              Int                    @default(100)
+  maxScore              Int                     @default(100)
   timeLimit             Int
   attempts              Int
-  difficulty            Difficulty             @default(EASY)
+  difficulty            Difficulty              @default(EASY)
   instructions          String[]
   sumissionRequirements String[]
   questions             String[]
-  moduleId              String      
+  moduleId              String
   instructorId          String
-  createdAt             DateTime               @default(now())
-  assignmentSubmission  assignmentSubmission[]
-  users                 users                  @relation(fields: [instructorId], references: [id])
-  modules               modules                @relation(fields: [moduleId], references: [id])
+  createdAt             DateTime                @default(now())
+  assignment_submission assignment_submission[]
+  users                 users                   @relation(fields: [instructorId], references: [id])
+  modules               modules                 @relation(fields: [moduleId], references: [id])
 }
 
 model comment {
@@ -578,6 +575,7 @@ model groups {
   description   String?
   created_by    String
   createdAt     DateTime        @default(now())
+  event         event[]
   group_member  group_member[]
   group_message group_message[]
   group_post    group_post[]
@@ -592,6 +590,135 @@ model like {
   users      users      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@unique([post_id, user_id])
+}
+
+model assignment_submission {
+  id           String      @id
+  assignmentId String
+  studentId    String
+  url          String      @db.VarChar(500)
+  submittedAt  DateTime?
+  createdAt    DateTime    @default(now())
+  assignments  assignments @relation(fields: [assignmentId], references: [id])
+  users        users       @relation(fields: [studentId], references: [id])
+
+  @@unique([assignmentId, studentId])
+}
+
+model debate_participants {
+  id           String      @id
+  debate_id    String
+  user_id      String
+  group        DebateGroup
+  joined_at    DateTime?   @default(now())
+  submitted_at DateTime?
+  debates      debates     @relation(fields: [debate_id], references: [id], onDelete: Cascade)
+  users        users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([debate_id, user_id])
+  @@index([debate_id])
+  @@index([group])
+  @@index([user_id])
+}
+
+model debate_response {
+  id         String       @id
+  debate_id  String
+  text       String
+  user_id    String
+  created_at DateTime?    @default(now())
+  updated_at DateTime?    @default(now())
+  debates    debates      @relation(fields: [debate_id], references: [id], onDelete: Cascade)
+  users      users        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  engagement engagement[]
+
+  @@index([debate_id])
+}
+
+model debates {
+  id                  String                @id
+  module_id           String
+  title               String
+  statement           String
+  status              String                @default("DRAFT")
+  created_at          DateTime?             @default(now())
+  updated_at          DateTime?             @default(now())
+  deleted_at          DateTime?
+  start_date          DateTime?
+  end_date            DateTime?
+  total_marks         Int
+  debate_participants debate_participants[]
+  debate_response     debate_response[]
+  modules             modules               @relation(fields: [module_id], references: [id], onDelete: Cascade)
+
+  @@index([module_id])
+  @@index([status])
+}
+
+model engagement {
+  id              String          @id
+  user_id         String
+  type            EngagementType
+  created_at      DateTime?       @default(now())
+  res_id          String
+  debate_response debate_response @relation(fields: [res_id], references: [id], onDelete: Cascade)
+  users           users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([res_id, user_id])
+  @@index([res_id])
+  @@index([type])
+  @@index([user_id])
+}
+
+model event {
+  id                String              @id
+  title             String
+  description       String?
+  startTime         DateTime
+  endTime           DateTime
+  location          String?
+  isRecurring       Boolean             @default(false)
+  calendarType      CalendarType
+  visibility        Visibility          @default(PRIVATE)
+  creatorId         String
+  groupId           String?
+  users             users               @relation(fields: [creatorId], references: [id])
+  groups            groups?             @relation(fields: [groupId], references: [id])
+  event_participant event_participant[]
+  recurrence_rule   recurrence_rule?
+  reminder          reminder[]
+}
+
+model event_participant {
+  id      String          @id
+  eventId String
+  userId  String
+  role    ParticipantRole @default(VIEWER)
+  event   event           @relation(fields: [eventId], references: [id])
+  users   users           @relation(fields: [userId], references: [id])
+
+  @@unique([eventId, userId])
+}
+
+model recurrence_rule {
+  id        String    @id
+  eventId   String    @unique
+  frequency Frequency
+  interval  Int       @default(1)
+  byDay     String?
+  endDate   DateTime?
+  count     Int?
+  event     event     @relation(fields: [eventId], references: [id])
+}
+
+model reminder {
+  id          String         @id
+  eventId     String
+  userId      String?
+  triggerTime DateTime
+  method      ReminderMethod
+  event       event          @relation(fields: [eventId], references: [id])
+  users       users?         @relation(fields: [userId], references: [id])
 }
 
 enum auth_provider_enum {
@@ -699,4 +826,50 @@ enum GroupRole {
 enum PostType {
   POST
   ANNOUNCEMENT
+}
+
+enum CalendarType {
+  PERSONAL
+  GROUP
+  COURSE
+}
+
+enum DebateGroup {
+  FOR
+  AGAINST
+}
+
+enum EngagementType {
+  LIKE
+  DISLIKE
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum ParticipantRole {
+  HOST
+  EDITOR
+  VIEWER
+}
+
+enum ReminderMethod {
+  EMAIL
+  PUSH
+}
+
+enum Visibility {
+  PRIVATE
+  SHARED
+  PUBLIC
+}
+
+enum VoteType {
+  FOR
+  AGAINST
+  SUPPORT
 }

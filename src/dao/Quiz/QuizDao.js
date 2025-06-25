@@ -1,7 +1,6 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
-
-const QuizzeDao = {
+const QuizDao = {
   createQuiz: async (quizData) => {
     try {
       const newQuiz = await prisma.quizzes.create({
@@ -11,7 +10,7 @@ const QuizzeDao = {
           type: quizData.type,
           maxAttempts: quizData.maxAttempts ?? null,
           time_estimate: quizData.time_estimate ?? null,
-          actions: quizData.actions ?? null,
+          actions: quizData.actions ?? null, 
           max_score: quizData.max_score ?? 100,
           min_score: quizData.min_score ?? 30
         }
@@ -297,8 +296,207 @@ const deleteQuestionById = async (quizId, questionId) => {
   });
 };
 
+const getAllQuestionsByQuizId = async (quizId) => {
+  return await prisma.quiz_questions.findMany({
+    where: {
+      quiz_id: quizId,
+    },
+    include: {
+      question_options: true, 
+    },
+    orderBy: {
+      created_at: 'asc',
+    },
+  });
+};
+
+
+const getAllAttemptsByQuizId = async (quizId) => {
+  return await prisma.user_quiz_attempts.findMany({
+    where: { quiz_id: quizId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          email: true,
+        },
+      },
+      quiz_question_responses: {
+        include: {
+          question: {
+            select: {
+              id: true,
+              question: true,      
+              question_type: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: {
+      attempt_date: 'desc',
+    },
+  });
+};
+
+const addOptions = async (questionId, options) => {
+  const formattedOptions = options.map(option => ({
+    questionId,
+    text: option.text,
+    matchWith: option.matchWith || null,
+    isCorrect: option.isCorrect ?? null,
+  }));
+
+  return await prisma.question_options.createMany({
+    data: formattedOptions,
+    skipDuplicates: true,
+  });
+};
+
+
+const updateOption = async (optionId, updateData) => {
+  return await prisma.question_options.update({
+    where: { id: optionId },
+    data: {
+      text: updateData.text,
+      matchWith: updateData.matchWith,
+      isCorrect: updateData.isCorrect,
+    },
+  });
+};
+
+const deleteOption = async (optionId) => {
+  try {
+    return await prisma.question_options.delete({
+      where: { id: optionId },
+    });
+  } catch (error) {
+    // Option might not exist — handle it
+    return null;
+  }
+};
+
+const getOverallAnalyticsByQuizId = async (quizId) => {
+  // 1. Fetch all COMPLETED attempts
+  const attempts = await prisma.user_quiz_attempts.findMany({
+    where: {
+      quiz_id: quizId,
+      status: 'COMPLETED',
+    },
+    select: {
+      score: true,
+      passed: true,
+    },
+  });
+
+  const totalAttempts = attempts.length;
+  const passedCount = attempts.filter(a => a.passed).length;
+  const failedCount = totalAttempts - passedCount;
+  const totalScore = attempts.reduce((sum, a) => sum + a.score, 0);
+  const averageScore = totalAttempts > 0 ? Math.round(totalScore / totalAttempts) : 0;
+  const passPercentage = totalAttempts > 0 ? Math.round((passedCount / totalAttempts) * 100) : 0;
+
+  // 2. Get highest and lowest scores
+  const scores = attempts.map(a => a.score);
+  const highestScore = scores.length > 0 ? Math.max(...scores) : 0;
+  const lowestScore = scores.length > 0 ? Math.min(...scores) : 0;
+
+  // 3. Count total quiz questions
+  const totalQuestions = await prisma.quiz_questions.count({
+    where: { quiz_id: quizId },
+  });
+
+  // 4. Get quiz details from `quizzes` table
+  const quiz = await prisma.quizzes.findUnique({
+    where: { id: quizId },
+    select: {
+      title: true,
+      max_score: true,
+      min_score: true,
+      time_estimate: true,
+    },
+  });
+
+  // 5. Return combined analytics and quiz info
+  return {
+    quizTitle: quiz?.title || "Untitled Quiz",
+    totalAttempts,
+    totalQuestions,
+    passedCount,
+    failedCount,
+    averageScore,
+    passPercentage,
+    highestScore,
+    lowestScore,
+    maxScore: quiz?.max_score || 100,
+    minScore: quiz?.min_score || 30,
+    timeEstimate: quiz?.time_estimate || null,
+  };
+};
+
+const getUserQuizAnalytics = async (quizId, userId) => {
+  // 1. Get the user's latest attempt
+  const latestAttempt = await prisma.user_quiz_attempts.findFirst({
+    where: {
+      quiz_id: quizId,
+      user_id: userId,
+    },
+    orderBy: {
+      attempt_date: 'desc',
+    },
+    select: {
+      id: true,
+      score: true,
+      passed: true,
+      status: true,
+      attempt_date: true,
+      remarks: true,
+    },
+  });
+
+  if (!latestAttempt) {
+    return {
+      message: 'No attempt found for this user',
+      status: 'NOT_ATTEMPTED',
+    };
+  }
+
+  // 2. Count total questions for this quiz
+  const totalQuestions = await prisma.quiz_questions.count({
+    where: { quiz_id: quizId },
+  });
+
+  // 3. Count how many questions user answered in this attempt
+  const answeredCount = await prisma.quiz_question_responses.count({
+    where: {
+      attemptId: latestAttempt.id,
+    },
+  });
+
+  // 4. Decide quiz status
+  let status = 'NOT_ATTEMPTED';
+  if (answeredCount === totalQuestions) {
+    status = 'COMPLETED';
+  } else if (answeredCount > 0 && answeredCount < totalQuestions) {
+    status = 'PENDING';
+  }
+
+  // 5. Return user's quiz performance
+  return {
+    score: latestAttempt.score,
+    passed: latestAttempt.passed,
+    status,
+    attemptDate: latestAttempt.attempt_date,
+    remarks: latestAttempt.remarks || '',
+    answeredCount,
+    totalQuestions,
+  };
+};
+
 module.exports = {
-  createQuiz: QuizzeDao.createQuiz,
+  createQuiz: QuizDao.createQuiz,
   getAllQuizzes,
   getQuizById,
   updateQuizById,
@@ -308,5 +506,12 @@ module.exports = {
   updateQuestionWithOptions,
   bulkUpdateQuestions,
   deleteQuestionById,
+  getAllQuestionsByQuizId,
+  getAllAttemptsByQuizId,
+  addOptions,
+  updateOption,
+  deleteOption,
+  getOverallAnalyticsByQuizId,
+  getUserQuizAnalytics,
 };
 
