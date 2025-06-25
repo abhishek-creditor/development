@@ -69,6 +69,26 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+  DEBATE_CREATED_SUCCESSFULLY:"Debate created successfully",
+  PARTICIPANT_CREATED:"Participant created successfully",
+  SUPPORT_CREATED:"Support created successfully",
+  DEBATE_FETCHED_SUCCESSFULLY:"Debate fetched successfully",
+  DEBATE_UPDATED_SUCCESSFULLY:"Debate update successfully",
+  DEBATE_DELETED_SUCCESSFULLY:"Debate deleted successfully",
+  STATEMENT_ADDED_SUCCESSFULLY:"Statement added successfully",
+  MARKS_UPDATED_SUCCESSFULLY:"Marks updated successfully",
+  SUPPORT_LIKE_STATUS_UPDATED:"support like dislike added successfully",
+  STATEMENT_UPDATED_SUCCESSFULLY:"statement added successfully",
+  STATEMENT_DELETED_SUCCESSFULLY:"statement deleted successfully",
+  DEBATE_ANALYTICS_FETCHED:"Debate analytics fetched successfully",
+  DEBATE_SUBMITTED_SUCCESSFULLY:"Debate submitted successfully",
+  RESPONSE_ADDED_SUCCESSFULLY:"Response added successfully",
+
+
+
+
+
+
   
 
 
@@ -135,6 +155,15 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+ DEBATE_ID_REQUIRED:"Debate id required",
+ VALID_STATEMENT_CONTENT_REQUIRED:"Valid statement content is required",
+ SUPPORT_ID_REQIRED:"Support ID is required",
+ VALID_MARKS_REQUIRED:"Valid marks are required",
+ STATEMENT_ID_REQUIRED:"Statement id is required",
+ STATEMENT_NOT_FOUND:"Statement not found",
+ PARTICIPANT_NOT_FOUND:"Participant not found",
+ DEBATE_ALREADY_SUBMITTED:"Debate already submitted",
+ SUPPORT_NOT_FOUND:"Support entry or associated debate not found",
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,
