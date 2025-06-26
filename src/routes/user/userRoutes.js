@@ -28,18 +28,17 @@ router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
 router.get('/getMyCourses', getMyCourses);
 router.get('/getMyCourseById', getMyCourseById)
 
-//Assignment routes 
-/*
-1-show all assignment 
-2-open one assignment 
-4-show assignment questions 
-4- submit assignment link and additional notes 
-*/
+
 
 router.get('/course/modules/:id/assessment/assignment', showAllAssignment);
 router.get('/course/modules/:id/assessment/assignment/:assignmentid', ShowIndividualAssignment);
 router.get('/course/modules/:id/assessment/assignment/:assignmentid/questions', showAssignmentQuestions);
 router.post('/course/modules/:id/assessment/assignment/:assignmentid/submit', submitAssignment);
 
+//Essay Routes 
+router.get('/course/modules/:id/assessment/essay/all-essays', getAllEssays);
+router.get('/course/modules/:id/assessment/essay/:essayid/view', ShowIndividualEssay);
+router.get('/course/modules/:id/assessment/essay/:essayid/topic', ShowIndividualEssay);
+router.post('/course/modules/:id/assessment/essay/:essayid/submit', submitEssay);
 
 module.exports = router;

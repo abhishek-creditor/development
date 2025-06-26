@@ -55,7 +55,7 @@ model users {
   events                                       event[]                 @relation("EventCreator")
   eventParticipant                             event_participant[]
   eventReminder                                reminder[]
-
+  essay_submission                             essay_submissions[]
 
   
 
@@ -257,6 +257,7 @@ model modules {
   user_module_progress user_module_progress[]
   assignment           assignments[]
   debates               debates[]
+  essay                 essays[]
 
   @@index([course_id])
 }
@@ -301,6 +302,51 @@ model assignment_submission {
   @@unique([assignmentId, studentId]) // one submission per student
 }
 
+model essays {
+  id                        String   @id @default(uuid())
+  title                     String   @db.VarChar(150)
+  description               String   @db.VarChar(400)
+  max_points                Int
+  time_limit                Int
+  word_limit                Int
+  difficulty                Difficulty      @default(EASY)
+  essay_topic               String          @db.VarChar(400)
+  passing_score             Int             @default(50)
+  instructions              Json
+  created_at                DateTime?       @default(now())
+  updated_at                DateTime?       @default(now())
+  start_date                DateTime?
+  end_date                  DateTime?
+
+  created_by                String
+  updated_by                String
+  
+  //relations 
+  module_id                 String
+  module                    modules @relation(fields: [module_id], references: [id])
+  submission                essay_submissions[]
+}
+
+
+model essay_submissions{
+  id                        String                  @id @default(uuid())
+  text                      String
+
+  essay                     essays                  @relation(fields: [essay_id], references: [id])
+  essay_id                  String
+  student                   users                   @relation(fields: [student_id], references: [id])
+  student_id                String
+  submittedAt               DateTime                @default(now())
+  time_spent                Int
+
+
+  submission_status         EssaySubmissionStatus   @default(PENDING)
+
+  grading_status            EssayGradingStatus      @default(PENDING)
+  score                     Int         
+
+  @@unique([essay_id, student_id]) // one submission per student
+}
 
 
 model units {
@@ -863,6 +909,17 @@ enum Difficulty {
   EASY
   MEDIUM
   HARD
+}
+
+enum EssaySubmissionStatus{
+  PENDING
+  COMPLETE
+  NOTATTEMPTED
+}
+
+enum EssayGradingStatus{
+  GRADED
+  PENDING
 }
 
 enum PostType {
