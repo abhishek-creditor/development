@@ -55,6 +55,14 @@ async function resetDatabase() {
     await prisma.user_roles.deleteMany();
     await prisma.users.deleteMany();
 
+    
+    await prisma.recurrence_rule.deleteMany();
+    await prisma.event_participant.deleteMany();
+    await prisma.reminder.deleteMany();
+    await prisma.event.deleteMany();
+    
+
+
     console.log('All data deleted successfully');
   } catch (err) {
     console.error('Failed to delete data:', err);

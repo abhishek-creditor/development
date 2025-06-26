@@ -59,7 +59,7 @@ const { seedGroupPosts } = require('./AllSeedsFiles/group_post.seed');
 const { seedComments } = require('./AllSeedsFiles/comment.seed');
 const { seedLikes } = require('./AllSeedsFiles/like.seed');
 const { seedGroupMessages } = require('./AllSeedsFiles/group_message.seed');
-
+const { seedEvents} = require('./AllSeedsFiles/event.seed');
 
 
 async function main() {
@@ -114,6 +114,7 @@ async function main() {
   await seedComments();
   await seedLikes();
   await seedGroupMessages();
+  await seedEvents();
 }
 
 main()
