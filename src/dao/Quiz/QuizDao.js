@@ -396,11 +396,13 @@ const deleteOption = async (optionId) => {
       where: { id: optionId },
     });
   } catch (error) {
+    // Option might not exist — handle it
     return null;
   }
 };
 
 const getOverallAnalyticsByQuizId = async (quizId) => {
+  // 1. Fetch all COMPLETED attempts
   const attempts = await prisma.user_quiz_attempts.findMany({
     where: {
       quiz_id: quizId,
@@ -418,14 +420,18 @@ const getOverallAnalyticsByQuizId = async (quizId) => {
   const totalScore = attempts.reduce((sum, a) => sum + a.score, 0);
   const averageScore = totalAttempts > 0 ? Math.round(totalScore / totalAttempts) : 0;
   const passPercentage = totalAttempts > 0 ? Math.round((passedCount / totalAttempts) * 100) : 0;
+
+  // 2. Get highest and lowest scores
   const scores = attempts.map(a => a.score);
   const highestScore = scores.length > 0 ? Math.max(...scores) : 0;
   const lowestScore = scores.length > 0 ? Math.min(...scores) : 0;
 
+  // 3. Count total quiz questions
   const totalQuestions = await prisma.quiz_questions.count({
     where: { quiz_id: quizId },
   });
 
+  // 4. Get quiz details from `quizzes` table
   const quiz = await prisma.quizzes.findUnique({
     where: { id: quizId },
     select: {
@@ -436,6 +442,7 @@ const getOverallAnalyticsByQuizId = async (quizId) => {
     },
   });
 
+  // 5. Return combined analytics and quiz info
   return {
     quizTitle: quiz?.title || "Untitled Quiz",
     totalAttempts,
@@ -453,6 +460,7 @@ const getOverallAnalyticsByQuizId = async (quizId) => {
 };
 
 const getUserQuizAnalytics = async (quizId, userId) => {
+  // 1. Get the user's latest attempt
   const latestAttempt = await prisma.user_quiz_attempts.findFirst({
     where: {
       quiz_id: quizId,
@@ -478,16 +486,19 @@ const getUserQuizAnalytics = async (quizId, userId) => {
     };
   }
 
+  // 2. Count total questions for this quiz
   const totalQuestions = await prisma.quiz_questions.count({
     where: { quiz_id: quizId },
   });
 
+  // 3. Count how many questions user answered in this attempt
   const answeredCount = await prisma.quiz_question_responses.count({
     where: {
       attemptId: latestAttempt.id,
     },
   });
 
+  // 4. Decide quiz status
   let status = 'NOT_ATTEMPTED';
   if (answeredCount === totalQuestions) {
     status = 'COMPLETED';
@@ -495,6 +506,7 @@ const getUserQuizAnalytics = async (quizId, userId) => {
     status = 'PENDING';
   }
 
+  // 5. Return user's quiz performance
   return {
     score: latestAttempt.score,
     passed: latestAttempt.passed,
