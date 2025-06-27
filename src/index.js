@@ -63,7 +63,7 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
-
+app.use("/api/catalog", catalogRoutes);
 
 // app.use('/catalog', authMiddleware.verifyToken, catalogRoutes);
 app.use('/api/catalogs', catalogRoutes);

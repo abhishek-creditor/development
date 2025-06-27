@@ -120,6 +120,7 @@ const verifyEmail = async (req, res) => {
 const updateProfileImage = async (req, res) => {
   try {
     const userId = req.user.id;
+    let imageUrl;
 
     // Check if user exists
     const userExist = await findUserById(userId);
@@ -127,18 +128,28 @@ const updateProfileImage = async (req, res) => {
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
-    // If user had a previous image, delete it from Cloudinary
+    // Handle file upload
+    if (req.file) {
+      imageUrl = req.file.path; // Cloudinary URL from multer-storage-cloudinary
+    } 
+    // Handle URL update
+    else if (req.body.imageUrl) {
+      imageUrl = req.body.imageUrl;
+    } else {
+      return errorResponse(req, res, 400, 'Please provide either a file or imageUrl');
+    }
+
+    // Delete old image if exists
     if (userExist.image) {
       const publicId = userExist.image.split('/').pop().split('.')[0];
       await cloudinary.uploader.destroy(publicId);
     }
 
-    // Update user's image URL in database
-    const updatedUser = await userProfileDao.updateProfileImage(userId, req.file.path);
-    return successResponse(req, res, updatedUser, 200, messages.IMAGE_UPDATE_SUCCESSFUL);
+    // Update user's image
+    const updatedUser = await userProfileDao.updateProfileImage(userId, imageUrl);
+    return successResponse(req, res, updatedUser, 200, 'Profile image updated successfully');
 
   } catch (error) {
-    console.error('Profile image update error:', error);
     return errorResponse(req, res, 500, `Error updating profile image: ${error.message}`);
   }
 };
