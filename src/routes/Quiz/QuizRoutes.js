@@ -2,9 +2,8 @@ const express = require('express');
 const router = express.Router();
 const QuizController = require('../../controllers/Quiz/QuizController');
 
-// Route to create a quiz
+// Routes of the quiz (Admin side)
 router.post('/Quiz', QuizController.createQuiz);
-router.post('/quiz/start', QuizController.startQuizAttempt);
 router.get('/getQuiz', QuizController.getAllQuizzes);
 router.get('/:id/getQuizById', QuizController.getQuizById);
 router.put('/:id/updateQuizz', QuizController.updateQuizById);
@@ -21,5 +20,12 @@ router.put('/options/:optionId', QuizController.updateOptionById);
 router.delete('/options/:optionId', QuizController.deleteOptionById);
 router.get('/admin/quizzes/:quizId/analytics', QuizController.getOverallQuizAnalytics);
 router.get('/admin/quizzes/:quizId/user-analytics/:userId',QuizController.getSpecificUserQuizAnalytics);
+router.get('/admin/quizzes/:quizId/user-analytics/:userId/questions', QuizController.getUserQuestionPerformance);
+router.get('/admin/quizzes/:quizId/submission_status', QuizController.getSubmissionStatusByQuizId);
 
+
+// Routes of the quiz (User side)
+router.post('/user/:userId/quizzes/:quizId/start', QuizController.startQuizAttempt);
+router.post('/user/:userId/quizzes/:quizId/submit', QuizController.submitQuiz);
+router.get('/user/:userId/quizzes/:quizId/status', QuizController.getQuizStatus);
 module.exports = router;

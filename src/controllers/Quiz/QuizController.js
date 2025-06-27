@@ -1,6 +1,8 @@
 const QuizDao = require('../../dao/Quiz/QuizDao');
 const redis = require('../../config/Redis');
 
+// All for Admin side:
+
 const createQuiz = async (req, res) => {
   try {
     const {
@@ -66,26 +68,6 @@ const createQuiz = async (req, res) => {
     console.error('Error creating quiz:', error);
     res.status(500).json({ message: 'Server error' });
   }
-};
-
-const startQuizAttempt = async (req, res) => {                   
-  const { quizId, userId, timeLimitInMinutes } = req.body;
-
-  const attempt = await prisma.user_quiz_attempts.create({
-    data: {
-      quiz_id: quizId,
-      user_id: userId,
-      status: 'IN_PROGRESS',
-      started_at: new Date(),
-    }
-  });
-
-  const redisKey = `quiz_timer:${attempt.id}`;
-  const timeLimitInSeconds = timeLimitInMinutes * 60;
-
-  await redis.set(redisKey, 'pending', 'EX', timeLimitInSeconds);
-
-  res.status(201).json({ message: 'Attempt started', data: attempt });
 };
 
 const getAllQuizzes = async (req, res) => {
@@ -438,6 +420,102 @@ const getSpecificUserQuizAnalytics = async (req, res) => {
   }
 };
 
+const getUserQuestionPerformance = async (req, res) => {
+  try {
+    const { quizId, userId } = req.params;
+    const data = await QuizDao.getUserQuestionPerformance(quizId, userId);
+
+    res.status(200).json({
+      message: 'User question-wise performance fetched successfully',
+      quizId,
+      userId,
+      questionPerformance: data
+    });
+  } catch (error) {
+    console.error('Error fetching user question performance:', error);
+    res.status(500).json({ message: 'Internal Server Error', error: error.message });
+  }
+};
+
+
+const getSubmissionStatusByQuizId = async (req, res) => {
+  try {
+    const { quizId } = req.params;
+    const data = await QuizDao.getQuizSubmissionStatus(quizId);
+
+    res.status(200).json({
+      message: 'Quiz submissions fetched successfully',
+      quizId,
+      submissions: data
+    });
+  } catch (error) {
+    console.error('Error fetching quiz submissions:', error);
+    res.status(500).json({ message: 'Internal Server Error', error: error.message });
+  }
+};
+
+
+
+
+                                    // All for User side:
+
+const startQuizAttempt = async (req, res) => {
+  try {
+    const { userId, quizId } = req.params;
+    const attempt = await QuizDao.startOrResumeAttempt(userId, quizId);
+
+    if (!attempt) {
+      return res.status(404).json({ message: 'Quiz not found or not eligible to start' });
+    }
+
+    res.status(200).json({
+      message: 'Quiz attempt started / resumed successfully',
+      data: attempt,
+    });
+  } catch (err) {
+    console.error('Error starting/resuming quiz:', err);
+    res.status(500).json({ message: 'Internal Server Error' });
+  }
+};
+
+const submitQuiz = async (req, res) => {
+  const { userId, quizId } = req.params;
+
+  try {
+    const result = await QuizDao.submitQuiz(userId, quizId);
+
+    if (!result) {
+      return res.status(404).json({ message: 'No pending attempt found to submit' });
+    }
+
+    res.status(200).json({
+      message: 'Quiz submitted successfully',
+      data: result,
+    });
+  } catch (error) {
+    console.error('Error submitting quiz:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+
+const getQuizStatus = async (req, res) => {
+  const { userId, quizId } = req.params;
+
+  try {
+    const status = await QuizDao.getQuizStatus(userId, quizId);
+
+    res.status(200).json({
+      message: 'Quiz attempt status fetched successfully',
+      data: { status }, // Example: "PENDING"
+    });
+  } catch (error) {
+    console.error('Error fetching quiz status:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+};
+
+
 module.exports = {
   createQuiz,
   getAllQuizzes,
@@ -446,7 +524,6 @@ module.exports = {
   addQuestionToQuiz,
   deleteQuiz,
   bulkUploadQuestions,
-  startQuizAttempt,
   updateQuestion ,
   bulkUpdateQuestions,
   deleteQuestion,
@@ -457,4 +534,10 @@ module.exports = {
   deleteOptionById,
   getOverallQuizAnalytics,
   getSpecificUserQuizAnalytics,
+  getUserQuestionPerformance,
+  getSubmissionStatusByQuizId,
+
+  startQuizAttempt,
+  submitQuiz,
+  getQuizStatus,
 };
