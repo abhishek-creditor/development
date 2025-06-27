@@ -651,6 +651,7 @@ model debates {
   module_id     String
   title         String
   statement     String
+  instruction   Json? 
   status        String          @default("DRAFT")
   created_at    DateTime?       @default(now())
   updated_at    DateTime?       @default(now())
@@ -675,9 +676,11 @@ model debate_response {
   debate_id   String
   text        String
   user_id     String
+  marks       Int?                      
+  feedback    String?                        
   created_at  DateTime? @default(now())
   updated_at  DateTime? @default(now())
-
+  
   debate      debates   @relation(fields: [debate_id], references: [id], onDelete: Cascade)
   user        users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   engagement  engagement[]
