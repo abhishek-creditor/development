@@ -8,6 +8,8 @@ const debateSchema = Joi.object({
   total_marks: Joi.number().integer().required(),
   start_date: Joi.date().iso().optional(),
   end_date: Joi.date().iso().optional(),
+  instruction: Joi.array().items(Joi.string()).optional(),
+
 });
 
 const addParticipantSchema = Joi.object({
@@ -19,7 +21,18 @@ const addParticipantSchema = Joi.object({
 const responseSchema = Joi.object({
   debate_id: Joi.string().required(),
   user_id: Joi.string().required(),
-  text: Joi.string().required()
+  text: Joi.string()
+    .required()
+    .custom((value, helpers) => {
+      const wordCount = value.trim().split(/\s+/).length;
+      if (wordCount < 10) {
+        return helpers.message("Response must be at least 50 words");
+      }
+      if (wordCount > 500) {
+        return helpers.message("Response must not exceed 200 words");
+      }
+      return value;
+    }, 'Word Count Validation')
 });
 
 const giveMarksSchema = Joi.object({
@@ -39,11 +52,6 @@ const submitDebateSchema = Joi.object({
   user_id: Joi.string().required()
 });
 
-const addResponseSchema = Joi.object({
-  debate_id: Joi.string().required(),
-  user_id: Joi.string().required(),
-  response: Joi.string().min(1).required(),
-});
 
 module.exports = {
   debateSchema,
@@ -52,5 +60,5 @@ module.exports = {
   giveMarksSchema,
   engagementSchema,
   submitDebateSchema,
-  addResponseSchema
+  
 };

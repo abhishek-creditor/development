@@ -9,15 +9,22 @@ const {
   responseSchema,
   giveMarksSchema,
 } = require('../../validator/debateValidate');
-
-// Create Debate
+//create debate
 async function createDebate(req, res) {
   try {
     const { error, value } = debateSchema.validate(req.body);
     if (error) return errorResponse(req, res, 400, error.details[0].message);
-    const debate = await debateDao.createDebate(value);
+    // Extract user ID from token
+    const userId = req.user?.id;
+    if (!userId) return errorResponse(req, res, 401, messages.USER_ID_REQUIRED);
+    const debateData = {
+      ...value,
+      createdBy: userId,
+    };
+    const debate = await debateDao.createDebate(debateData);
     return successResponse(req, res, debate, 201, messages.DEBATE_CREATED_SUCCESSFULLY);
   } catch (err) {
+    console.error("Error in createDebate:", err);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
@@ -37,13 +44,13 @@ async function removeParticipant(req, res) {
   try {
     const { debate_id, user_id } = req.body;
     if (!debate_id || !user_id) {
-      return errorResponse(req, res, 400, "debate_id and user_id are required");
+      return errorResponse(req, res, 400, messages.DEBATE_ID_REQUIRED);
     }
     const result = await debateDao.removeParticipant({ debate_id, user_id });
     if (result.count === 0) {
-      return errorResponse(req, res, 404, "Participant not found");
+      return errorResponse(req, res, 404, messages.PARTICIPANT_NOT_FOUND);
     }
-    return successResponse(req, res, null, 200, "Participant removed successfully");
+    return successResponse(req, res, null, 200, messages.PARTICIPANT_REMOVE_SUCCESSFULLY);
   } catch (err) {
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
@@ -67,6 +74,13 @@ async function submitDebate(req, res) {
     if (participant.submitted_at !== null) {
       return errorResponse(req, res, 400, messages.DEBATE_ALREADY_SUBMITTED);
     }
+    const responseCount = await prisma.debate_response.count({
+      where: { debate_id, user_id }
+    });
+
+    if (responseCount === 0) {
+      return errorResponse(req, res, 400, messages.NEED_RESPONSE_FOR_SUBMITTING);
+    }
 
     const result = await debateDao.submitDebate({ debate_id, user_id });
     return successResponse(req, res, result, 200, messages.DEBATE_SUBMITTED_SUCCESSFULLY);
@@ -74,7 +88,6 @@ async function submitDebate(req, res) {
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
-
 // Add Response
 async function addResponse(req, res) {
   console.log("addResponse - req.body:", req.body);
@@ -84,44 +97,13 @@ async function addResponse(req, res) {
     console.log("addResponse - validation error:", error.details[0].message);
     return errorResponse(req, res, 400, error.details[0].message);
   }
-
-  const id = uuidv4(); // Generate UUID after validation passes
-
+  const id = uuidv4();
   try {
     console.log("addResponse - validated value:", value);
-
     const newResponse = await debateDao.addResponse({ ...value, id });
-
-    console.log("addResponse - newResponse:", newResponse);
-
-    return successResponse(req, res, newResponse, 201, "Response added successfully.");
+    return successResponse(req, res, newResponse, 201, messages.RESPONSE_ADDED_SUCCESSFULLY);
   } catch (err) {
     console.error("addResponse - error:", err);
-    return errorResponse(req, res, 500, "Server error.");
-  }
-}
-
-// Update Response
-async function updateResponse(req, res) {
-  try {
-    const { response_id } = req.params;
-    const { error } = responseSchema.validate(req.body);
-    if (error) return errorResponse(req, res, 400, error.details[0].message);
-
-    const result = await debateDao.updateResponse(response_id, req.body);
-    return successResponse(req, res, result, 200, messages.RESPONSE_UPDATED_SUCCESSFULLY);
-  } catch (err) {
-    return errorResponse(req, res, 500, messages.SERVER_ERROR);
-  }
-}
-
-// Delete Response
-async function deleteResponse(req, res) {
-  try {
-    const { response_id } = req.params;
-    await debateDao.deleteResponse(response_id);
-    return successResponse(req, res, null, 200, messages.RESPONSE_DELETED_SUCCESSFULLY);
-  } catch (err) {
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
@@ -138,44 +120,36 @@ async function submitMarksAndFeedback(req, res) {
     const response = await prisma.debate_response.findUnique({
       where: { id: response_id },
       include: {
-        debates: {
+        debate: {
           select: { total_marks: true }
         }
       }
     });
     if (!response) {
-      return errorResponse(req, res, 404, "Response not found.");
+      return errorResponse(req, res, 404, messages.RESPONSE_NOT_FOUND);
     }
-    const maxMarks = response.debates.total_marks;
+    const maxMarks = response.debate.total_marks;
     if (marks > maxMarks) {
-      return errorResponse(req,res,400,`Marks (${marks}) cannot exceed total marks (${maxMarks}).`);
+      return errorResponse(req, res, 400, `Marks (${marks}) cannot exceed total marks (${maxMarks}).`);
     }
     // Proceed if validation passes
     const result = await debateDao.giveMarksAndFeedback(response_id, marks, feedback);
-    return successResponse(req, res, result, 200, "Marks and feedback submitted successfully.");
+    return successResponse(req, res, result, 200, messages.MARKS_AND_FEEDBCK_SUCCESSFULLY);
   } catch (err) {
     console.error("submitMarksAndFeedback - error:", err);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
-
-
 // Like or Dislike a Response
 async function engageResponse(req, res) {
   try {
-    console.log("Request body:", req.body);
-
     const result = await debateDao.engageResponse(req.body);
-
-    console.log("Engagement result:", result);
-
-    res.json({ success: true, data: result });
-  } catch (error) {
-    console.error("Error in engageResponse:", error);
-    res.status(500).json({ success: false, errorMessage: "Server error" });
+    if (!result) return errorResponse(req, res, 404, messages.ENGAGEMENT_FAILED);
+    return successResponse(req, res, result, 200, messages.ENGAGEMENT_SUCCESSFUL);
+  } catch (err) {
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
-
 // Get Debate by ID
 async function getDebateById(req, res) {
   try {
@@ -190,27 +164,36 @@ async function getDebateById(req, res) {
 //get debate by id
 async function getMyDebateResponse(req, res) {
   try {
-    const { debate_id, user_id } = req.query;
+    const { debate_id, user_id } = req.params;
     if (!debate_id || !user_id) {
-      return errorResponse(req, res, 400, "debate_id and user_id are required");
+      return errorResponse(req, res, 400, messages.DEBATE_ID_REQUIRED);
     }
     const response = await debateDao.getUserResponseByDebateId(debate_id, user_id);
     if (!response) {
-      return errorResponse(req, res, 404, "No response found for this user in the specified debate.");
+      return errorResponse(req, res, 404, messages.RESPONSE_NOT_FOUND);
     }
-    return successResponse(req, res, response, 200, "Response fetched successfully");
+    return successResponse(req, res, response, 200, messages.RESPONSE_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error("getMyDebateResponse - error:", err);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
 
-
-// Update Debate
+//update debate
 async function updateDebate(req, res) {
   try {
     const debateId = req.params.debate_id;
-    const updated = await debateDao.updateDebate(debateId, req.body);
+    // Get user ID from token
+    const userId = req.user?.id;
+    if (!userId) {
+      return errorResponse(req, res, 401, messages.USER_ID_REQUIRED);
+    }
+    // Merge updated_by into the update data
+    const updateData = {
+      ...req.body,
+      updatedBy: userId
+    };
+    const updated = await debateDao.updateDebate(debateId, updateData);
     return successResponse(req, res, updated, 200, messages.DEBATE_UPDATED_SUCCESSFULLY);
   } catch (err) {
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
@@ -227,25 +210,34 @@ async function deleteDebate(req, res) {
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
-
 // Get Debate Analytics
 async function getDebateAnalytics(req, res) {
   try {
     console.log("Request params:", req.params);
-
     const debateId = req.params.debate_id;
     if (!debateId) {
       return errorResponse(req, res, 400, messages.DEBATE_ID_REQUIRED);
     }
-
     const result = await debateDao.getAnalyticDebate(debateId);
-
     console.log("Analytics result:", result);
-
     return successResponse(req, res, result, 200, messages.DEBATE_ANALYTICS_FETCHED);
   } catch (error) {
     console.error("Error in getDebateAnalytics:", error);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+}
+// status
+async function getParticipantStatus(req, res) {
+  try {
+    const { debate_id } = req.params;
+    if (!debate_id) {
+      return errorResponse(req, res, 400, "Debate ID is required");
+    }
+    const statuses = await debateDao.getDebateParticipantStatuses(debate_id);
+    return successResponse(req, res, statuses, 200, "Statuses fetched successfully");
+  } catch (err) {
+    console.error("getParticipantStatusesController - error:", err);
+    return errorResponse(req, res, 500, "Server error");
   }
 }
 
@@ -255,8 +247,6 @@ module.exports = {
   addParticipant,
   submitDebate,
   addResponse,
-  updateResponse,
-  deleteResponse,
   submitMarksAndFeedback,
   engageResponse,
   getDebateById,
@@ -264,5 +254,6 @@ module.exports = {
   deleteDebate,
   getDebateAnalytics,
   removeParticipant,
-  getMyDebateResponse
+  getMyDebateResponse,
+  getParticipantStatus
 };
