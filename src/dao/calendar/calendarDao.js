@@ -1,159 +1,241 @@
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+const scheduler = require('../../routes/cron/scheduler');
 
+//  Standalone function getAllEvents
+async function getAllEvents(filters) {
+  const events = await prisma.event.findMany({
+    where: filters,
+    include: {
+      recurrenceRule: true,
+    },
+  });
 
-// dao/calendarDao.js
-const { prisma } = require('../../config/prismaClient');
+  return events.map((event) => {
+    if (event.recurrenceRule) {
+      const occurrences = scheduler.generateOccurrences(
+        event,
+        new Date(),
+        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      );
+      event.occurrences = occurrences;
+    }
+    return event;
+  });
+}
+
+//  Standalone function listEvents
+async function listEvents() {
+  const events = await prisma.event.findMany({
+    include: {
+      recurrenceRule: true,
+    },
+  });
+
+  return events.map((event) => {
+    if (event.recurrenceRule) {
+      const occurrences = scheduler.generateOccurrences(
+        event,
+        new Date(),
+        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      );
+      event.occurrences = occurrences;
+    }
+    return event;
+  });
+}
 
 module.exports = {
-  // Event operations
-  async createEvent(data) {
-    return await prisma.event.create({ data });
-  },
-
-  async getAllEvents(filters) {
-    return await prisma.event.findMany({ where: filters });
-  },
-
-  async getEventById(id) {
-    return await prisma.event.findUnique({ where: { id } });
-  },
-
-  async updateEvent(id, data) {
-    return await prisma.event.update({ where: { id }, data });
-  },
-
-  async deleteEvent(id) {
-    return await prisma.event.delete({ where: { id } });
-  },
-   async getEvent(id) {
-    return await prisma.event.findUnique({ where: { id } });
-  },
-  async getEventsByGroupId(groupId) {
-  return await prisma.event.findMany({
-    where: { groupId },
-    include: {
-      creator: {
-        select: {
-          id: true,
-          first_name: true,
-          last_name: true,
-          email: true
-        }
-      },
-      participants: {
-        include: {
-          user: {
-            select: {
-              id: true,
-              first_name: true,
-              last_name: true,
-              email: true
+  createEvent: async (data) => {
+    return prisma.event.create({
+      data: {
+        title: data.title,
+        description: data.description,
+        startTime: new Date(data.startTime),
+        endTime: new Date(data.endTime),
+        // timeZone: data.timeZone,
+        creatorId: data.creatorId,
+        groupId: data.groupId,
+        calendarType: data.calendarType,
+        visibility: data.visibility,
+        recurrenceRule: data.recurrenceRule
+          ? {
+              create: {
+                frequency: data.recurrenceRule.frequency,
+                interval: data.recurrenceRule.interval,
+                endDate: data.recurrenceRule.endDate,
+              },
             }
-          }
-        }
+          : undefined,
       },
-      reminders: true
+      include: {
+        recurrenceRule: true,
+      },
+    });
+  },
+
+  getEventById: async (eventId) => {
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      include: {
+        recurrenceRule: true,
+      },
+    });
+
+    if (event && event.recurrenceRule) {
+      const occurrences = scheduler.generateOccurrences(
+        event,
+        new Date(),
+        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      );
+      event.occurrences = occurrences;
     }
+
+    return event;
+  },
+
+  updateEvent: async (eventId, data) => {
+    return prisma.event.update({
+      where: { id: eventId },
+      data: {
+        title: data.title,
+        description: data.description,
+        startTime: data.startTime,
+        endTime: data.endTime,
+        // timeZone: data.timeZone,
+        groupId: data.groupId,
+        recurrenceRule: data.recurrenceRule
+          ? {
+              upsert: {
+                create: {
+                  frequency: data.recurrenceRule.frequency,
+                  interval: data.recurrenceRule.interval,
+                  endTime: data.recurrenceRule.endTime,
+                },
+                update: {
+                  frequency: data.recurrenceRule.frequency,
+                  interval: data.recurrenceRule.interval,
+                  endTime: data.recurrenceRule.endTime,
+                },
+              },
+            }
+          : undefined,
+      },
+      include: {
+        recurrenceRule: true,
+      },
+    });
+  },
+
+  deleteEvent: async (eventId) => {
+    // Remove it once cascading delete is done
+    await prisma.recurrenceRule.deleteMany({
+      where: { eventId },
+    });
+    await prisma.eventParticipant.deleteMany({
+      where: { eventId },
+    });
+    await prisma.reminder.deleteMany({
+      where: { eventId },
+    });
+
+    return prisma.event.delete({
+      where: { id: eventId },
+    });
+  },
+
+  createRecurringEvent: async (data) => {
+    return prisma.event.create({
+      data: {
+        ...data,
+        recurrenceRule: {
+          create: data.recurrenceRule,
+        },
+      },
+      include: { recurrenceRule: true },
+    });
+  },
+
+  // deleteRecurringEvent: async (eventId) => {
+  //   return prisma.event.delete({
+  //     where: { id: eventId },
+  //   });
+  // },
+  
+  deleteRecurringEvent: async (eventId) => {
+  return prisma.$transaction([
+    prisma.recurrence_rule.deleteMany({
+      where: { eventId: eventId },
+    }),
+    prisma.event.delete({
+      where: { id: eventId },
+    }),
+  ])
+},
+
+  getAllRecurringEvents: async () => {
+    return prisma.event.findMany({
+      where: {
+        recurrenceRule: { isNot: null },
+      },
+      include: { recurrenceRule: true },
+    });
+  },
+
+  getRecurrenceRule: async (eventId) => {
+    return prisma.recurrence_rule.findUnique({
+      where: { eventId: eventId },
+    });
+  },
+  //remove it once cascading is done 
+  // updateRecurringEvent: async (eventId, data) => {
+  //   const { recurrenceRule, ...eventData } = data;
+
+  //   const updatedEvent = await prisma.event.update({
+  //     where: { id: parseInt(eventId) },
+  //     data: eventData,
+  //     include: { recurrenceRule: true },
+  //   });
+
+  //   if (recurrenceRule) {
+  //     await prisma.recurrenceRule.update({
+  //       where: { eventId: eventId },
+  //       data: recurrenceRule,
+  //     });
+  //   }
+
+  //   return prisma.event.findUnique({
+  //     where: { id: eventId },
+  //     include: { recurrenceRule: true },
+  //   });
+  // },
+
+updateRecurringEvent: async (eventId, data) => {
+  const { recurrenceRule, ...eventData } = data;
+
+  // Update the event
+  const updatedEvent = await prisma.event.update({
+    where: { id: eventId },
+    data: eventData,
+    include: { recurrenceRule: true },
+  });
+
+  // Update the recurrence rule if provided
+  if (recurrenceRule) {
+    await prisma.recurrence_rule.update({
+      where: { eventId: eventId },
+      data: recurrenceRule,
+    });
+  }
+
+  // Return the updated event
+  return prisma.event.findUnique({
+    where: { id: eventId },
+    include: { recurrenceRule: true },
   });
 },
 
-  // Participants
-  async addParticipants(eventId, participants) {
-    return await prisma.$transaction(
-      participants.map(p =>
-        prisma.eventParticipant.upsert({
-          where: {
-            eventId_userId: {
-              eventId,
-              userId: p.userId
-            }
-          },
-          update: { role: p.role },
-          create: {
-            eventId,
-            userId: p.userId,
-            role: p.role
-          }
-        })
-      )
-    );
-  },
-
-  async addSingleParticipant(eventId, userId, role) {
-    return await prisma.eventParticipant.upsert({
-      where: {
-        eventId_userId: {
-          eventId,
-          userId
-        }
-      },
-      update: { role },
-      create: {
-        eventId,
-        userId,
-        role
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            email: true
-          }
-        }
-      }
-    });
-  },
-
-  async getParticipants(eventId) {
-    return await prisma.eventParticipant.findMany({
-      where: { eventId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            email: true
-          }
-        }
-      }
-    });
-  },
-
-   async removeParticipant(eventId, userId) {
-     return await prisma.eventParticipant.delete({
-       where: {
-         eventId_userId: {
-           eventId,
-           userId
-         }
-       }
-     });
-   },
-
-  async getEvent(eventId) {
-     return await prisma.event.findUnique({ where: { id: eventId } });
-   },
-   async getUser(userId) {
-     return await prisma.users.findUnique({ where: { id: userId } });
-   },
-
-   // Reminders
-async createReminder(data) {
-  return await prisma.reminder.create({ data });
-},
-async getRemindersByEvent(eventId) {
-  return await prisma.reminder.findMany({ where: { eventId } });
-},
-async getRemindersByUser(userId) {
-  return await prisma.reminder.findMany({ where: { userId } });
-},
-async getAllReminders() {
-  return await prisma.reminder.findMany();
-},
-async deleteReminder(id) {
-  return await prisma.reminder.delete({ where: { id } });
-}
-
+  // Standalone helpers
+  listEvents,
+  getAllEvents,
 };

@@ -19,8 +19,13 @@ router.delete('/:id', controller.deleteEvent);
 //get all the events for a particular group
 router.get('/groupevent/:groupId', controller.getEventsByGroup);
 
-// Uncomment if recurrence/export needed
-// router.get('/:id/recurrence', controller.getRecurrenceRule);
+router.post('/recurring', controller.createRecurringEvent);
+router.delete('/recurring/:id', controller.deleteRecurringEvent);
+router.get('/recurring', controller.getAllRecurringEvents);
+router.get('/:id/recurrence', controller.getRecurrenceRule);
+router.patch('/recurring/:id', controller.updateRecurringEvent);
+
+// Uncomment for export support
 // router.get('/:id/export', controller.exportICal);
 
 module.exports = router;
