@@ -10,7 +10,7 @@ exports.addParticipants = async (req, res) => {
       return res.status(400).json({ error: 'Invalid input', message: messages.INVALID_PARTICIPANT_ARRAY });
     }
 
-    const event = await calendarDao.getEvent(id);
+    const event = await calendarDao.getEventById(id);
     if (!event) {
       return res.status(404).json({ error: messages.EVENT_NOT_FOUND });
     }
@@ -20,14 +20,14 @@ exports.addParticipants = async (req, res) => {
         return res.status(400).json({ error: messages.MISSING_PARTICIPANT_FIELDS });
       }
 
-      const user = await calendarDao.getUser(p.userId);
+      const user = await calendarDao.getUserById(p.userId);
       if (!user) {
         return res.status(404).json({ error: messages.USER_NOT_FOUND, message: `User ${p.userId} not found` });
       }
     }
 
     const results = await calendarDao.addParticipants(id, participants);
-    res.status(201).json({ message: messages.PARTICIPANTS_ADDED, data: results });
+    res.status(201).json({ message: messages.PARTICIPANT_ADDED, data: results });
 
   } catch (error) {
     console.error('Error adding participants:', error);
@@ -67,7 +67,7 @@ exports.getParticipants = async (req, res) => {
   const { eventId } = req.params;
 
   try {
-    const event = await calendarDao.getEvent(eventId);
+    const event = await calendarDao.getEventById(eventId);
     if (!event) {
       return res.status(404).json({ error: messages.EVENT_NOT_FOUND });
     }
@@ -85,12 +85,12 @@ exports.removeParticipant = async (req, res) => {
   const { eventId, userId } = req.params;
 
   try {
-    const event = await calendarDao.getEvent(eventId);
+    const event = await calendarDao.getEventById(eventId);
     if (!event) {
       return res.status(404).json({ error: messages.EVENT_NOT_FOUND });
     }
 
-    const user = await calendarDao.getUser(userId);
+    const user = await calendarDao.getUserById(userId);
     if (!user) {
       return res.status(404).json({ error: messages.USER_NOT_FOUND });
     }

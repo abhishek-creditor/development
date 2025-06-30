@@ -129,10 +129,10 @@ module.exports = {
 
   deleteEvent: async (eventId) => {
     // Remove it once cascading delete is done
-    await prisma.recurrenceRule.deleteMany({
+    await prisma.recurrence_rule.deleteMany({
       where: { eventId },
     });
-    await prisma.eventParticipant.deleteMany({
+    await prisma.event_participant.deleteMany({
       where: { eventId },
     });
     await prisma.reminder.deleteMany({
@@ -234,6 +234,75 @@ updateRecurringEvent: async (eventId, data) => {
     include: { recurrenceRule: true },
   });
 },
+getUserById: async (userId) => {
+  return prisma.users.findUnique({
+    where: { id: userId },
+  });
+},
+addParticipants: async (eventId, participants) => {
+  return prisma.event_participant.createMany({
+    data: participants.map((p) => ({
+      eventId: eventId,
+      userId: p.userId,
+      role: p.role || "VIEWER",
+    })),
+    skipDuplicates: true,
+  });
+},
+removeParticipant: async (eventId, userId) => {
+  return prisma.event_participant.delete({
+    where: {
+      eventId_userId: {
+        eventId: eventId,
+        userId: userId,
+      },
+    },
+  });
+},
+getParticipants: async (eventId) => {
+  return prisma.event_participant.findMany({
+    where: { eventId },
+    include: {
+      user: true,  
+    },
+  });
+},
+createReminder: async (data) => {
+  return prisma.reminder.create({
+    data: {
+      eventId: data.eventId,
+      userId: data.userId,
+      triggerTime: data.triggerTime,
+      method: data.method,
+    },
+  });
+},
+deleteReminder: async (reminderId) => {
+  return prisma.reminder.delete({
+    where: { id: reminderId },
+  });
+},
+getAllReminders: async (eventId) => {
+  return prisma.reminder.findMany({
+    where: { eventId },
+    orderBy: { triggerTime: 'asc' },
+  });
+},
+ updateReminder: async (reminderId, data) => {
+    return prisma.reminder.update({
+      where: { id: reminderId },
+      data,
+    });
+  },
+   getRemindersByEvent: async (eventId) => {
+    return prisma.reminder.findMany({
+      where: {
+        eventId: eventId,
+      },
+    });
+  },
+
+
 
   // Standalone helpers
   listEvents,
