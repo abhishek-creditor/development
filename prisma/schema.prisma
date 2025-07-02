@@ -28,10 +28,10 @@ model users {
   createdBy     String?            @db.VarChar(150)
   updatedBy     String?            @db.VarChar(150)
 
-  Chat_message_Chat_message_receiver_idTousers chat_message[]          @relation("Chat_message_receiver_idTousers")
-  Chat_message_Chat_message_sender_idTousers   chat_message[]          @relation("Chat_message_sender_idTousers")
-  conversations_conversations_user1_idTousers  conversations[]         @relation("conversations_user1_idTousers")
-  conversations_conversations_user2_idTousers  conversations[]         @relation("conversations_user2_idTousers")
+  receiver                                     chat_message[]         @relation("receiver_messages")
+  sender                                       chat_message[]         @relation("sender_messages")
+  conversations_sender                         conversations[]        @relation("User1Conversations")
+  conversations_receiver                       conversations[]        @relation("User2Conversations")
   group_messages_sent                          group_message[]         @relation("UserMessages")
   course_admins                                course_admins[]
   course_instructors                           course_instructors[]
@@ -511,25 +511,25 @@ model notifications {
 }
 
 model chat_message {
-  id                                    String        @id
-  sender_id                             String
-  receiver_id                           String
-  content                               String
-  timeStamp                             DateTime      @default(now()) @db.Timestamptz(6)
-  conversation_id                       String
-  conversation                          conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
-  users_Chat_message_receiver_idTousers users         @relation("Chat_message_receiver_idTousers", fields: [receiver_id], references: [id], onDelete: Cascade)
-  users_Chat_message_sender_idTousers   users         @relation("Chat_message_sender_idTousers", fields: [sender_id], references: [id], onDelete: Cascade)
+  id              String        @id @default(uuid())
+  sender_id       String
+  receiver_id     String
+  content         String
+  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
+  conversation_id String
+  conversation    conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
+  sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
 model conversations {
-  conv_id                             String         @id
-  subject                             String
-  user1_id                            String
-  user2_id                            String
-  chat_message                        chat_message[]
-  users_conversations_user1_idTousers users          @relation("conversations_user1_idTousers", fields: [user1_id], references: [id], onDelete: Cascade)
-  users_conversations_user2_idTousers users          @relation("conversations_user2_idTousers", fields: [user2_id], references: [id], onDelete: Cascade)
+  conv_id      String         @id
+  subject      String
+  user1_id     String
+  user2_id     String
+  cov_messages chat_message[]
+  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
+  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
 }
 
 model assignments {
