@@ -13,6 +13,7 @@ const {
 const { uploadMiddleware } = require('../../middleware/uploadMiddleware');
 const { getMyCourses, getMyCourseById } = require('../../controllers/user/userCourseController');
 
+const {getAllEssays, ShowIndividualEssay, showEssayTopic, submitEssay } = require('../../controllers/user/userEssayController');
 
 // Apply auth middleware to all routes
 router.use(verifyToken);
@@ -36,9 +37,9 @@ router.get('/course/modules/:id/assessment/assignment/:assignmentid/questions', 
 router.post('/course/modules/:id/assessment/assignment/:assignmentid/submit', submitAssignment);
 
 //Essay Routes 
-router.get('/course/modules/:id/assessment/essay/all-essays', getAllEssays);
-router.get('/course/modules/:id/assessment/essay/:essayid/view', ShowIndividualEssay);
-router.get('/course/modules/:id/assessment/essay/:essayid/topic', ShowIndividualEssay);
-router.post('/course/modules/:id/assessment/essay/:essayid/submit', submitEssay);
+router.get('/course/modules/:moduleid/assessment/essay/all-essays', getAllEssays);
+router.get('/course/modules/:moduleid/assessment/essay/:essayid/view', ShowIndividualEssay);
+router.get('/course/modules/:moduleid/assessment/essay/:essayid/topic', showEssayTopic);
+router.post('/course/modules/:moduleid/assessment/essay/:essayid/submit', submitEssay);
 
 module.exports = router;

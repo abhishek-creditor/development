@@ -44,7 +44,7 @@ const submitAssignment = async(req, res)=>{
      try{
         let assignmentid = req.params.assignmentid;
         let Url = req.body.url;
-        let AdditionalNotes = req.body.AdditionalNotes;
+        let additional_notes = req.body.additional_notes;
         let userid = req.user.id;
         console.log(userid);
         
@@ -52,7 +52,7 @@ const submitAssignment = async(req, res)=>{
           return errorResponse(req, res, 500, "Url of assignment not defined");
         }
 
-        await saveAssignmentSubmission(assignmentid, Url ,AdditionalNotes, userid);
+        await saveAssignmentSubmission(assignmentid, Url ,additional_notes, userid);
 
         return successResponse(req, res, Url , 200, "Assignment submitted sucessfully");
      }

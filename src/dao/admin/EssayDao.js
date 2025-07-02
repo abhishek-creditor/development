@@ -1,5 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
-const { essay_submissions } = require('../../config/prismaClient');
+const { essay_submissions, essays } = require('../../config/prismaClient');
 const prisma = new PrismaClient();
 
 const insertEssayData = async(Essaydata)=>{
@@ -24,67 +24,35 @@ const fetchEssay = async(essayid)=>{
     })
 }
 
+const updateEssayData = async(essayid, title , description , topic , wordlimit , time_limit , difficulty)=>{
+    return await prisma.essays.update({
+        where : {
+            essay_id : essayid
+        },
+        data : {
+            title : title,
+            description : description,
+            topic : topic,
+            word_limit : wordlimit,
+            time_limit : time_limit,
+            difficulty : difficulty,
+            max_points : true,
+        }
+    })
+}
 
 const fetchOverViewDetails = async(essayid)=>{
-  let totalsubmission =  await prisma.essays.findUnique({
+    return await prisma.essays.findUnique({
         where : {
-            id : essayid
-        },
-        include: {
-          _count: {
-            select: { essay_submissions: true },
-    },
-  },
- })
-
- let SubmisionsCompleted = await prisma.essays.findUnique({
-        where : {
-            id : essayid
-        },
-        include: {
-            _count:{
-                select: { 
-                    essay_submissions: {where : {submission_status : 'COMPLETE'}}
-                },
-            }
+            id : essayid,
         }
- })
+  })
 
-
- let SubmisionsPending = await prisma.essays.findUnique({
-        where : {
-            id : essayid
-        },
-        include: {
-            _count:{
-                select: { 
-                    essay_submissions: {where : {submission_status : 'PENDING'}}
-                },
-            }
-        }
- })
-
-
- let SubmisionsNotattempted = await prisma.essays.findUnique({
-        where : {
-            id : essayid
-        },
-        include: {
-            _count:{
-                select: { 
-                    essay_submissions: {where : {submission_status : 'NOTATTEMPTED'}}
-                },
-            }
-        }
- })
-
-let overViewdetails = {totalsubmission, SubmisionsCompleted, SubmisionsPending, SubmisionsNotattempted}; 
- return overViewdetails;
 }
 
 
 const fetchScores = async(essayid)=>{
-    return await prisma.essay_submissions.findMany({
+let studentScores = await prisma.essay_submissions.findMany({
         where : {
             essay_id : essayid
         },
@@ -94,7 +62,7 @@ const fetchScores = async(essayid)=>{
             grading_status: true,
             time_spent: true,
             word_count : true,
-            submittedAt: true,
+            submitted_at: true,
         },
         include : {
             student :{
@@ -107,38 +75,85 @@ const fetchScores = async(essayid)=>{
             }
         }
     })
-}
 
-
-const fetchSubmissions = async(essayid)=>{
-let submissions = await prisma.essay_submissions.findMany({
-        where : {
-            essay_id : essayid
-        },
-        select : {
-            score : true,
-            time_spent: true,
-            word_count : true,
-            submittedAt: true,
-            submission_status: true,
-        },
-        include : {
-            student :{
-                select :{
-                    first_name: true,
-                    last_name : true,
-                    email : true,
-                    image: true
-                }
-            }
-        }
-    })
-
- let totalEnrolled = await prisma.essay_submissions.count({
+ let totalsubmissions = await prisma.essay_submissions.count({
     where : {
         essay_id : essayid
     }
- })  
+ })
+
+
+ let gradedSubmissions = await prisma.essay_submissions.count({
+    where : {
+        AND : [
+            {essay_id : essayid},
+            {grading_status : 'GRADED'},
+        ]
+    }
+ })
+
+ let pendingForGradingSubmissions = totalsubmissions - gradedSubmissions;
+
+ let scoreSectionData = {studentScores , totalsubmissions, gradedSubmissions , pendingForGradingSubmissions};
+ return scoreSectionData;
+}
+
+
+const fetchSubmissions = async(essayid, courseid)=>{
+
+const StudentSubmissionStatus = await prisma.user_course_access.findMany({
+  where: {
+    course_id: courseid,
+  },
+  include: {
+    user: { 
+      select: {
+        first_name: true,
+        last_name: true,
+        email: true,
+        image: true,
+        essay_submission: {
+                where: {
+                    essay_id: essayId 
+                },
+                select: {
+                    submitted_at: true,
+                    score: true,
+                    time_spent: true,
+                    word_count: true,
+          }
+        }
+      }
+    }
+  }
+});
+
+const allStudentSubmissionStatus = StudentSubmissionStatus.map((res) => {
+  const hasSubmitted = res.user.essay_submission.length > 0;
+
+  return {
+    first_name: res.user.first_name,
+    last_name: res.user.last_name,
+    email: res.user.email,
+    image: res.user.image,
+    submissionStatus: hasSubmitted ? "COMPLETED" : "NOT ATTEMPTED",
+    essay_submission: hasSubmitted ? res.user.essay_submission[0] : null
+  };
+}); 
+
+// let allStudentSubmissionStatus =  StudentSubmissionStatus.map((res)=>{
+//     if(res.user.essay_submission.length > 0){
+//        return res.user.submissionStatus = "COMPLETED"
+//     }else {
+//       return  res.user.submissionStatus = "PENDING";
+//     }
+// })
+
+ let totalStudentsEnrolled = await prisma.user_course_access.count({
+            where : {
+                course_id : courseid,
+            }
+ }) 
 
  let StatusComplete = await prisma.essay_submissions.count({
     where : {
@@ -149,19 +164,10 @@ let submissions = await prisma.essay_submissions.findMany({
     }
  })
 
- let StatusNotAttempted = await prisma.essay_submissions.count({
-    where : {
-        AND : [
-            {essay_id : essayid},
-            {submission_status : 'NOTATTEMPTED'}
-        ]
-    }
- })
-
-
- let submissionStatus = {totalEnrolled,StatusComplete, StatusNotAttempted }
-
- let submissionData = { submissions, submissionStatus};
+    let StatusNotAttempted = totalStudentsEnrolled- StatusComplete;
+ let submissionStatistics = {totalStudentsEnrolled, StatusComplete, StatusNotAttempted }
+ 
+ let submissionData = { allStudentSubmissionStatus, submissionStatistics};
  return submissionData;
 }
 
@@ -170,6 +176,22 @@ const fetchSubmittedEssay = async(Submissionid)=>{
     return await prisma.essay_submissions.findUnique({
         where : {
             id : Submissionid
+        },
+        select : {
+            text : true,
+        },
+        include : {
+            student : {
+                select : {
+                    first_name: true,
+                    last_name : true,
+                    email : true,
+                    image : true,
+                    submitted_at: true,
+                    time_spent: true,
+                    word_count : true,
+                }
+            }
         }
     })
 }
@@ -181,9 +203,75 @@ const StoreGrades = async(submissionid, score, feedback)=>{
         },
         data: {
             score: score,
-            feedback: feedback
+            feedback: feedback,
+            grading_status : 'GRADED'
         },
     })
 }
 
-module.exports = {insertEssayData ,fetchAllEssay, fetchEssay, fetchOverViewDetails, fetchScores, fetchSubmissions , fetchSubmittedEssay, StoreGrades};
+
+const fetchAnalytics = async(essayid, courseid)=>{
+    let averageScore = await prisma.essay_submissions.aggregate({
+        _avg : {
+            score : true,
+        },
+        where : {
+            essay_id : essayid
+        }
+    })
+
+    let highestScore = await prisma.essay_submissions.aggregate({
+        _max : {
+            score : true,
+        },
+        where : {
+            essay_id : essayid
+        }
+    })
+
+    let lowestScore = await prisma.essay_submissions.aggregate({
+        _min : {
+            score : true,
+        },
+        where : {
+            essay_id : essayid
+        }
+    })
+
+     let totalStudents = await prisma.user_course_access.count({
+            where : {
+                course_id : courseid,
+            }
+     })
+
+     let totalsubmissions = await prisma.essay_submissions.count({
+        where : {
+            essay_id : essayid
+        }
+     })
+
+    let completionRate = (totalsubmissions / totalStudents)*100;
+
+
+    let avgWordCount = await prisma.essay_submissions.aggregate({
+        _avg : {
+            word_count : true,
+        },
+        where : {
+            essay_id : essayid
+        }
+    })
+
+    let averageTimeSpent = await prisma.essay_submissions.aggregate({
+        _avg : {
+            time_spent : true,
+        },
+        where : {
+            essay_id : essayid
+        }
+    })
+  let AnalyticsData = {averageScore , highestScore,  lowestScore, totalStudents, totalsubmissions,  completionRate,  avgWordCount, averageTimeSpent}
+  return AnalyticsData;
+}
+
+module.exports = {insertEssayData ,fetchAllEssay, fetchEssay,updateEssayData, fetchOverViewDetails, fetchScores, fetchSubmissions , fetchSubmittedEssay, StoreGrades, fetchAnalytics};
