@@ -61,6 +61,9 @@ model users {
   essay_submission                             essay_submissions[]
   support_tickets support_ticket[]
   ticket_replies ticket_reply[]
+  certificates         certificates[]
+  user_badges          user_badges[]
+  user_logins          user_logins[]
 
   @@index([email])
   @@index([last_login])
@@ -224,6 +227,7 @@ model courses {
   order_items        order_items[]
   user_course_access user_course_access[]
   resources          resource[]
+  certificates         certificates[]
 
   @@index([instructor_id])
   @@index([course_status])
@@ -838,12 +842,12 @@ model essay_submissions{
 model support_ticket {
   id           String         @id @default(uuid())
   student_id   String
-  category     ticket_category
-  priority     ticket_priority
+  category     TicketCategory
+  priority     TicketPriority
   subject      String
   description  String
   attachments  String?        // JSON array of Cloudinary URLs
-  status       ticket_status  @default(PENDING)
+  status       TicketStatus  @default(PENDING)
   created_at   DateTime       @default(now()) @db.Timestamptz(6)
   updated_at   DateTime       @updatedAt @db.Timestamptz(6)
 
@@ -866,6 +870,48 @@ model ticket_reply {
 
   @@index([ticket_id])
   @@index([sender_id])
+}
+
+model certificates {
+id                     String    @id @default(uuid())
+user_id                String
+course_id              String
+issued_at              DateTime  @default(now())
+certificateUrl         String
+
+uniqueCode             String   @unique 
+
+user          users     @relation(fields: [user_id], references: [id])
+course        courses   @relation(fields: [course_id], references: [id])
+
+@@unique([user_id, course_id]) 
+}
+
+model badges {
+id          String   @id @default(uuid())
+title       String   @db.VarChar(150)
+criteria    String   
+icon        String
+user_badges          user_badges[]   
+}
+
+model user_badges {
+id          String   @id @default(uuid())
+badge_id    String
+user_id     String
+issue_date  DateTime @default(now())
+
+badge       badges   @relation(fields: [badge_id], references: [id])
+user        users    @relation(fields: [user_id], references: [id])
+
+@@index([user_id])
+}
+
+model user_logins {
+id        String   @id @default(uuid())
+user_id   String
+login_at  DateTime @default(now())
+user      users    @relation(fields: [user_id], references: [id])
 }
 
 
@@ -1036,7 +1082,7 @@ enum EssayGradingStatus{
   PENDING
 }
 
-enum ticket_category {
+enum TicketCategory {
   TECHNICAL_SUPPORT
   BILLING_PAYMENTS
   ACCOUNT_ISSUES
@@ -1044,13 +1090,13 @@ enum ticket_category {
   OTHER
 }
 
-enum ticket_priority {
+enum TicketPriority {
   LOW
   MEDIUM
   HIGH
 }
 
-enum ticket_status {
+enum TicketStatus {
   PENDING
   IN_PROGRESS
   RESOLVED
