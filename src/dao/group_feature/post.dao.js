@@ -1,6 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const { v4: uuidv4 } = require('uuid');
+
 exports.createPost = async ({ group_id, user_id, title, content, type, media_url, is_pinned }) => {
   return await prisma.group_post.create({
     data: {
@@ -15,13 +16,14 @@ exports.createPost = async ({ group_id, user_id, title, content, type, media_url
     },
   });
 };
+
 exports.getGroupPosts = async (group_id) => {
   return await prisma.group_post.findMany({
     where: { group_id },
     include: {
-      users: true,
-      comment: true,
-      like: true
+      user: true,        // ✅ Correct relation
+      comments: true,    // ✅ Correct plural
+      likes: true        // ✅ Correct plural
     },
     orderBy: {
       createdAt: 'desc'
@@ -36,9 +38,9 @@ exports.getGroupAnnouncements = async (group_id) => {
       type: 'ANNOUNCEMENT'
     },
     include: {
-      users: true,
-      comment: true,
-      like: true
+      user: true,       // ✅
+      comments: true,   // ✅
+      likes: true       // ✅
     },
     orderBy: {
       createdAt: 'desc'

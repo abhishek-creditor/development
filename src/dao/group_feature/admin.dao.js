@@ -4,11 +4,11 @@ const prisma = new PrismaClient();
 exports.getAllGroupAdmins = async () => {
   return await prisma.group_member.findMany({
     where: {
-      role: 'ADMIN',
+      role: 'ADMIN'
     },
     include: {
-      users: true,
-      groups: true
+      user: true,   // ✅ correct
+      group: true   // ✅ correct (not "groups")
     }
   });
 };

@@ -32,24 +32,27 @@ exports.addMember = async (req, res) => {
 };
 
 exports.getMembersByGroup = async (req, res) => {
-  const { group_id } = req.params;
-
   try {
+    const { group_id } = req.params;
+
     const members = await prisma.group_member.findMany({
       where: { group_id },
       include: {
-        users: true,
-      },
+        user: true  // ✅ include related user details
+      }
     });
 
-    res.status(200).json({ success: true, members });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(200).json({ success: true, data: members });
+  } catch (err) {
+    console.error("Error fetching group members:", err);
+    res.status(500).json({ success: false, message: err.message });
   }
 };
+
 exports.removeMember = async (req, res) => {
   try {
-    const { user_id, group_id } = req.body;
+    const user_id = req.user?.id;
+    const group_id = req.query.group_id;
 
     if (!user_id || !group_id) {
       return res.status(400).json({ success: false, message: "Missing fields" });
@@ -69,4 +72,3 @@ exports.removeMember = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
-

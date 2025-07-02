@@ -41,7 +41,7 @@ module.exports.getGroupAnnouncements = async (req, res) => {
   }
 };
 
-// Get a single announcement by ID
+
 module.exports.getAnnouncementById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -63,7 +63,7 @@ module.exports.getAnnouncementById = async (req, res) => {
   }
 };
 
-// Delete announcement
+
 module.exports.deleteAnnouncement = async (req, res) => {
   try {
     const { id } = req.params;

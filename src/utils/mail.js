@@ -1,9 +1,7 @@
-// src/helpers/email/mail.js
-
 const nodemailer = require("nodemailer");
+// const config = require("../config/");
 require("dotenv").config();
 
-// SMTP transporter configuration for Gmail
 const smtpConfig = {
   host: 'smtp.gmail.com',
   port: 465,

@@ -1,8 +1,6 @@
 const userCourseDao = require("../../dao/user/userCourse")
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require("../../utils/messages");
-
-
 const getMyCourses = async (req, res) => {
     try {
         const userId = req.user.id;

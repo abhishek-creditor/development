@@ -1,5 +1,4 @@
 module.exports = {
-  // Success messages
   OTP_SEND_SUCCESSFULLY:"OTP send successfully",
   SUCCESS:"Success",
   OTP_RESENT_SUCCESSFULLY:"otp resend successfully",
@@ -65,6 +64,11 @@ module.exports = {
   PROFILE_FETCH:"User profile retrieved successfully",
   IMAGE_UPDATE_SUCCESSFUL:"Profile image updated successfully",
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
+  CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
+  CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+  
+
+
   // Error messages
   USER_ALREADY_EXIST: "User already exist",
   SERVER_ERROR: "Server error",
@@ -120,6 +124,13 @@ module.exports = {
   NO_IMAGE_PROVIDED:"No image file is provided",
   USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
   COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
+  FILE_SIZE_TOO_LARGE:"File size cannot be larger than 5MB",
+  FILE_UPLOAD_ERROR:"Error uploading file",
+  PLEASE_UPLOAD_IMAGE_FILE:"Please upload an image file",
+ UPDATE_COURSES_ERROR:'Can only modify catalogs containing courses all in DRAFT or all in PUBLISHED status',
+ REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
+ DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
+ CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,
@@ -136,32 +147,33 @@ module.exports = {
   ANNOUNCEMENT_FETCHED: 'Announcement fetched successfully',
   ANNOUNCEMENT_NOT_FOUND: 'Announcement not found',
   ANNOUNCEMENT_DELETED: 'Announcement deleted successfully',
-  GROUP_CREATED: "Group created successfully.",
-  GROUP_UPDATED: "Group updated successfully.",
-  GROUP_DELETED: "Group deleted successfully.",
-  GROUP_FETCHED: "Group fetched successfully.",
-  GROUPS_FETCHED: "Groups fetched successfully.",
-  // Group Error Messages
-  GROUP_NOT_FOUND: "Group not found.",
-  ID_REQUIRED: "ID is required.",
-  MISSING_REQUIRED_FIELDS: "Missing required fields: name and created_by.",
-  SERVER_ERROR: "Internal server error.",
-  MESSAGE_SENT_SUCCESSFULLY: "Message sent successfully.",
-  MESSAGES_FETCHED_SUCCESSFULLY: "Messages fetched successfully.",
-  GROUP_ID_REQUIRED: "Group ID is required.",
-  POST_CREATED: 'Post created successfully.',
-  POSTS_FETCHED_SUCCESSFULLY: 'Posts fetched successfully.',
-  GROUP_ID_REQUIRED: 'Group ID is required.',
-  LIKE_ADDED: 'Post liked successfully',
-  LIKE_REMOVED: 'Like removed successfully',
-  ALREADY_LIKED: 'You have already liked this post',
-  LIKE_COUNT_FETCHED_SUCCESSFULLY: 'Like count fetched successfully.',
-  COMMENT_ADDED: 'Comment added successfully',
-  COMMENT_FETCHED: 'Comments fetched successfully',
+  MISSING_FIELDS: "Required fields are missing",
+  POST_FETCHED: "Posts fetched successfully",
+  POST_DELETED: "Post deleted successfully",
+SERVER_ERROR: "Internal server error",
+GROUP_CREATED: "Group created successfully.",
+GROUP_UPDATED: "Group updated successfully.",
+GROUP_DELETED: "Group deleted successfully.",
+GROUP_FETCHED: "Group fetched successfully.",
+GROUPS_FETCHED: "Groups fetched successfully.",
+// Group Error Messages
+GROUP_NOT_FOUND: "Group not found.",
+ID_REQUIRED: "ID is required.",
+MISSING_REQUIRED_FIELDS: "Missing required fields: name and created_by.",
+MESSAGE_SENT_SUCCESSFULLY: "Message sent successfully.",
+MESSAGES_FETCHED_SUCCESSFULLY: "Messages fetched successfully.",
+GROUP_ID_REQUIRED: "Group ID is required.",
+POST_CREATED: 'Post created successfully.',
+POSTS_FETCHED_SUCCESSFULLY: 'Posts fetched successfully.',
+LIKE_ADDED: 'Post liked successfully',
+LIKE_REMOVED: 'Like removed successfully',
+ALREADY_LIKED: 'You have already liked this post',
+LIKE_COUNT_FETCHED_SUCCESSFULLY: 'Like count fetched successfully.',
+COMMENT_ADDED: 'Comment added successfully',
+COMMENT_FETCHED: 'Comments fetched successfully',
 COMMENT_DELETED: 'Comment deleted successfully',
 ADMIN_FETCHED: "Admins fetched successfully",
 FAILED_TO_FETCH_ADMINS: "Failed to fetch admins"
-
 
 
 

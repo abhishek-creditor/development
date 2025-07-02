@@ -1,6 +1,5 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const crypto = require("crypto");
 const {
   generateToken,
   clearToken,
@@ -16,6 +15,11 @@ const {
   updatePassword,
   checkEmailOrPhone,
 } = require("../../dao/auth/auth.js");
+const crypto = require("crypto");
+
+const { sendMail } = require('../../utils/mail.js');
+
+
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
@@ -39,12 +43,10 @@ const registerUser = async (req, res) => {
     }
 
     const otp = crypto.randomInt(100000, 999999).toString();
+    await storeOTP(email, otp, 300); // 5 minutes TTL
 
-    // Store OTP with 300 seconds TTL (5 minutes)
-    await storeOTP(email, otp, 300);
-    sendOTP(email, otp).catch((err) => {
-      console.error(`Error sending OTP email to ${email}:`, err);
-    });
+    // Send OTP
+    await sendMail(email,`OTP Verification`, `Your OTP for email verification is ${otp}` );
 
     res.status(201).json({
       success: true,

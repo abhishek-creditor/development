@@ -17,8 +17,9 @@ exports.getCommentsByPost = async (post_id) => {
   return await prisma.comment.findMany({
     where: { post_id },
     include: {
-      users: true
-    },
+  user: true,  
+}
+,
     orderBy: {
       createdAt: 'desc'
     }
