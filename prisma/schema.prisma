@@ -59,6 +59,8 @@ model users {
   eventParticipant                             event_participant[]
   eventReminder                                reminder[]
   essay_submission                             essay_submissions[]
+  support_tickets support_ticket[]
+  ticket_replies ticket_reply[]
 
   @@index([email])
   @@index([last_login])
@@ -833,6 +835,39 @@ model essay_submissions{
   @@unique([essay_id, student_id]) // one submission per student
 }
 
+model support_ticket {
+  id           String         @id @default(uuid())
+  student_id   String
+  category     ticket_category
+  priority     ticket_priority
+  subject      String
+  description  String
+  attachments  String?        // JSON array of Cloudinary URLs
+  status       ticket_status  @default(PENDING)
+  created_at   DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime       @updatedAt @db.Timestamptz(6)
+
+  student      users          @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  replies      ticket_reply[]
+
+  @@index([student_id])
+  @@index([status])
+}
+
+model ticket_reply {
+  id          String        @id @default(uuid())
+  ticket_id   String
+  sender_id   String
+  message     String
+  created_at  DateTime      @default(now()) @db.Timestamptz(6)
+
+  ticket      support_ticket  @relation(fields: [ticket_id], references: [id], onDelete: Cascade)
+  sender      users           @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+
+  @@index([ticket_id])
+  @@index([sender_id])
+}
+
 
 enum auth_provider_enum {
   local
@@ -999,4 +1034,25 @@ enum ReminderMethod {
 enum EssayGradingStatus{
   GRADED
   PENDING
+}
+
+enum ticket_category {
+  TECHNICAL_SUPPORT
+  BILLING_PAYMENTS
+  ACCOUNT_ISSUES
+  COURSE_CONTENT
+  OTHER
+}
+
+enum ticket_priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ticket_status {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
 }
