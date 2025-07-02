@@ -878,8 +878,10 @@ user_id                String
 course_id              String
 issued_at              DateTime  @default(now())
 certificateUrl         String
-
-uniqueCode             String   @unique 
+uniqueCode             String   @unique
+isActive       Boolean  @default(true)
+createdBy      String?  @db.VarChar(150)
+updatedBy      String?  @db.VarChar(150)
 
 user          users     @relation(fields: [user_id], references: [id])
 course        courses   @relation(fields: [course_id], references: [id])
@@ -892,6 +894,8 @@ id          String   @id @default(uuid())
 title       String   @db.VarChar(150)
 criteria    String   
 icon        String
+createdBy String?   @db.VarChar(150)
+updatedBy String?   @db.VarChar(150)
 user_badges          user_badges[]   
 }
 
@@ -900,6 +904,8 @@ id          String   @id @default(uuid())
 badge_id    String
 user_id     String
 issue_date  DateTime @default(now())
+createdBy      String?  @db.VarChar(150)
+updatedBy      String?  @db.VarChar(150)
 
 badge       badges   @relation(fields: [badge_id], references: [id])
 user        users    @relation(fields: [user_id], references: [id])
