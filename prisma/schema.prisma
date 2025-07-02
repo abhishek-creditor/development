@@ -759,7 +759,7 @@ model recurrence_rule {
   endDate    DateTime?
   count      Int?
 
-  event      event    @relation(fields: [eventId], references: [id])
+  event      event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }
 
 
@@ -770,7 +770,7 @@ model event_participant {
   role     ParticipantRole @default(VIEWER)
 
   event    event          @relation(fields: [eventId], references: [id])
-  user     users          @relation(fields: [userId], references: [id])
+  user     users          @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([eventId, userId])
 }
 
@@ -783,7 +783,7 @@ model reminder {
   triggerTime DateTime
   method      ReminderMethod
 
-  event       event      @relation(fields: [eventId], references: [id])
+  event       event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
   user        users?     @relation(fields: [userId], references: [id])
 }
 
