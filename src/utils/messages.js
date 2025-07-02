@@ -69,6 +69,36 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+  QUIZ_UPDATED: 'Quiz updated successfully',
+  QUESTION_ADDED: 'Question added to quiz successfully.',
+  QUESTION_UPDATED: 'Question and options updated successfully',
+  QUESTIONS_UPDATED_BULK: 'Questions updated successfully',
+  QUESTIONS_FETCHED: 'Questions fetched successfully',
+  ATTEMPTS_FETCHED: 'Quiz attempts fetched successfully',
+  OPTIONS_ADDED: 'Options added successfully',
+  OPTION_UPDATED: 'Option updated successfully',
+  OPTION_DELETED: 'Option deleted successfully',
+  ANALYTICS_FETCHED: 'Overall Quiz Performance fetched successfully',
+  USER_ANALYTICS_FETCHED: 'User quiz performance fetched successfully',
+  QUESTION_PERFORMANCE_FETCHED: 'User question-wise performance fetched successfully',
+  SUBMISSION_STATUS_FETCHED: 'Quiz submissions fetched successfully',
+  QUIZ_SCORES_FETCHED: 'Quiz scores fetched successfully',
+  QUIZ_ATTEMPT_STARTED: 'Quiz attempt started / resumed successfully',
+  QUIZ_SUBMITTED: 'Quiz submitted successfully',
+  QUIZ_ATTEMPT_STATUS_FETCHED: 'Quiz attempt status fetched successfully',
+  ATTEMPTED_QUIZZES_FETCHED: 'Attempted quizzes fetched successfully',
+  REMAINING_ATTEMPTS_FETCHED: 'Remaining attempts fetched successfully',
+
+
+
+
+
+
+  
+
+
+
+
   
 
 
@@ -142,6 +172,16 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+ INTERNAL_SERVER_ERROR: 'Internal server error',
+ QUESTION_REQUIRED_FIELDS: 'Required fields: text, correctAnswer, question_type, and question_options array.',
+ FAILED_TO_ADD_QUESTION: 'Failed to add question to quiz.',
+ FAILED_TO_DELETE_QUIZ: 'Failed to delete quiz.',
+
+
+
+
+
+
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

@@ -1,9 +1,5 @@
 const catalogDao = require('../../dao/catalog/catalogDao');
-<<<<<<< HEAD
 const {successResponse, errorResponse} = require('../../utils/apiResponse');
-=======
-const { successResponse, errorResponse } = require('../../utils/apiResponse');
->>>>>>> 73e138bafa8a7b1d869f602a06552d213a58c09f
 const messages = require('../../utils/messages');
 
 async function getAllCatalogs(req, res) {
@@ -174,36 +170,14 @@ async function addCoursesToCatalog(req, res) {
   }
 }
 
-const deleteCatalog = async (req, res) => {
-  try {
-    const catalogId = req.params.catalogId; // ✅ Keep as string
-
-    const existingCatalog = await catalogDao.getCatalogById(catalogId);
-
-    if (!existingCatalog) {
-      return res.status(404).json({ message: 'Catalog not found' });
-    }
-
-    await catalogDao.deleteCatalogById(catalogId);
-
-    return res.status(200).json({ message: 'Catalog deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting catalog:', error);
-    return res.status(500).json({ message: 'Internal server error', error: error.message });
-  }
-};
 
 module.exports = {
   getAllCatalogs,
   getCoursesInCatalog,
-<<<<<<< HEAD
   createCatalog,
   deleteCatalog,
-  addCoursesToCatalog
-=======
+  addCoursesToCatalog,
   checkAdminOrInstructor,
   updateCatalog,
-  deleteCatalog,
   removeCoursesFromCatalog
->>>>>>> 73e138bafa8a7b1d869f602a06552d213a58c09f
 };
