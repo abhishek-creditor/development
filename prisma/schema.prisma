@@ -63,29 +63,6 @@ model users {
   @@index([email])
   @@index([last_login])
 }
-
-model chat_message {
-  id              String        @id @default(uuid())
-  sender_id       String
-  receiver_id     String
-  content         String
-  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
-  conversation_id String
-  conversation    conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
-  receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
-  sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
-}
-
-model conversations {
-  conv_id      String         @id
-  subject      String
-  user1_id     String
-  user2_id     String
-  cov_messages chat_message[]
-  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
-  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
-}
-
 model user_roles {
   user_id String
   role    role_enum
@@ -1004,13 +981,11 @@ enum Frequency {
   YEARLY
 }
 
-
 enum ParticipantRole {
   HOST
   EDITOR
   VIEWER
 }
-
 
 enum ReminderMethod {
   EMAIL

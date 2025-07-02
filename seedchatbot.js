@@ -2,10 +2,8 @@
 // const prisma = new PrismaClient();
 const prisma = require("./src/config/prismaClient");
 const redisClient = require("./src/config/Redis");
-
 async function main() {
  const dummyQuestions = [
-  // Membership-related
   {
     question: "What are the different membership plans available?",
     response: "We offer Basic, Pro, and Enterprise plans to suit various needs.",
@@ -31,8 +29,7 @@ async function main() {
     response: "Yes, you can cancel your membership from your account dashboard.",
     section_id: "07317862-2b50-46f8-af6d-4cc1fe2872d9",
   },
-
-  // Navigation & LMS Usage
+  
   {
     question: "How do I access my enrolled courses?",
     response: "Log in and go to 'My Courses' from the dashboard.",

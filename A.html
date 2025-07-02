@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Submit Support Ticket</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6fa;
+      padding: 30px;
+    }
+    .form-box {
+      max-width: 600px;
+      margin: auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+    }
+    label {
+      margin-top: 15px;
+      display: block;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      background: #6200ea;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .success {
+      color: green;
+      margin-top: 10px;
+      text-align: center;
+    }
+    .error {
+      color: red;
+      margin-top: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="form-box">
+    <h2>Create Support Ticket</h2>
+    <form id="ticketForm">
+      <label for="ticketCategory">Ticket Category</label>
+      <select id="ticketCategory" required>
+        <option value="Technical Support">Technical Support</option>
+        <option value="Billing">Billing</option>
+        <option value="General">General</option>
+      </select>
+
+      <label for="priorityLevel">Priority Level</label>
+      <select id="priorityLevel" required>
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+      </select>
+
+      <label for="subject">Subject</label>
+      <input type="text" id="subject" required placeholder="Enter subject"/>
+
+      <label for="description">Description</label>
+      <textarea id="description" rows="5" required placeholder="Describe the issue"></textarea>
+
+      <label for="attachment">Attachment (Optional)</label>
+      <input type="file" id="attachment" />
+
+      <button type="submit">Submit Ticket</button>
+    </form>
+
+    <div id="response" class="success"></div>
+    <div id="error" class="error"></div>
+  </div>
+
+  <script>
+    document.getElementById("ticketForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const formData = new FormData();
+      formData.append("ticket_category", document.getElementById("ticketCategory").value);
+      formData.append("priority_level", document.getElementById("priorityLevel").value);
+      formData.append("subject", document.getElementById("subject").value);
+      formData.append("description", document.getElementById("description").value);
+
+      const file = document.getElementById("attachment").files[0];
+      if (file) {
+        formData.append("attachments", file);
+      }
+
+     
+      const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImQ4NGYzYTAzLTFkNWEtNDIzZi1iMWIzLWRlMWIwZjI4MzMzNyIsImVtYWlsIjoienViYWlyQGNyZWRpdG9yYWNhZGVteS5jb20iLCJpYXQiOjE3NTA5MTYzODUsImV4cCI6MTc1MzUwODM4NX0.xV-ruxmyKlj4_RI8-dzfOwg--FlsQNR1kVkHptozBus";
+
+      fetch("http://localhost:9000/api/support-tickets/", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: formData
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById("response").innerText = "✅ Ticket submitted successfully!";
+          document.getElementById("error").innerText = "";
+          document.getElementById("ticketForm").reset();
+        } else {
+          document.getElementById("error").innerText = "❌ " + (data.message || "Submission failed");
+          document.getElementById("response").innerText = "";
+        }
+      })
+      .catch(err => {
+        document.getElementById("error").innerText = "❌ Network error: " + err.message;
+        document.getElementById("response").innerText = "";
+      });
+    });
+  </script>
+
+</body>
+</html
