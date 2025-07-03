@@ -109,12 +109,12 @@ const fetchAssignmentScores = async(assignmentid)=>{
         where : {
             assignment_id : assignmentid,
         },
-        select : {
-            id : true,
-            score : true,
-            grading_status: true,
-            submitted_at : true,
-        },
+        // select : {
+        //     id : true,
+        //     score : true,
+        //     grading_status: true,
+        //     submitted_at : true,
+        // },
         include : {
             student : {
                 select : {
@@ -153,11 +153,11 @@ const  fetchSubmittedAssignment = async(assignmentSubmissionid)=>{
         where : {
             id : assignmentSubmissionid,
         },
-        select : {
-            url : true,
-            additional_notes : true,
-            submitted_at : true
-        },
+        // select : {
+        //     url : true,
+        //     additional_notes : true,
+        //     submitted_at : true
+        // },
         include : {
             student : {
                 select : {
@@ -285,9 +285,7 @@ const fetchAnalytics = async(assignmentid, courseid)=>{
 
     let completionRate = (totalsubmissions / totalParticipants)*100;
 
-    let analyticsData = {highestScore, lowestScore, averageScore, totalParticipants, totalsubmissions, completionRate}
-
-    return analyticsData;
+    return {highestScore, lowestScore, averageScore, totalParticipants, totalsubmissions, completionRate};
 }
 
 module.exports = {createassignment, 

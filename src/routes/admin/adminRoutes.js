@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const courseController = require('../../controllers/admin/courseController');
+const { verifyToken ,accessTo} = require('../../middleware/authMiddleware');
 const {createAssignment, 
         getAllAssignment, 
         viewAssignment,
@@ -27,6 +28,8 @@ const{createEssay ,
      viewSubmissionStatus, 
     viewSubmittedEssay } = require('../../controllers/admin/adminEssayController');
 
+router.use(verifyToken);
+
 //couses Routes
 router.post('/createCourse', courseController.createCourse);
 router.get('/getAllCourses', courseController.getAllCourses);
@@ -43,10 +46,10 @@ router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmen
 router.patch('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/questions/:questionid/update', updateAssignmentQuestion );
 router.post('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/add-question', addAssignmnetQuestion);
 router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/scores', viewAssignmentScores);
-router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/scores/view-sumitted-assignment/:assignment-submission-id', viewSumittedAssignment);
-router.post('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/scores/view-sumitted-assignment/:assignment-submission-id/grade', gradeSumittedAssignment )
+router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/scores/view-sumitted-assignment/:assignmentsubmissionid', viewSumittedAssignment);
+router.post('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/scores/view-sumitted-assignment/:assignmentsubmissionid/grade', gradeSumittedAssignment )
 router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/submission-status', viewAssignmnetSubmissionStatus );
-router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/Analytics', viewAssignmentAnalytics);
+router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/analytics', viewAssignmentAnalytics);
 
 //Modules Routes
 router.post('/modules', courseController.createModule);
@@ -60,8 +63,8 @@ router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/overvi
 router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/scores', viewScores);
 router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/submission-status', viewSubmissionStatus);
 router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/analytics', viewAnalytics);
-router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/scores/view-submitted-essay/:essay-submission-id', viewSubmittedEssay);
-router.post('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/scores/view-submitted-essay/:essay-submission-id/grade', viewAndGrade);
+router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/scores/view-submitted-essay/:essaysubmissionid', viewSubmittedEssay);
+router.post('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/scores/view-submitted-essay/:essaysubmissionid/grade', viewAndGrade);
 
 
 

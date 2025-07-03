@@ -20,23 +20,26 @@ const getAssignment = async (assignmentid)=>{
 }
 
 const getAssignmentQuestions = async(assignmentid)=>{
-  return await prisma.assignments.findUnique({
-    where : {
-      id : assignmentid
-    },
-    select :{
-      questions : true
-    }
+  return await prisma.assignment_questions.findMany({
+        where : {
+            assignment_id : assignmentid
+        },
+        select : {
+            question_text : true,
+            points : true
+        }
   })
 }
 
-const saveAssignmentSubmission = async (assignmentid, Url ,additional_notes, userid) => {
-    return await prisma.assignmentSubmission.create({
+const saveAssignmentSubmission = async (assignmentid, Url ,additional_notes, userid, score , feedback) => {
+    return await prisma.assignment_submission.create({
       data : {
         assignment_id : assignmentid,
         url : Url,
         additional_notes: additional_notes ,
-        student_id: userid
+        student_id: userid,
+        score : score,
+        feedback : feedback,
       },
     });
   };

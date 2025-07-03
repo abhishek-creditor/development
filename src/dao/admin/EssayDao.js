@@ -24,19 +24,20 @@ const fetchEssay = async(essayid)=>{
     })
 }
 
-const updateEssayData = async(essayid, title , description , topic , wordlimit , time_limit , difficulty)=>{
+const updateEssayData = async(essayid, title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions)=>{
     return await prisma.essays.update({
         where : {
-            essay_id : essayid
+            id : essayid
         },
         data : {
             title : title,
             description : description,
-            topic : topic,
-            word_limit : wordlimit,
+            essay_topic : essay_topic,
             time_limit : time_limit,
+            word_limit : word_limit,
+            max_points :  max_points,
             difficulty : difficulty,
-            max_points : true,
+            instructions: instructions,
         }
     })
 }
@@ -56,14 +57,14 @@ let studentScores = await prisma.essay_submissions.findMany({
         where : {
             essay_id : essayid
         },
-        select : {
-            id : true,
-            score : true,
-            grading_status: true,
-            time_spent: true,
-            word_count : true,
-            submitted_at: true,
-        },
+        // select : {
+        //     id : true,
+        //     score : true,
+        //     grading_status: true,
+        //     time_spent: true,
+        //     word_count : true,
+        //     submitted_at: true,
+        // },
         include : {
             student :{
                 select :{
@@ -114,7 +115,7 @@ const StudentSubmissionStatus = await prisma.user_course_access.findMany({
         image: true,
         essay_submission: {
                 where: {
-                    essay_id: essayId 
+                    essay_id: essayid 
                 },
                 select: {
                     submitted_at: true,
@@ -157,10 +158,7 @@ const allStudentSubmissionStatus = StudentSubmissionStatus.map((res) => {
 
  let StatusComplete = await prisma.essay_submissions.count({
     where : {
-        AND : [
-            {essay_id : essayid},
-            {submission_status : 'COMPLETE'}
-        ]
+        essay_id : essayid,
     }
  })
 

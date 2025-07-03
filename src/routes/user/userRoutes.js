@@ -31,13 +31,13 @@ router.get('/getMyCourseById', getMyCourseById)
 
 
 
-router.get('/course/modules/:id/assessment/assignment', showAllAssignment);
-router.get('/course/modules/:id/assessment/assignment/:assignmentid', ShowIndividualAssignment);
-router.get('/course/modules/:id/assessment/assignment/:assignmentid/questions', showAssignmentQuestions);
-router.post('/course/modules/:id/assessment/assignment/:assignmentid/submit', submitAssignment);
+router.get('/course/:courseid/modules/:moduleid/assessment/assignment/all-assignment', showAllAssignment);
+router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/view', ShowIndividualAssignment);
+router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/questions', showAssignmentQuestions);
+router.post('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/submit', submitAssignment);
 
 //Essay Routes 
-router.get('/course/modules/:moduleid/assessment/essay/all-essays', getAllEssays);
+router.get('/course/:courseid/modules/:moduleid/assessment/essay/all-essays', getAllEssays);
 router.get('/course/modules/:moduleid/assessment/essay/:essayid/view', ShowIndividualEssay);
 router.get('/course/modules/:moduleid/assessment/essay/:essayid/topic', showEssayTopic);
 router.post('/course/modules/:moduleid/assessment/essay/:essayid/submit', submitEssay);

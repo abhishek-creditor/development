@@ -1,10 +1,10 @@
 const userCourseDao = require("../../dao/user/userCourse")
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
-const {getAllAssignment, getAssignment,getAssignmentQuestions, saveAssignmentSubmission} = require('../../dao/user/AssignmentSubmission');
+const {getAllAssignment, getAssignment,getAssignmentQuestions, saveAssignmentSubmission} = require('../../dao/user/userAssignmentDao');
 
 const showAllAssignment = async(req, res)=>{
    try{
-   let moduleid = req.params.id;
+   let moduleid = req.params.moduleid;
    let allAssignments = await getAllAssignment(moduleid);
    return successResponse(req, res, allAssignments, 200, "All Assignment are sent successfully ");
    }
@@ -46,13 +46,17 @@ const submitAssignment = async(req, res)=>{
         let Url = req.body.url;
         let additional_notes = req.body.additional_notes;
         let userid = req.user.id;
+
+        //this thing will be changed later
+         let {score , feedback} = req.body;
+
         console.log(userid);
         
         if(!Url){
           return errorResponse(req, res, 500, "Url of assignment not defined");
         }
 
-        await saveAssignmentSubmission(assignmentid, Url ,additional_notes, userid);
+        await saveAssignmentSubmission(assignmentid, Url ,additional_notes, userid, score , feedback);
 
         return successResponse(req, res, Url , 200, "Assignment submitted sucessfully");
      }

@@ -18,7 +18,7 @@ const {createassignment,
 const createAssignment = async(req, res)=>{
     try{
       let AssignmentData = req.body;
-      AssignmentData.module_id = req.params.id;
+      AssignmentData.module_id = req.params.moduleid;
       AssignmentData.created_by = req.user.id;
       AssignmentData.updated_by = req.user.id;
       console.log(AssignmentData);
@@ -34,7 +34,7 @@ const createAssignment = async(req, res)=>{
 
 const getAllAssignment = async(req, res)=>{
     try{
-        let moduleid = req.params.assignmentid;
+        let moduleid = req.params.moduleid;
         let allAssignments = await fetchAllAssignment(moduleid);
         return successResponse(req, res , allAssignments, 200, "All assignments of this module are sent");
     }catch(err){
@@ -127,7 +127,7 @@ const viewAssignmentScores = async(req, res)=>{
     try{
         let assignmentid = req.params.assignmentid;
         let assignmentSubmittedScores =  await fetchAssignmentScores(assignmentid);
-        return successResponse(req, req, assignmentSubmittedScores, 200, "Assignment scores data as been sent");
+        return successResponse(req, res, assignmentSubmittedScores, 200, "Assignment scores data as been sent");
     }catch(err){
         console.log("error in fetching assignment scores", err);
         return errorResponse(req, res, 500, messages.SERVER_ERROR);
@@ -137,7 +137,7 @@ const viewAssignmentScores = async(req, res)=>{
 
 const viewSumittedAssignment = async(req, res)=>{
     try{
-        let assignmentSubmissionid = req.params.assignment-submission-id;
+        let assignmentSubmissionid = req.params.assignmentsubmissionid;
         let submittedAssignment = await fetchSubmittedAssignment(assignmentSubmissionid);
         return successResponse(req, res , submittedAssignment, 200, "submitted assignment data is fetched");
     }catch(err){
@@ -148,7 +148,7 @@ const viewSumittedAssignment = async(req, res)=>{
 
 const gradeSumittedAssignment = async(req, res)=>{
     try{
-        let assignmentSubmissionid = req.params.assignment-submission-id;
+        let assignmentSubmissionid = req.params.assignmentsubmissionid;
         let {score , feedback} = req.body;
         let storedData =  await storeAssignmentGrades(assignmentSubmissionid, score , feedback);
         return successResponse(req, res, storedData, 200, "Assignement grades are stores sucessfully" );
@@ -174,7 +174,9 @@ const viewAssignmentAnalytics = async(req, res)=>{
     try{
         let assignmentid = req.params.assignmentid;
         let courseid = req.params.courseid;
-        let analytics = fetchAnalytics(assignmentid, courseid); 
+        let analytics = await fetchAnalytics(assignmentid, courseid);
+        console.log(analytics);
+         
         return successResponse(req, res, analytics, 200, "analytics are sent");
     }catch(err){
         console.log("error in fetching analytics", err);

@@ -558,11 +558,11 @@ model assignment_submission {
   assignment_id    String
   student_id       String
   url              String        @db.VarChar(500)
-  additional_notes String
+  additional_notes String?
   submitted_at     DateTime      @default(now())
   grading_status   GradingStatus @default(PENDING)
-  score            Int
-  feedback         String
+  score            Int?
+  feedback         String?
   student          users         @relation(fields: [student_id], references: [id])
   assignment       assignments   @relation(fields: [assignment_id], references: [id])
 
@@ -827,8 +827,8 @@ model essay_submissions {
   time_spent     Int
   word_count     Int
   grading_status GradingStatus @default(PENDING)
-  score          Int
-  feedback       String
+  score          Int?
+  feedback       String?
 
   @@unique([essay_id, student_id])
 }

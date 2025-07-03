@@ -51,10 +51,10 @@ const viewEssay = async(req, res)=>{
 const updateEssay = async(req, res)=>{
     try{
         let essayid = req.params.essayid;
-        let {title , description , topic , wordlimit , time_limit , difficulty, instructions } = req.body;
+        let {title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions} = req.body;
 
-        await updateEssayData(essayid , title , description , topic , wordlimit , time_limit , difficulty);
-        return successResponse(req, res, null, 200, "essay details are updated sucessfully")
+       let updatedData = await updateEssayData(essayid, title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions);
+        return successResponse(req, res, updatedData, 200, "essay details are updated sucessfully")
     }
     catch(err){
         console.log("Error in updating essay data", err);
@@ -68,11 +68,6 @@ const viewEssayOverview = async(req, res)=>{
     try{
         let essayid = req.params.essayid;
         let courseid = req.params.courseid;
-        //total count of submission
-        //total count of people who completed
-        //total count of people whose pending
-        //total count of people who not attempted
-
         let overviewData = await fetchOverViewDetails(essayid, courseid);
 
         return successResponse(req, res, overviewData, 200, "Overview data has been sent");
