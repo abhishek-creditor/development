@@ -119,7 +119,6 @@ const io = new Server(server, {
   },
 });
 setupSockets(io);
-
 (async function initialize() {
   try {
     await prisma.$connect();

@@ -1,7 +1,6 @@
 const chatHandler = require('./chat');
 const notificationHandler = require('./notification');
 const jwt = require('jsonwebtoken');
-// Corrected path here based on your folder structure
 const { findUserById } = require('../../middleware/auth');
 const setupSockets = (io) => {
   io.use(async (socket, next) => {
