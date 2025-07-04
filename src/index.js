@@ -7,9 +7,8 @@ require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const session = require("express-session");
 const passport = require("passport");
-const fileUpload = require("express-fileupload");
 const { Readable } = require("stream");
-const cloudinary = require('./config/cloudinary')
+const cloudinary = require("./config/cloudinary");
 const prisma = require("./config/prismaClient");
 const setupSockets = require("./sockets/Groupsockets/socket");
 const authRoutes = require("./routes/auth/authroutes");
@@ -25,7 +24,9 @@ const groupResourceRoutes = require("./routes/groupRoutes/resource_routes");
 const userRoutes = require("./routes/user/userRoutes");
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
 const courseRoutes = require("./routes/admin/adminRoutes");
-const ticketRoutes = require('./routes/supportTicket/supportTicket_routes');
+const ticketRoutes = require("./routes/supportTicket/supportTicket_routes");
+
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -47,12 +48,7 @@ app.use(passport.initialize());
 app.use(passport.session());
 require("./config/passport")(passport);
 
-app.use(
-  fileUpload({
-    useTempFiles: true,
-    tempFileDir: "/tmp/",
-  })
-);
+
 app.get("/", (req, res) => {
   res.send("Hello There!!!");
 });
@@ -69,7 +65,7 @@ app.use("/api/group_feature/admins", adminRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/courses", courseRoutes);
-app.use('/api/support-tickets', ticketRoutes);
+app.use("/api/support-tickets", ticketRoutes);
 app.post("/media/upload", async (req, res) => {
   try {
     const { sender_id, roomId, type = "MEDIA" } = req.body;
@@ -105,12 +101,15 @@ app.post("/media/upload", async (req, res) => {
         }
       }
     );
+
     bufferStream.pipe(cloudinaryStream);
   } catch (err) {
     console.error("❌ Unexpected error:", err.message);
     res.status(500).json({ error: "Unexpected error occurred" });
   }
 });
+
+
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
@@ -119,6 +118,8 @@ const io = new Server(server, {
   },
 });
 setupSockets(io);
+
+
 (async function initialize() {
   try {
     await prisma.$connect();

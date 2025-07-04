@@ -1,24 +1,28 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+
 exports.createTicket = (data) => {
-  return prisma.supportTicket.create({ data });
+  return prisma.support_ticket.create({ data });  // ✅ Correct model name
 };
+
 exports.getTicketsByStudent = (student_id) => {
-  return prisma.supportTicket.findMany({
+  return prisma.support_ticket.findMany({
     where: { student_id },
     include: { replies: true },
   });
 };
+
 exports.getAllTickets = () => {
-  return prisma.supportTicket.findMany({
+  return prisma.support_ticket.findMany({
     include: {
       student: true,
       replies: {
-        include: { sender: true }
-      }
-    }
+        include: { sender: true },
+      },
+    },
   });
 };
+
 exports.addReply = (data) => {
-  return prisma.ticketReply.create({ data });
+  return prisma.ticket_reply.create({ data });
 };
