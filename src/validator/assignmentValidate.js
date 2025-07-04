@@ -11,8 +11,8 @@ const instructionsSchema = Joi.object().pattern(
 const questionSchema = Joi.object({
   question_text: Joi.string().max(1000).required(),
   points: Joi.number().integer().min(1).required(),
-  minimum_words: Joi.string().pattern(/^\d+$/).optional(),
-  maximum_words: Joi.string().pattern(/^\d+$/).optional()
+  minimum_words: Joi.number().integer().optional(),
+  maximum_words: Joi.number().integer().optional()
 });
 
 // Questions Array Schema
