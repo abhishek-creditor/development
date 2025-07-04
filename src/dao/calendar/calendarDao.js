@@ -129,19 +129,23 @@ module.exports = {
 
   deleteEvent: async (eventId) => {
     // Remove it once cascading delete is done
-    await prisma.recurrence_rule.deleteMany({
-      where: { eventId },
-    });
-    await prisma.event_participant.deleteMany({
-      where: { eventId },
-    });
-    await prisma.reminder.deleteMany({
-      where: { eventId },
-    });
+    // await prisma.recurrence_rule.deleteMany({
+    //   where: { eventId },
+    // });
+    // await prisma.event_participant.deleteMany({
+    //   where: { eventId },
+    // });
+    // await prisma.reminder.deleteMany({
+    //   where: { eventId },
+    // });
 
+    // return prisma.event.delete({
+    //   where: { id: eventId },
+    // });
     return prisma.event.delete({
-      where: { id: eventId },
-    });
+    where: { id: eventId },
+});
+
   },
 
   createRecurringEvent: async (data) => {
@@ -156,22 +160,30 @@ module.exports = {
     });
   },
 
-  // deleteRecurringEvent: async (eventId) => {
-  //   return prisma.event.delete({
-  //     where: { id: eventId },
-  //   });
-  // },
-  
   deleteRecurringEvent: async (eventId) => {
-  return prisma.$transaction([
-    prisma.recurrence_rule.deleteMany({
-      where: { eventId: eventId },
-    }),
-    prisma.event.delete({
-      where: { id: eventId },
-    }),
-  ])
-},
+    // return prisma.event.delete({
+    //   where: { id: eventId },
+    // });
+    const exists = await prisma.event.findUnique({ where: { id: eventId } });
+
+  if (!exists) {
+    throw new Error(`Event with ID ${eventId} not found.`);
+  }
+
+  return prisma.event.delete({ where: { id: eventId } });
+  },
+  
+  // Remove it once cascading delete is done
+//   deleteRecurringEvent: async (eventId) => {
+//     return prisma.$transaction([
+//     prisma.recurrence_rule.deleteMany({
+//       where: { eventId: eventId },
+//     }),
+//     prisma.event.delete({
+//       where: { id: eventId },
+//     }),
+//   ])
+// },
 
   getAllRecurringEvents: async () => {
     return prisma.event.findMany({
