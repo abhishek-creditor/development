@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { handleChatbotQuery } = require("../controllers/chatbot/chatbotcontroller"); // <- FIXED
+const { handleChatbotQuery } = require("../controllers/chatbot/chatbotcontroller");
 
 router.post("/ask", handleChatbotQuery);
 

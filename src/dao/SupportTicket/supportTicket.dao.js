@@ -2,7 +2,7 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 exports.createTicket = (data) => {
-  return prisma.support_ticket.create({ data });  // ✅ Correct model name
+  return prisma.support_ticket.create({ data }); 
 };
 
 exports.getTicketsByStudent = (student_id) => {

@@ -12,7 +12,6 @@ const cloudinary = require("./config/cloudinary");
 const prisma = require("./config/prismaClient");
 const setupSockets = require("./sockets/Groupsockets/socket");
 const authRoutes = require("./routes/auth/authroutes");
-const chatbotRoutes = require("./routes/chatbotroutes");
 const groupRoutes = require("./routes/groupRoutes/groupRoutes");
 const postRoutes = require("./routes/groupRoutes/postRoutes");
 const commentRoutes = require("./routes/groupRoutes/commentRoutes");
@@ -53,7 +52,6 @@ app.get("/", (req, res) => {
   res.send("Hello There!!!");
 });
 app.use("/api/auth", authRoutes);
-app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/group_feature/groups", groupRoutes);
 app.use("/api/group_feature/members", memberRoutes);
 app.use("/api/group_feature/posts", postRoutes);

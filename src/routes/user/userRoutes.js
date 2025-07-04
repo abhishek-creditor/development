@@ -14,8 +14,6 @@ const {
 } = require('../../middleware/uploadMiddleware');
 const { getMyCourses, getMyCourseById } = require('../../controllers/user/userCourseController');
 
-
-// Apply auth middleware to all routes
 router.use(verifyToken);
 
 
