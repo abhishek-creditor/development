@@ -1,10 +1,36 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-const createassignment = async (AssignmentData)=>{
-       return await prisma.assignments.create({
-           data : AssignmentData,
+const createassignment = async (value)=>{
+    let {title, description, max_score , time_limit, difficulty, instructions, created_by, updated_by, end_date, module_id , questions } = value;
+    
+    let createdAssignment= await prisma.assignments.create({
+           data : {
+            title : title , 
+            description : description, 
+            max_score : max_score , 
+            time_limit: time_limit, 
+            difficulty: difficulty, 
+            instructions: instructions, 
+            created_by: created_by, 
+            updated_by : updated_by, 
+            end_date : end_date, 
+            module_id : module_id 
+           }
         })
+        
+        
+
+    let questionsdata = questions.map((item)=> {
+       return {...item , assignment_id : createdAssignment.id }
+    })
+
+    
+    let createdQuestion = await prisma.assignment_questions.createMany({
+        data : questionsdata,
+    })
+      
+   return {createdAssignment , createdQuestion};   
 }
 
 
@@ -46,7 +72,7 @@ const fetchOverView = async(assignmentid)=>{
     })
 }
 
-const updateAssignment = async(assignmentid , title , description, instructions, time_limit, max_score, difficulty)=>{
+const updateAssignment = async(assignmentid , title , description,  time_limit, max_score, difficulty, instructions)=>{
     return await prisma.assignments.update({
         where : {
             id : assignmentid,
@@ -54,10 +80,10 @@ const updateAssignment = async(assignmentid , title , description, instructions,
         data: {
             title : title,
             description : description,
-            instructions : instructions,
             time_limit : time_limit,
             max_score : max_score,
             difficulty : difficulty,
+            instructions : instructions,
         },
     })
 }
@@ -94,10 +120,10 @@ const updateQuestion = async(questionid, question_text , points)=>{
     })    
 }
 
-const storeAssignmentQuestion = async(assignmentid, questionText , points)=>{
+const storeAssignmentQuestion = async(assignmentid, question_text , points)=>{
     return await prisma.assignment_questions.create({
         data : {
-            question_text : questionText,
+            question_text : question_text,
             points : points,
             assignment_id : assignmentid
         }
@@ -109,13 +135,11 @@ const fetchAssignmentScores = async(assignmentid)=>{
         where : {
             assignment_id : assignmentid,
         },
-        // select : {
-        //     id : true,
-        //     score : true,
-        //     grading_status: true,
-        //     submitted_at : true,
-        // },
-        include : {
+        select : {
+            id : true,
+            score : true,
+            grading_status: true,
+            submitted_at : true,
             student : {
                 select : {
                     first_name : true,
@@ -124,7 +148,7 @@ const fetchAssignmentScores = async(assignmentid)=>{
                     image : true,
                 },
             }
-        }
+        },
     })
 
     let totalsubmissions = await prisma.assignment_submission.count({
@@ -153,12 +177,10 @@ const  fetchSubmittedAssignment = async(assignmentSubmissionid)=>{
         where : {
             id : assignmentSubmissionid,
         },
-        // select : {
-        //     url : true,
-        //     additional_notes : true,
-        //     submitted_at : true
-        // },
-        include : {
+        select : {
+            url : true,
+            additional_notes : true,
+            submitted_at : true,
             student : {
                 select : {
                     first_name : true,
@@ -167,7 +189,7 @@ const  fetchSubmittedAssignment = async(assignmentSubmissionid)=>{
                     image : true,
                 }
             }
-        }
+        },
     })
 }
 
@@ -243,7 +265,7 @@ return AssignmentSubmissionData;
 }
 
 const fetchAnalytics = async(assignmentid, courseid)=>{
-    let highestScore = await prisma.assignment_submission.aggregate({
+    let highestScores = await prisma.assignment_submission.aggregate({
         _max : {
             score : true
         },
@@ -252,7 +274,7 @@ const fetchAnalytics = async(assignmentid, courseid)=>{
         }
     })
 
-    let lowestScore = await prisma.assignment_submission.aggregate({
+    let lowestScores = await prisma.assignment_submission.aggregate({
         _min : {
             score : true
         },
@@ -261,7 +283,7 @@ const fetchAnalytics = async(assignmentid, courseid)=>{
         }
     })
 
-    let averageScore = await prisma.assignment_submission.aggregate({
+    let averageScores = await prisma.assignment_submission.aggregate({
         _avg : {
             score : true
         },
@@ -285,7 +307,12 @@ const fetchAnalytics = async(assignmentid, courseid)=>{
 
     let completionRate = (totalsubmissions / totalParticipants)*100;
 
-    return {highestScore, lowestScore, averageScore, totalParticipants, totalsubmissions, completionRate};
+
+    let highestScore = highestScores._max.score;
+    let lowestScore = lowestScores._min.score;
+    let averageScore = averageScores._avg.score;
+    
+    return {highestScore , lowestScore, averageScore, totalParticipants, totalsubmissions, completionRate};
 }
 
 module.exports = {createassignment, 

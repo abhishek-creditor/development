@@ -3,20 +3,23 @@ const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const {insertEssayData, fetchAllEssay, fetchEssay, updateEssayData, fetchOverViewDetails, fetchScores, fetchSubmissions, fetchSubmittedEssay, StoreGrades, fetchAnalytics} = require('../../dao/admin/EssayDao');
 const { date } = require('joi');
+const {essaySchema, updateEssaySchema, GradeEssay_schema} = require('../../validator/essayValidate');
 
 const createEssay = async(req, res)=>{
     try{
-    let Essaydata = req.body;
-    Essaydata.created_by = req.user.id;
-    Essaydata.updated_by = req.user.id;
-    Essaydata.module_id = req.params.moduleid;
-    console.log(Essaydata);
-    // essaySchema.validation
+    const { error, value } =  essaySchema.validate(req.body);
+    if (error) return errorResponse(req, res, 400, error.details[0].message);
+    
+    console.log(value);
+    
+    value.created_by = req.user.id;
+    value.updated_by = req.user.id;
+    value.module_id = req.params.moduleid;
 
-    let responsedata = await insertEssayData(Essaydata);
+    let responsedata = await insertEssayData(value);
     return successResponse(req, res, responsedata, 200, "EssayData inserted in database successfully");
     }
-    catch(err){
+     catch(err){
         console.log("error in creating essay ", err);
         return errorResponse(req, res, 500, messages.SERVER_ERROR);
     }    
@@ -50,10 +53,14 @@ const viewEssay = async(req, res)=>{
 
 const updateEssay = async(req, res)=>{
     try{
-        let essayid = req.params.essayid;
-        let {title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions} = req.body;
+        const { error, value } = updateEssaySchema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);
 
-       let updatedData = await updateEssayData(essayid, title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions);
+        let essayid = req.params.essayid;
+        let userid = req.user.id;
+        let {title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions} = value;
+
+       let updatedData = await updateEssayData(essayid, title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions, userid);
         return successResponse(req, res, updatedData, 200, "essay details are updated sucessfully")
     }
     catch(err){
@@ -119,7 +126,7 @@ const viewAnalytics = async(req, res)=>{
 
 const viewSubmittedEssay = async (req, res)=>{
     try{
-        let submissionid = req.params.essay-submission-id;
+        let submissionid = req.params.essaysubmissionid;
 
         let SubmittedEssay = await fetchSubmittedEssay(submissionid);
         return successResponse(req, res, SubmittedEssay, 200, "Submitted essay is sent");
@@ -131,11 +138,13 @@ const viewSubmittedEssay = async (req, res)=>{
 }
 const viewAndGrade = async (req, res)=> {
     try {
-        let submissionid = req.params.essay-submission-id;
-        let {score , feedback } = req.body;
-        
-        await StoreGrades(submissionid, score, feedback);
-        return successResponse(req, res, "marks stored", 200, "The marks are graded sucessfully");
+        const { error, value } = GradeEssay_schema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);
+        let {score , feedback } = value;
+        let submissionid = req.params.essaysubmissionid;
+
+        let Grades = await StoreGrades(submissionid, score, feedback);
+        return successResponse(req, res, Grades, 200, "The marks are graded sucessfully");
     } catch (error) {
         console.log("error in grading the assignmet", error);
         return errorResponse(req, res, 500, messages.SERVER_ERROR )

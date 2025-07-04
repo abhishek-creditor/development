@@ -24,7 +24,7 @@ const fetchEssay = async(essayid)=>{
     })
 }
 
-const updateEssayData = async(essayid, title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions)=>{
+const updateEssayData = async(essayid, title, description, essay_topic , time_limit, word_limit, max_points,  difficulty, instructions, userid)=>{
     return await prisma.essays.update({
         where : {
             id : essayid
@@ -38,6 +38,7 @@ const updateEssayData = async(essayid, title, description, essay_topic , time_li
             max_points :  max_points,
             difficulty : difficulty,
             instructions: instructions,
+            updated_by : userid,
         }
     })
 }
@@ -57,15 +58,13 @@ let studentScores = await prisma.essay_submissions.findMany({
         where : {
             essay_id : essayid
         },
-        // select : {
-        //     id : true,
-        //     score : true,
-        //     grading_status: true,
-        //     time_spent: true,
-        //     word_count : true,
-        //     submitted_at: true,
-        // },
-        include : {
+        select : {
+            id : true,
+            score : true,
+            grading_status: true,
+            time_spent: true,
+            word_count : true,
+            submitted_at: true,
             student :{
                 select :{
                     first_name: true,
@@ -74,7 +73,7 @@ let studentScores = await prisma.essay_submissions.findMany({
                     image : true
                 }
             }
-        }
+        },
     })
 
  let totalsubmissions = await prisma.essay_submissions.count({
@@ -142,13 +141,7 @@ const allStudentSubmissionStatus = StudentSubmissionStatus.map((res) => {
   };
 }); 
 
-// let allStudentSubmissionStatus =  StudentSubmissionStatus.map((res)=>{
-//     if(res.user.essay_submission.length > 0){
-//        return res.user.submissionStatus = "COMPLETED"
-//     }else {
-//       return  res.user.submissionStatus = "PENDING";
-//     }
-// })
+
 
  let totalStudentsEnrolled = await prisma.user_course_access.count({
             where : {
@@ -176,21 +169,19 @@ const fetchSubmittedEssay = async(Submissionid)=>{
             id : Submissionid
         },
         select : {
-            text : true,
-        },
-        include : {
-            student : {
+             text : true,
+             submitted_at: true,
+             time_spent: true,
+             word_count : true,
+             student : {
                 select : {
                     first_name: true,
                     last_name : true,
                     email : true,
                     image : true,
-                    submitted_at: true,
-                    time_spent: true,
-                    word_count : true,
                 }
             }
-        }
+        },
     })
 }
 
@@ -209,7 +200,7 @@ const StoreGrades = async(submissionid, score, feedback)=>{
 
 
 const fetchAnalytics = async(essayid, courseid)=>{
-    let averageScore = await prisma.essay_submissions.aggregate({
+    let averageScores = await prisma.essay_submissions.aggregate({
         _avg : {
             score : true,
         },
@@ -218,7 +209,7 @@ const fetchAnalytics = async(essayid, courseid)=>{
         }
     })
 
-    let highestScore = await prisma.essay_submissions.aggregate({
+    let highestScores = await prisma.essay_submissions.aggregate({
         _max : {
             score : true,
         },
@@ -227,7 +218,7 @@ const fetchAnalytics = async(essayid, courseid)=>{
         }
     })
 
-    let lowestScore = await prisma.essay_submissions.aggregate({
+    let lowestScores = await prisma.essay_submissions.aggregate({
         _min : {
             score : true,
         },
@@ -251,7 +242,7 @@ const fetchAnalytics = async(essayid, courseid)=>{
     let completionRate = (totalsubmissions / totalStudents)*100;
 
 
-    let avgWordCount = await prisma.essay_submissions.aggregate({
+    let avgWordCounts = await prisma.essay_submissions.aggregate({
         _avg : {
             word_count : true,
         },
@@ -260,7 +251,7 @@ const fetchAnalytics = async(essayid, courseid)=>{
         }
     })
 
-    let averageTimeSpent = await prisma.essay_submissions.aggregate({
+    let averageTimeSpents = await prisma.essay_submissions.aggregate({
         _avg : {
             time_spent : true,
         },
@@ -268,6 +259,13 @@ const fetchAnalytics = async(essayid, courseid)=>{
             essay_id : essayid
         }
     })
+
+    let highestScore = highestScores._max.score;
+    let lowestScore = lowestScores._min.score;
+    let averageScore = averageScores._avg.score;
+    let avgWordCount = avgWordCounts._avg.word_count;
+    let averageTimeSpent = averageTimeSpents._avg.time_spent;
+
   let AnalyticsData = {averageScore , highestScore,  lowestScore, totalStudents, totalsubmissions,  completionRate,  avgWordCount, averageTimeSpent}
   return AnalyticsData;
 }

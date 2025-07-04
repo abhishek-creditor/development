@@ -30,7 +30,7 @@ router.get('/getMyCourses', getMyCourses);
 router.get('/getMyCourseById', getMyCourseById)
 
 
-
+// Assignment routes
 router.get('/course/:courseid/modules/:moduleid/assessment/assignment/all-assignment', showAllAssignment);
 router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/view', ShowIndividualAssignment);
 router.get('/course/:courseid/modules/:moduleid/assessment/assignment/:assignmentid/questions', showAssignmentQuestions);
@@ -38,8 +38,8 @@ router.post('/course/:courseid/modules/:moduleid/assessment/assignment/:assignme
 
 //Essay Routes 
 router.get('/course/:courseid/modules/:moduleid/assessment/essay/all-essays', getAllEssays);
-router.get('/course/modules/:moduleid/assessment/essay/:essayid/view', ShowIndividualEssay);
-router.get('/course/modules/:moduleid/assessment/essay/:essayid/topic', showEssayTopic);
-router.post('/course/modules/:moduleid/assessment/essay/:essayid/submit', submitEssay);
+router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/view', ShowIndividualEssay);
+router.get('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/topic', showEssayTopic);
+router.post('/course/:courseid/modules/:moduleid/assessment/essay/:essayid/submit', submitEssay);
 
 module.exports = router;

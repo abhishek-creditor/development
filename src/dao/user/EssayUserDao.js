@@ -29,13 +29,14 @@ const fetchEssayTopic = async(essayid)=>{
     })
 }
 
-const storeEssaySubmission = async(essayid, text , userid)=>{
+const storeEssaySubmission = async(essayid, text , userid, time_spent, word_count)=>{
         return await prisma.essay_submissions.create({
             data : {
                 essay_id : essayid,
                 student_id: userid,
                 text : text,
-                submission_status: 'COMPLETE',
+                time_spent: time_spent,
+                word_count : word_count
             }
         })
 }

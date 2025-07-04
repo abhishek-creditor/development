@@ -1,6 +1,7 @@
 const userCourseDao = require("../../dao/user/userCourse")
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const {getAllAssignment, getAssignment,getAssignmentQuestions, saveAssignmentSubmission} = require('../../dao/user/userAssignmentDao');
+const {assignment_submissionSchema} = require('../../validator/assignmentValidate');
 
 const showAllAssignment = async(req, res)=>{
    try{
@@ -43,22 +44,15 @@ const showAssignmentQuestions = async(req, res)=>{
 const submitAssignment = async(req, res)=>{
      try{
         let assignmentid = req.params.assignmentid;
-        let Url = req.body.url;
-        let additional_notes = req.body.additional_notes;
         let userid = req.user.id;
 
-        //this thing will be changed later
-         let {score , feedback} = req.body;
+         const { error, value } = assignment_submissionSchema.validate(req.body);
+         if (error) return errorResponse(req, res, 400, error.details[0].message);
+         let {url , additional_notes} = value;
 
-        console.log(userid);
-        
-        if(!Url){
-          return errorResponse(req, res, 500, "Url of assignment not defined");
-        }
+        let SubmittedAssignment = await saveAssignmentSubmission(assignmentid, userid, url ,additional_notes);
 
-        await saveAssignmentSubmission(assignmentid, Url ,additional_notes, userid, score , feedback);
-
-        return successResponse(req, res, Url , 200, "Assignment submitted sucessfully");
+        return successResponse(req, res, SubmittedAssignment , 200, "Assignment submitted sucessfully");
      }
      catch(err){
         console.log("Error in submitting the assignment" , err);

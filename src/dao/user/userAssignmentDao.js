@@ -31,15 +31,13 @@ const getAssignmentQuestions = async(assignmentid)=>{
   })
 }
 
-const saveAssignmentSubmission = async (assignmentid, Url ,additional_notes, userid, score , feedback) => {
+const saveAssignmentSubmission = async (assignmentid, userid, url ,additional_notes) => {
     return await prisma.assignment_submission.create({
       data : {
         assignment_id : assignmentid,
-        url : Url,
+        url : url,
         additional_notes: additional_notes ,
         student_id: userid,
-        score : score,
-        feedback : feedback,
       },
     });
   };

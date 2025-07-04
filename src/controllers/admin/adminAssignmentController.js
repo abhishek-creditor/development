@@ -15,15 +15,18 @@ const {createassignment,
     fetchAssignmentSubmissionStatus,
     fetchAnalytics } = require('../../dao/admin/assignmentDao')
 
+const {assignmentSchema, updateAssignmentSchema,  updateQuestionSchema, addQuestionSchema, GradeAssignment_schema } = require('../../validator/assignmentValidate');
+
 const createAssignment = async(req, res)=>{
     try{
-      let AssignmentData = req.body;
-      AssignmentData.module_id = req.params.moduleid;
-      AssignmentData.created_by = req.user.id;
-      AssignmentData.updated_by = req.user.id;
-      console.log(AssignmentData);
-      
-     let responsedata = await createassignment(AssignmentData);
+      const { error, value } = assignmentSchema.validate(req.body);
+      if (error) return errorResponse(req, res, 400, error.details[0].message);
+
+      value.module_id = req.params.moduleid;
+      value.created_by = req.user.id;
+      value.updated_by = req.user.id;
+        
+     let responsedata = await createassignment(value);
       return successResponse(req, res, responsedata, 200, "Assignment created successfully");
     }
       catch(err){
@@ -67,9 +70,12 @@ const viewAssignmentOverview = async(req, res)=>{
 
 const UpdateAssignmentOverview = async(req, res)=>{
     try{
-        let {title ,  description, instructions, time_limit, max_score, difficulty } = req.body;
+        const { error, value } = updateAssignmentSchema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);
+
+        let {title ,   description,  time_limit, max_score, difficulty, instructions } = value;
         let assignmentid = req.params.assignmentid;
-        let updatedAssignment = await updateAssignment(assignmentid, title , description, instructions, time_limit, max_score, difficulty);
+        let updatedAssignment = await updateAssignment(assignmentid, title , description,  time_limit, max_score, difficulty, instructions);
         return successResponse(req, res, updatedAssignment, 200, "The Assignement has been updated successfully ")
     }catch(err){
         console.log("this is the error", err);
@@ -102,7 +108,11 @@ const getAssignmentQuestion = async(req, res)=>{
 const updateAssignmentQuestion = async(req, res)=>{
     try{
         let questionid = req.params.questionid;
-        let {question_text , points} = req.body;
+
+        let {error, value } = updateQuestionSchema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);
+        let {question_text , points} = value;
+
         let updatedQuestion = await updateQuestion(questionid, question_text , points);
         return successResponse(req, res, updatedQuestion, 200, "The questions has been updated");
     }catch(err){
@@ -114,8 +124,11 @@ const updateAssignmentQuestion = async(req, res)=>{
 const addAssignmnetQuestion = async(req, res)=>{
     try{
         let assignmentid = req.params.assignmentid;
-        let {questionText , points} = req.body;
-        let savedquestion = await storeAssignmentQuestion(assignmentid, questionText , points );
+        let {error, value } = addQuestionSchema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);
+        let {question_text , points} = value;
+
+        let savedquestion = await storeAssignmentQuestion(assignmentid, question_text , points );
         return successResponse(req, res, savedquestion, 200, "Assignment question is added");
     }catch(err){
         console.log("error in Adding assignment question", err);
@@ -148,8 +161,11 @@ const viewSumittedAssignment = async(req, res)=>{
 
 const gradeSumittedAssignment = async(req, res)=>{
     try{
+        const { error, value } = GradeAssignment_schema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);        
+        let {score , feedback} = value;
         let assignmentSubmissionid = req.params.assignmentsubmissionid;
-        let {score , feedback} = req.body;
+
         let storedData =  await storeAssignmentGrades(assignmentSubmissionid, score , feedback);
         return successResponse(req, res, storedData, 200, "Assignement grades are stores sucessfully" );
     }catch(err){
@@ -175,7 +191,6 @@ const viewAssignmentAnalytics = async(req, res)=>{
         let assignmentid = req.params.assignmentid;
         let courseid = req.params.courseid;
         let analytics = await fetchAnalytics(assignmentid, courseid);
-        console.log(analytics);
          
         return successResponse(req, res, analytics, 200, "analytics are sent");
     }catch(err){

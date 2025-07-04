@@ -1,6 +1,6 @@
 const { fetchAllEssay, fetchEssay, fetchEssayTopic , storeEssaySubmission} = require('../../dao/user/EssayUserDao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
-
+const { essay_submissionSchema } = require('../../validator/essayValidate');
 
 const getAllEssays = async(req, res)=>{
     try{
@@ -43,16 +43,13 @@ const showEssayTopic = async (req, res)=>{
 const submitEssay = async (req, res)=>{
     try{
         let essayid = req.params.essayid;
-        let text = req.body.text;
         let userid = req.user.id;
-        console.log(userid);
-        
-        if(!text){
-          return errorResponse(req, res, 500, "text of essay not defined");
-        }
 
-       let storeddata = await storeEssaySubmission(essayid, text , userid);
+        const { error, value } = essay_submissionSchema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);
+        let {text, time_spent, word_count} = value;
 
+       let storeddata = await storeEssaySubmission(essayid, text , userid, time_spent, word_count);
         return successResponse(req, res, storeddata , 200, "Essay submitted sucessfully");
      }
      catch(err){
