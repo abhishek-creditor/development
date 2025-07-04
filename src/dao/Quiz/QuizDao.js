@@ -53,7 +53,10 @@ const updateQuizById = async (quizId, data) => {
 
 const addQuestionToQuiz = async (quizId, questionData) => {
   return await prisma.$transaction(async (tx) => {
-    const quizExists = await tx.quizzes.findUnique({ where: { id: quizId } });
+    const quizExists = await tx.quizzes.findUnique({
+      where: { id: quizId },
+    });
+
     if (!quizExists) {
       throw new Error('Quiz not found with the given ID.');
     }
@@ -62,27 +65,16 @@ const addQuestionToQuiz = async (quizId, questionData) => {
         quiz_id: quizId,
         question: questionData.text,
         correct_answer: questionData.correctAnswer,
-        question_type: questionData.question_type || 'MCQ',
+        question_type: questionData.question_type,
       },
     });
-    if (
-      !Array.isArray(questionData.question_options) ||
-      questionData.question_options.length === 0
-    ) {
-      throw new Error('question_options array is required and cannot be empty.');
-    }
-    const allOptionsValid = questionData.question_options.every(
-      (opt) => typeof opt.text === 'string' && opt.text.trim() !== ''
-    );
-    if (!allOptionsValid) {
-      throw new Error('All question_options must have non-empty text.');
-    }
     const formattedOptions = questionData.question_options.map((opt) => ({
       questionId: createdQuestion.id,
-      text: opt.text.trim(),
-      isCorrect: opt.isCorrect ?? false,
-      matchWith: opt.matchWith || null,
+      text: opt.text,
+      isCorrect: opt.isCorrect,
+      matchWith: opt.matchWith,
     }));
+
     await tx.question_options.createMany({ data: formattedOptions });
     return createdQuestion;
   });
@@ -131,37 +123,29 @@ const deleteQuiz = async (quizId) => {
 
 
 const bulkUploadQuestions = async (quizId, questions) => {
-  try {
-    return await prisma.$transaction(async (tx) => {
-      const createdQuestions = [];
-      for (const q of questions) {
-        const createdQuestion = await tx.quiz_questions.create({
-          data: {
-            quiz_id: quizId,
-            question: q.text,
-            correct_answer: q.correctAnswer || '',
-            question_type: q.question_type || 'MCQ',
-          },
-        });
+  return await prisma.$transaction(async (tx) => {
+    const createdQuestions = [];
 
-        if (Array.isArray(q.question_options) && q.question_options.length > 0) {
-          const optionData = q.question_options.map((opt) => ({
-            questionId: createdQuestion.id,
-            text: opt.text,
-            isCorrect: opt.isCorrect ?? false,
-            matchWith: opt.matchWith || null,
-          }));
-
-          await tx.question_options.createMany({ data: optionData });
-        }
-        createdQuestions.push(createdQuestion);
-      }
-      return createdQuestions;
-    });
-  } catch (error) {
-    console.error('Error adding questions in bulk:', error);
-    throw error;
-  }
+    for (const q of questions) {
+      const createdQuestion = await tx.quiz_questions.create({
+        data: {
+          quiz_id: quizId,
+          question: q.text,
+          correct_answer: q.correctAnswer,
+          question_type: q.question_type,
+        },
+      });
+      const optionData = q.question_options.map((opt) => ({
+        questionId: createdQuestion.id,
+        text: opt.text,
+        isCorrect: opt.isCorrect,
+        matchWith: opt.matchWith,
+      }));
+      await tx.question_options.createMany({ data: optionData });
+      createdQuestions.push(createdQuestion);
+    }
+    return createdQuestions;
+  });
 };
 
 
@@ -203,16 +187,10 @@ const bulkUpdateQuestions = async (quizId, questions) => {
   return await prisma.$transaction(async (tx) => {
     const updatedQuestions = [];
     for (const q of questions) {
-      if (!q.id) {
-        console.warn('Skipping question without ID');
-        continue;
-      }
       const existing = await tx.quiz_questions.findUnique({
         where: { id: q.id },
       });
-
       if (!existing || existing.quiz_id !== quizId) {
-        console.warn(`Skipping: question not found or not in quiz ${quizId}`);
         continue;
       }
       const updated = await tx.quiz_questions.update({
@@ -223,21 +201,17 @@ const bulkUpdateQuestions = async (quizId, questions) => {
           question_type: q.question_type,
         },
       });
-
-      if (Array.isArray(q.question_options)) {
-        await tx.question_options.deleteMany({
-          where: { questionId: q.id },
-        });
-        const formattedOptions = q.question_options.map((opt) => ({
+      await tx.question_options.deleteMany({
+        where: { questionId: q.id },
+      });
+      await tx.question_options.createMany({
+        data: q.question_options.map((opt) => ({
           questionId: q.id,
           text: opt.text,
-          isCorrect: opt.isCorrect ?? false,
-          matchWith: opt.matchWith || null,
-        }));
-        await tx.question_options.createMany({
-          data: formattedOptions,
-        });
-      }
+          isCorrect: opt.isCorrect,
+          matchWith: opt.matchWith,
+        })),
+      });
       updatedQuestions.push(updated);
     }
     return updatedQuestions;
@@ -283,7 +257,7 @@ const getAllQuestionsByQuizId = async (quizId) => {
 
 
 const getAllAttemptsByQuizId = async (quizId) => {
-  const attempts = await prisma.user_quiz_attempts.findMany({
+  return await prisma.user_quiz_attempts.findMany({
     where: { quiz_id: quizId },
     include: {
       user: {
@@ -309,29 +283,6 @@ const getAllAttemptsByQuizId = async (quizId) => {
     orderBy: {
       attempt_date: 'desc',
     },
-  });
-
-  return attempts.map(attempt => {
-    let finalStatus = 'NOT_ATTEMPTED';
-
-    if (attempt.status === 'PENDING') {
-      finalStatus = 'PENDING';
-    } else if (attempt.status === 'COMPLETED') {
-      finalStatus = 'COMPLETED';
-    }
-
-    return {
-      attemptId: attempt.id,
-      userId: attempt.user.id,
-      name: `${attempt.user.first_name} ${attempt.user.last_name}`,
-      email: attempt.user.email,
-      score: attempt.score,
-      passed: attempt.passed,
-      remarks: attempt.remarks,
-      status: finalStatus,
-      attemptDate: attempt.attempt_date,
-      questionResponses: attempt.quiz_question_responses
-    };
   });
 };
 
@@ -374,8 +325,8 @@ const deleteOption = async (optionId) => {
 };
 
 
-const getOverallAnalyticsByQuizId = async (quizId) => {
-  const attempts = await prisma.user_quiz_attempts.findMany({
+const getCompletedAttempts = async (quizId) => {
+  return await prisma.user_quiz_attempts.findMany({
     where: {
       quiz_id: quizId,
       status: 'COMPLETED',
@@ -385,20 +336,18 @@ const getOverallAnalyticsByQuizId = async (quizId) => {
       passed: true,
     },
   });
+};
 
-  const totalAttempts = attempts.length;
-  const passedCount = attempts.filter(a => a.passed).length;
-  const failedCount = totalAttempts - passedCount;
-  const totalScore = attempts.reduce((sum, a) => sum + a.score, 0);
-  const averageScore = totalAttempts > 0 ? Math.round(totalScore / totalAttempts) : 0;
-  const passPercentage = totalAttempts > 0 ? Math.round((passedCount / totalAttempts) * 100) : 0;
-  const scores = attempts.map(a => a.score);
-  const highestScore = scores.length > 0 ? Math.max(...scores) : 0;
-  const lowestScore = scores.length > 0 ? Math.min(...scores) : 0;
-  const totalQuestions = await prisma.quiz_questions.count({
+
+const getTotalQuestionsCount = async (quizId) => {
+  return await prisma.quiz_questions.count({
     where: { quiz_id: quizId },
   });
-  const quiz = await prisma.quizzes.findUnique({
+};
+
+
+const getQuizMeta = async (quizId) => {
+  return await prisma.quizzes.findUnique({
     where: { id: quizId },
     select: {
       title: true,
@@ -407,26 +356,11 @@ const getOverallAnalyticsByQuizId = async (quizId) => {
       time_estimate: true,
     },
   });
-
-  return {
-    quizTitle: quiz?.title || "Untitled Quiz",
-    totalAttempts,
-    totalQuestions,
-    passedCount,
-    failedCount,
-    averageScore,
-    passPercentage,
-    highestScore,
-    lowestScore,
-    maxScore: quiz?.max_score || 100,
-    minScore: quiz?.min_score || 30,
-    timeEstimate: quiz?.time_estimate || null,
-  };
 };
 
 
-const getUserQuizAnalytics = async (quizId, userId) => {
-  const latestAttempt = await prisma.user_quiz_attempts.findFirst({
+const getLatestAttempt = async (quizId, userId) => {
+  return await prisma.user_quiz_attempts.findFirst({
     where: {
       quiz_id: quizId,
       user_id: userId,
@@ -443,90 +377,53 @@ const getUserQuizAnalytics = async (quizId, userId) => {
       remarks: true,
     },
   });
-
-  if (!latestAttempt) {
-    return {
-      message: 'No attempt found for this user',
-      status: 'NOT_ATTEMPTED',
-    };
-  }
-
-  const totalQuestions = await prisma.quiz_questions.count({
-    where: { quiz_id: quizId },
-  });
-
-  const answeredCount = await prisma.quiz_question_responses.count({
-    where: {
-      attemptId: latestAttempt.id,
-    },
-  });
-
-  let status = 'NOT_ATTEMPTED';
-  if (answeredCount === totalQuestions) {
-    status = 'COMPLETED';
-  } else if (answeredCount > 0 && answeredCount < totalQuestions) {
-    status = 'PENDING';
-  }
-
-  return {
-    score: latestAttempt.score,
-    passed: latestAttempt.passed,
-    status,
-    attemptDate: latestAttempt.attempt_date,
-    remarks: latestAttempt.remarks || '',
-    answeredCount,
-    totalQuestions,
-  };
 };
 
 
-const getUserQuestionPerformance = async (quizId, userId) => {
+const getAnsweredQuestionCount = async (attemptId) => {
+  return await prisma.quiz_question_responses.count({
+    where: {
+      attemptId: attemptId,
+    },
+  });
+};
+
+
+const getLatestAttemptId = async (quizId, userId) => {
   const latestAttempt = await prisma.user_quiz_attempts.findFirst({
     where: {
       quiz_id: quizId,
       user_id: userId,
     },
     orderBy: {
-      attempt_date: 'desc'
+      attempt_date: 'desc',
     },
     select: {
-      id: true
-    }
+      id: true,
+    },
   });
+  return latestAttempt?.id || null;
+};
 
-  if (!latestAttempt) return [];
 
-  const attemptId = latestAttempt.id;
-  const responses = await prisma.quiz_question_responses.findMany({
+const getQuestionResponsesByAttemptId = async (attemptId) => {
+  return await prisma.quiz_question_responses.findMany({
     where: {
-      attemptId: attemptId
+      attemptId: attemptId,
     },
     include: {
       question: {
         include: {
-          quiz: true
-        }
-      }
-    }
-  });
-
-  return responses.map(response => {
-    const question = response.question;
-    return {
-      quizTitle: question.quiz.title,
-      questionId: response.questionId,
-      questionText: question.question,
-      userAnswer: response.selected,
-      correctAnswer: question.correct_answer,
-      isCorrect: response.isCorrect,
-      marksObtained: response.isCorrect ? 1 : 0, 
-    };
+          quiz: true,
+        },
+      },
+    },
   });
 };
 
 
-const getQuizSubmissionStatus = async (quizId) => {
-  const submissions = await prisma.user_quiz_attempts.findMany({
+const getRawSubmissionsByQuizId = async (quizId) => {
+  return await prisma.user_quiz_attempts.findMany({
     where: { quiz_id: quizId },
     select: {
       id: true,
@@ -539,40 +436,19 @@ const getQuizSubmissionStatus = async (quizId) => {
         select: {
           first_name: true,
           last_name: true,
-          email: true
-        }
-      }
+          email: true,
+        },
+      },
     },
     orderBy: {
-      attempt_date: 'desc'
-    }
+      attempt_date: 'desc',
+    },
   });
-  const submissionList = submissions.map(sub => ({
-    attemptId: sub.id,
-    userId: sub.user_id,
-    userName: `${sub.user.first_name} ${sub.user.last_name}`,
-    email: sub.user.email,
-    status: sub.status,
-    score: sub.score,
-    attemptDate: sub.attempt_date,
-    remarks: sub.remarks || ''
-  }));
-  const totalEnrolled = submissions.length;
-  const completed = submissions.filter(s => s.status === 'COMPLETED').length;
-  const pending = submissions.filter(s => s.status === 'PENDING').length;
-  const notAttempted = submissions.filter(s => s.status === 'NOT_ATTEMPTED').length;
-  const summary = {
-    totalEnrolled,
-    completed,
-    pending,
-    notAttempted
-  };
-  return { submissions: submissionList, summary };
 };
 
 
 const getQuizScores = async (quizId) => {
-  const results = await prisma.user_quiz_attempts.findMany({
+  return await prisma.user_quiz_attempts.findMany({
     where: {
       quiz_id: quizId,
       status: 'COMPLETED'
@@ -594,20 +470,11 @@ const getQuizScores = async (quizId) => {
       attempt_date: 'desc'
     }
   });
-  return results.map(r => ({
-    userId: r.user_id,
-    userName: `${r.user.first_name} ${r.user.last_name}`,
-    email: r.user.email,
-    score: r.score,
-    passed: r.passed,
-    attemptDate: r.attempt_date
-  }));
 };
 
-                                    // All for users side:
+// All for users side:
 
-
-const startOrResumeAttempt = async (userId, quizId) => {
+const startOrResumeAttempt = async (userId, quizId) => { 
   const quiz = await prisma.quizzes.findUnique({
     where: { id: quizId },
     include: {
@@ -648,8 +515,8 @@ const startOrResumeAttempt = async (userId, quizId) => {
 };
 
 
-const submitQuiz = async (userId, quizId) => {
-  const attempt = await prisma.user_quiz_attempts.findFirst({
+const getPendingAttemptWithQuiz = async (userId, quizId) => {
+  return await prisma.user_quiz_attempts.findFirst({
     where: {
       user_id: userId,
       quiz_id: quizId,
@@ -661,40 +528,24 @@ const submitQuiz = async (userId, quizId) => {
         select: {
           max_score: true,
           min_score: true,
-          actions: true, 
+          actions: true,
         },
       },
     },
   });
+};
 
-  if (!attempt) return null;
-  const totalQuestions = attempt.quiz_question_responses.length;
-  const correctAnswers = attempt.quiz_question_responses.filter(q => q.isCorrect).length;
-  const incorrectAnswers = totalQuestions - correctAnswers;
 
-  const maxScore = attempt.quiz.max_score || 100;
-  const minScore = attempt.quiz.min_score || 30;
-
-  const actions = attempt.quiz.actions || {};
-  const negativeMarkingEnabled = actions.negativeMarking === true;
-  const negativePerWrong = actions.negativePerWrong || 0;
-  const perQuestionMark = totalQuestions > 0 ? maxScore / totalQuestions : 0;
-  const rawScore = totalQuestions > 0 ? (correctAnswers / totalQuestions) * maxScore : 0;
-  const negativeScore = negativeMarkingEnabled ? (incorrectAnswers * negativePerWrong)+(incorrectAnswers*perQuestionMark) : 0;
-  const finalScore = Math.max(0, Math.round(rawScore - negativeScore));
-  const passed = finalScore >= minScore;
-
-  const updatedAttempt = await prisma.user_quiz_attempts.update({
-    where: { id: attempt.id },
+const markAttemptCompleted = async (attemptId, finalScore, passed, remarks) => {
+  return await prisma.user_quiz_attempts.update({
+    where: { id: attemptId },
     data: {
       score: finalScore,
       passed,
       status: 'COMPLETED',
-      remarks: passed ? 'Well done!' : 'Needs improvement',
+      remarks,
     },
   });
-
-  return updatedAttempt;
 };
 
 
@@ -733,50 +584,33 @@ const getQuizAttemptSummary = async (attemptId) => {
 };
 
 
-const getRemainingAttempts = async (userId, quizId) => {
-  const quiz = await prisma.quizzes.findUnique({
+const getQuizMaxAttempts = async (quizId) => {
+  return await prisma.quizzes.findUnique({
     where: { id: quizId },
-    select: {
-      maxAttempts: true,
-    },
+    select: { maxAttempts: true },
   });
-  if (!quiz) return null;
-  const attempted = await prisma.user_quiz_attempts.count({
+};
+
+
+const getUserAttemptCount = async (userId, quizId) => {
+  return await prisma.user_quiz_attempts.count({
     where: {
       user_id: userId,
       quiz_id: quizId,
     },
   });
-  const maxAttempts = quiz.maxAttempts || 1;
-  const remaining = Math.max(0, maxAttempts - attempted);
-  return {
-    maxAttempts,
-    attempted,
-    remaining,
-  };
 };
 
 
 const getAllQuizzesForUser = async (userId) => {
-  const quizzes = await prisma.quizzes.findMany({
+  return await prisma.quizzes.findMany({
     include: {
       user_attempts: {
         where: { user_id: userId },
         orderBy: { attempt_date: 'desc' },
-        take: 1 
+        take: 1
       }
     }
-  });
-  return quizzes.map(quiz => {
-    const attempt = quiz.user_attempts[0];
-    return {
-      quizId: quiz.id,
-      title: quiz.title,
-      maxScore: quiz.max_score,
-      status: attempt ? attempt.status : 'NOT_ATTEMPTED',
-      score: attempt?.score || null,
-      attemptDate: attempt?.attempt_date || null,
-    };
   });
 };
 
@@ -797,16 +631,22 @@ module.exports = {
   addOptions,
   updateOption,
   deleteOption,
-  getOverallAnalyticsByQuizId,
-  getUserQuizAnalytics,
-  getUserQuestionPerformance,
-  getQuizSubmissionStatus,
+  getCompletedAttempts,
+  getTotalQuestionsCount,
+  getLatestAttempt,
+  getAnsweredQuestionCount,
+  getLatestAttemptId,
+  getQuestionResponsesByAttemptId,
+  getRawSubmissionsByQuizId,
+  getQuizMeta,
   startOrResumeAttempt,
-  submitQuiz,
+  getPendingAttemptWithQuiz,
+  markAttemptCompleted,
   getQuizStatus,
   getQuizScores,
   getQuizAttemptSummary,
-  getRemainingAttempts,
+  getQuizMaxAttempts,
+  getUserAttemptCount,
   getAllQuizzesForUser,
 };
 

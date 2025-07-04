@@ -17,7 +17,7 @@ const catalogRoutes = require('./routes/catalog/catalogRoutes');
 const QuizRoutes = require('./routes/Quiz/QuizRoutes');
 const authMiddleware = require('./middleware/authMiddleware');
 const server = http.createServer(app);
-require('./handlers/quizzetimehandler');
+
 
 
 
@@ -64,8 +64,6 @@ app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
-
-// app.use('/catalog', authMiddleware.verifyToken, catalogRoutes);
 app.use('/api/catalogs', catalogRoutes);
 app.use('/api/quiz', QuizRoutes);
 
