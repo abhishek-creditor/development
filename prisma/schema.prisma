@@ -28,41 +28,41 @@ model users {
   createdBy     String?            @db.VarChar(150)
   updatedBy     String?            @db.VarChar(150)
 
-  receiver                                     chat_message[]         @relation("receiver_messages")
-  sender                                       chat_message[]         @relation("sender_messages")
-  conversations_sender                         conversations[]        @relation("User1Conversations")
-  conversations_receiver                       conversations[]        @relation("User2Conversations")
-  group_messages_sent                          group_message[]         @relation("UserMessages")
-  course_admins                                course_admins[]
-  course_instructors                           course_instructors[]
-  course_reviews                               course_reviews[]
-  courses                                      courses[]
-  logs                                         logs[]
-  notifications                                notifications[]
-  orders                                       orders[]
-  user_catalog_access                          user_catalog_access[]
-  user_course_access                           user_course_access[]
-  user_lesson_progress                         user_lesson_progress[]
-  user_module_progress                         user_module_progress[]
-  quiz_attempts                                user_quiz_attempts[]
-  user_roles                                   user_roles[]
-  groups                                       group_member[]
-  posts                                        group_post[]
-  likes                                        like[]
-  comments                                     comment[]
-  debate_participants                          debate_participants[]
-  debate_response                              debate_response[]
-  engagement                                   engagement[]
-  events                                       event[]                 @relation("EventCreator")
-  eventParticipant                             event_participant[]
-  eventReminder                                reminder[]
-  support_tickets                              support_ticket[]
-  ticket_replies                               ticket_reply[]
-  certificates                                 certificates[]
-  user_badges                                  user_badges[]
-  user_logins                                  user_logins[]
-  essay_submission                             essay_submissions[]
-  assignment_submission                        assignment_submission[]
+  receiver               chat_message[]          @relation("receiver_messages")
+  sender                 chat_message[]          @relation("sender_messages")
+  conversations_sender   conversations[]         @relation("User1Conversations")
+  conversations_receiver conversations[]         @relation("User2Conversations")
+  group_messages_sent    group_message[]         @relation("UserMessages")
+  course_admins          course_admins[]
+  course_instructors     course_instructors[]
+  course_reviews         course_reviews[]
+  courses                courses[]
+  logs                   logs[]
+  notifications          notifications[]
+  orders                 orders[]
+  user_catalog_access    user_catalog_access[]
+  user_course_access     user_course_access[]
+  user_lesson_progress   user_lesson_progress[]
+  user_module_progress   user_module_progress[]
+  quiz_attempts          user_quiz_attempts[]
+  user_roles             user_roles[]
+  groups                 group_member[]
+  posts                  group_post[]
+  likes                  like[]
+  comments               comment[]
+  debate_participants    debate_participants[]
+  debate_response        debate_response[]
+  engagement             engagement[]
+  events                 event[]                 @relation("EventCreator")
+  eventParticipant       event_participant[]
+  eventReminder          reminder[]
+  support_tickets        support_ticket[]
+  ticket_replies         ticket_reply[]
+  certificates           certificates[]
+  user_badges            user_badges[]
+  user_logins            user_logins[]
+  essay_submission       essay_submissions[]
+  assignment_submission  assignment_submission[]
 
   @@index([email])
   @@index([last_login])
@@ -404,7 +404,7 @@ model question_options {
   text       String         @db.VarChar(300)
   matchWith  String?        @db.VarChar(300)
   isCorrect  Boolean?
-  created_at DateTime?      @default(now())
+  created_at DateTime?      @default(now()) @db.Timestamptz(6)
   question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
@@ -543,11 +543,11 @@ model assignments {
   created_by   String
   updated_by   String
 
-  created_at DateTime? @default(now())
-  updated_at DateTime? @default(now())
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
   end_date   DateTime?
-  module     modules   @relation(fields: [module_id], references: [id])
   module_id  String
+  module     modules   @relation(fields: [module_id], references: [id])
 
   questions   assignment_questions[]
   submissions assignment_submission[]
@@ -558,11 +558,11 @@ model assignment_submission {
   assignment_id    String
   student_id       String
   url              String        @db.VarChar(500)
-  additional_notes String
+  additional_notes String?
   submitted_at     DateTime      @default(now())
   grading_status   GradingStatus @default(PENDING)
-  score            Int
-  feedback         String
+  score            Int?
+  feedback         String?
   student          users         @relation(fields: [student_id], references: [id])
   assignment       assignments   @relation(fields: [assignment_id], references: [id])
 
@@ -573,8 +573,8 @@ model assignment_questions {
   id            String      @id @default(uuid())
   question_text String
   points        Int
-  minimum_words String?
-  maximum_words String?
+  minimum_words Int?
+  maximum_words Int?
   assignment_id String
   assignment    assignments @relation(fields: [assignment_id], references: [id])
 }
@@ -670,8 +670,8 @@ model debates {
   statement   String
   instruction Json?
   status      String    @default("DRAFT")
-  created_at  DateTime? @default(now())
-  updated_at  DateTime? @default(now())
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
   createdBy   String?   @db.VarChar(150)
   updatedBy   String?   @db.VarChar(150)
   deleted_at  DateTime?
@@ -694,8 +694,8 @@ model debate_response {
   user_id    String
   marks      Int?
   feedback   String?
-  created_at DateTime? @default(now())
-  updated_at DateTime? @default(now())
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
 
   debate     debates      @relation(fields: [debate_id], references: [id], onDelete: Cascade)
   user       users        @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -726,7 +726,7 @@ model engagement {
   res_id     String
   user_id    String
   type       EngagementType
-  created_at DateTime?      @default(now())
+  created_at DateTime?      @default(now()) @db.Timestamptz(6)
 
   user     users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
   response debate_response @relation(fields: [res_id], references: [id], onDelete: Cascade)
@@ -806,8 +806,8 @@ model essays {
   essay_topic   String              @db.VarChar(400)
   passing_score Int                 @default(50)
   instructions  Json
-  created_at    DateTime?           @default(now())
-  updated_at    DateTime?           @default(now())
+  created_at    DateTime?           @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?           @default(now()) @db.Timestamptz(6)
   end_date      DateTime?
   created_by    String
   updated_by    String
@@ -827,8 +827,8 @@ model essay_submissions {
   time_spent     Int
   word_count     Int
   grading_status GradingStatus @default(PENDING)
-  score          Int
-  feedback       String
+  score          Int?
+  feedback       String?
 
   @@unique([essay_id, student_id])
 }
