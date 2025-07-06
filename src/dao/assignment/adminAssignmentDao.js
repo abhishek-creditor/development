@@ -2,8 +2,8 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const createassignment = async (value)=>{
-    let {title, description, max_score , time_limit, difficulty, instructions, created_by, updated_by, end_date, module_id , questions } = value;
-    
+    let {title, description, max_score , time_limit, difficulty, instructions, created_by, updated_by, end_date, module_id , questions } = value;    
+
     let createdAssignment= await prisma.assignments.create({
            data : {
             title : title , 

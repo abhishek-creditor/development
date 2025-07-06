@@ -1,4 +1,4 @@
-const { fetchAllEssay, fetchEssay, fetchEssayTopic , storeEssaySubmission} = require('../../dao/user/EssayUserDao');
+const { fetchAllEssay, fetchEssay, fetchEssayTopic , storeEssaySubmission} = require('../../dao/essay/userEssayDao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const { essay_submissionSchema } = require('../../validator/essayValidate');
 

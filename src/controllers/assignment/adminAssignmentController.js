@@ -13,7 +13,7 @@ const {createassignment,
     fetchSubmittedAssignment,
     storeAssignmentGrades,
     fetchAssignmentSubmissionStatus,
-    fetchAnalytics } = require('../../dao/admin/assignmentDao')
+    fetchAnalytics } = require('../../dao/assignment/adminAssignmentDao');
 
 const {assignmentSchema, updateAssignmentSchema,  updateQuestionSchema, addQuestionSchema, GradeAssignment_schema } = require('../../validator/assignmentValidate');
 

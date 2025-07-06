@@ -1,7 +1,7 @@
 const { get } = require('../../routes/auth/auth.routes');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
-const {insertEssayData, fetchAllEssay, fetchEssay, updateEssayData, fetchOverViewDetails, fetchScores, fetchSubmissions, fetchSubmittedEssay, StoreGrades, fetchAnalytics} = require('../../dao/admin/EssayDao');
+const {insertEssayData, fetchAllEssay, fetchEssay, updateEssayData, fetchOverViewDetails, fetchScores, fetchSubmissions, fetchSubmittedEssay, StoreGrades, fetchAnalytics} = require('../../dao/essay/adminEssayDao');
 const { date } = require('joi');
 const {essaySchema, updateEssaySchema, GradeEssay_schema} = require('../../validator/essayValidate');
 

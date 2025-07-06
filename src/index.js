@@ -19,6 +19,10 @@ const userRoutes = require("./routes/user/userRoutes");
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
 const fileUpload = require("express-fileupload");
 const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
+const adminAssignmentRoutes = require('./routes/Assignment/adminAssignmentRoutes');
+const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes');
+const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
+const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 
 const server = http.createServer(app);
 
@@ -65,6 +69,14 @@ app.use("/api/auth", authRoutes);
 app.use('/api', adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
+
+//assignment routes
+app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
+app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
+
+//essay routes
+app.use('/api/course/:courseid/modules/:moduleid/assessment/essay', adminEssayRoutes );
+app.use('/api/user/course/:courseid/modules/:moduleid/assessment/essay', userEssayRoutes);
 
 app.use("/api/chatbot",  chatbotRoutes);
 

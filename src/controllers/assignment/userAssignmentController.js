@@ -1,6 +1,6 @@
 const userCourseDao = require("../../dao/user/userCourse")
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
-const {getAllAssignment, getAssignment,getAssignmentQuestions, saveAssignmentSubmission} = require('../../dao/user/userAssignmentDao');
+const {getAllAssignment, getAssignment,getAssignmentQuestions, saveAssignmentSubmission} = require('../../dao/assignment/userAssignmentDao');
 const {assignment_submissionSchema} = require('../../validator/assignmentValidate');
 
 const showAllAssignment = async(req, res)=>{
