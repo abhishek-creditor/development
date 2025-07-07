@@ -265,31 +265,14 @@ model modules {
   createdBy            String?                @db.VarChar(150)
   updatedBy            String?                @db.VarChar(150)
   course               courses                @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  lessons              lessons[]
   quizzes              quizzes[]
-  units                units[]
   user_module_progress user_module_progress[]
   debates              debates[]
   assignment           assignments[]
   essay                essays[]
 
   @@index([course_id])
-}
-
-model units {
-  id          String        @id @default(uuid())
-  module_id   String
-  title       String        @db.VarChar(150)
-  description String?
-  order       Int
-  unit_status ContentStatus @default(DRAFT)
-  created_at  DateTime?     @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime?     @default(now()) @db.Timestamptz(6)
-  createdBy   String?       @db.VarChar(150)
-  updatedBy   String?       @db.VarChar(150)
-  lessons     lessons[]
-  module      modules       @relation(fields: [module_id], references: [id], onDelete: Cascade)
-
-  @@index([module_id])
 }
 
 model lessons {
@@ -300,14 +283,12 @@ model lessons {
   created_at        DateTime?              @default(now()) @db.Timestamptz(6)
   updated_at        DateTime?              @default(now()) @db.Timestamptz(6)
   lesson_status     ContentStatus          @default(DRAFT)
-  unit_id           String
   createdBy         String?                @db.VarChar(150)
   updatedBy         String?                @db.VarChar(150)
   chatbot_questions chatbot_questions[]
-  unit              units                  @relation(fields: [unit_id], references: [id], onDelete: Cascade)
   progress          user_lesson_progress[]
-
-  @@index([unit_id])
+  module_id         String
+  modules            modules                @relation(fields:[module_id], references: [id])
 }
 
 model resource {
