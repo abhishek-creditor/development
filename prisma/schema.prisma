@@ -347,7 +347,7 @@ model quizzes {
   module_id     String
   title         String               @db.VarChar(150)
   type          QuizType             @default(GENERAL)
-  maxAttempts   Int?
+  maxAttempts   Int?                 @default(3)
   created_at    DateTime             @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?            @default(now()) @db.Timestamptz(6)
   actions       Json?
@@ -373,7 +373,7 @@ model quiz_questions {
   question_type     QuestionType              @default(MCQ)
   createdBy         String?                   @db.VarChar(150)
   updatedBy         String?                   @db.VarChar(150)
-  question_score    Int?
+  question_score    Int?                      @default(3)
   question_options  question_options[]
   question_response quiz_question_responses[]
   quiz              quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
