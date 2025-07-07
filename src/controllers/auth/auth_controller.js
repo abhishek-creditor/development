@@ -23,13 +23,11 @@ const { sendMail } = require('../../utils/mail.js');
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
-    // Check if email is provided
+
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
     }
 
-
-    // Check if user already exists
     const checkUser = await checkEmailOrPhone(email, phone);
     if (checkUser) {
       return res.status(400).json({
@@ -37,7 +35,6 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Check if OTP already sent
     const storedOtp = await getOTP(email);
     if (storedOtp) {
       return res.status(400).json({
@@ -45,7 +42,6 @@ const registerUser = async (req, res) => {
       });
     }
 
-    // Generate secure OTP
     const otp = crypto.randomInt(100000, 999999).toString();
     await storeOTP(email, otp, 300); // 5 minutes TTL
 
@@ -57,31 +53,39 @@ const registerUser = async (req, res) => {
       message: `OTP sent to ${email}`,
     });
   } catch (error) {
-    console.log(`Error on registration: `, error);
+    console.error(`Error on registration: `, error);
     if (error.name === "RedisError") {
       return res.status(500).json({ message: "Redis connection error", error });
     }
     return res.status(500).json({ message: "Internal server error", error });
   }
 };
-
 const verifyOtp = async (req, res) => {
   try {
-    const { first_name, last_name, email, password, phone, gender, dob, otp, auth_provider = "local", provider_id } = req.body;
+    const {
+      first_name,
+      last_name,
+      email,
+      password,
+      phone,
+      gender,
+      dob,
+      otp,
+      auth_provider = "local",
+      provider_id,
+    } = req.body;
 
-    // Verify OTP only for local auth
     if (auth_provider === "local") {
-      const verifyOptResponse = await verifyOTP(otp, email);
-      if (!verifyOptResponse.success) {
-        return res.status(400).json({ message: verifyOptResponse.message });
+      const verifyOtpResponse = await verifyOTP(otp, email);
+      if (!verifyOtpResponse.success) {
+        return res.status(400).json({ message: verifyOtpResponse.message });
       }
       await deleteOTP(email);
     }
 
-    // Handle password based on auth_provider
-    const hashedPassword = auth_provider === "local" ? await bcrypt.hash(password, 10) : null;
+    const hashedPassword =
+      auth_provider === "local" ? await bcrypt.hash(password, 10) : null;
 
-    // Create user
     const newUser = await createUser({
       first_name,
       last_name,
@@ -94,7 +98,6 @@ const verifyOtp = async (req, res) => {
       provider_id: auth_provider === "google" ? provider_id : null,
     });
 
-    // Generate token with roles
     const token = generateToken(res, { id: newUser.id, email: newUser.email });
 
     res.status(201).json({
@@ -107,84 +110,56 @@ const verifyOtp = async (req, res) => {
     return res.status(500).json({ message: `Error on verifying OTP: ${err.message}` });
   }
 };
-
-
-
-
 const resendOtp = async (req, res) => {
   const { email } = req.body;
 
-  const storedOtp = await getOTP(email);
-  if (storedOtp) {
-    return res.status(400).json({
-      message: `OTP already sent to ${email}, please verify`,
+  try {
+    const storedOtp = await getOTP(email);
+    if (storedOtp) {
+      return res.status(400).json({
+        message: `OTP already sent to ${email}, please verify`,
+      });
+    }
+
+    const otp = crypto.randomInt(100000, 999999).toString();
+
+  
+    await storeOTP(email, otp, 300);
+
+    
+    sendOTP(email, otp).catch((err) => {
+      console.error(`Error sending OTP email to ${email}:`, err);
     });
+
+    console.log(`OTP sent to ${email}: ${otp}`);
+    return res.status(201).json({ message: `OTP sent to email: ${email}` });
+  } catch (error) {
+    console.error(`Error in resendOtp:`, error);
+    return res.status(500).json({ message: "Internal server error", error });
   }
-
-  const otp = Math.floor(100000 + Math.random() * 900009).toString();
-  await storeOTP(email, otp);
-  await sendOTP(email, otp);
-
-  console.log(`OTP sent to ${email}: ${otp}`);
-  return res.status(201).json({ message: `otp sent at mail :- ${email}` });
 };
 
-// const loginUser = async (req, res) => {
-//   try {
-//     const { email, password } = req.body;
-
-//     const existingUser = await findByEmail(email);
-
-//     if (existingUser) {
-//       const isCorrectPssword = await bcrypt.compare(
-//         password,
-//         existingUser.password
-//       );
-//       if (isCorrectPssword) {
-//         const token = generateToken(res, existingUser);
-//         return res.status(200).json({
-//           success: true,
-//           token: token,
-//           message: "User logged in and token added !",
-//         });
-//       } else {
-//         return res.status(400).json({
-//           message: `login credentials does not match`,
-//         });
-//       }
-//     }
-//     return res.status(400).json({
-//       message: `User does not exists with email ${email}, please register`,
-//     });
-//   } catch (error) {
-//     console.log(`Error on registration: `, error);
-//     return res.status(500).json({ message: "Internal server error", error });
-//   }
-// };
 
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ message: 'Email and password are required' });
+      return res.status(400).json({ message: "Email and password are required" });
     }
 
     const existingUser = await findByEmail(email);
-    console.log('Existing user:', existingUser);
-
     if (!existingUser) {
-      return res.status(401).json({ message: 'Invalid email or password' });
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    if (existingUser.auth_provider === 'google') {
-      return res.status(400).json({ message: 'Please use Google OAuth to login' });
+    if (existingUser.auth_provider === "google") {
+      return res.status(400).json({ message: "Please use Google OAuth to login" });
     }
 
-    const isCorrectPassword = await bcrypt.compare(password, existingUser.password || '');
-    console.log('Password verification:', isCorrectPassword);
+    const isCorrectPassword = await bcrypt.compare(password, existingUser.password || "");
     if (!isCorrectPassword) {
-      return res.status(401).json({ message: 'Invalid email or password' });
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
     const token = generateToken(res, {
@@ -199,11 +174,11 @@ const loginUser = async (req, res) => {
     return res.status(200).json({
       success: true,
       token,
-      message: 'User logged in successfully',
+      message: "User logged in successfully",
     });
   } catch (error) {
     console.error(`Error on login: ${error.message}`);
-    return res.status(500).json({ message: 'Internal server error', error: error.message });
+    return res.status(500).json({ message: "Internal server error", error: error.message });
   }
 };
 
@@ -215,45 +190,45 @@ const logoutUser = async (req, res) => {
     if (req.logout) {
       req.logout((err) => {
         if (err) {
-          console.log(`Error logging out from pasport session`, err);
+          console.error(`Error logging out from passport session`, err);
         }
       });
     }
-    return res
-      .status(200)
-      .json({ message: "User logged out and token removed !" });
+    return res.status(200).json({ message: "User logged out and token removed !" });
   } catch (error) {
-    console.log(error);
+    console.error(error);
     return res.status(500).json({ message: "Internal server error", error });
   }
 };
 
+
 const forgotPassword = async (req, res) => {
   const { email } = req.body;
 
-  // Check if user exists
-  const user = await findByEmail(email);
-  if (!user) {
-    return res.status(404).json({ message: "User not found" });
+  try {
+    const user = await findByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
+
+    res.json({ message: "Reset token generated", token: resetToken });
+  } catch (error) {
+    console.error(`Error in forgotPassword:`, error);
+    res.status(500).json({ message: "Internal server error", error: error.message });
   }
-
-  // Generate JWT token with expiration
-  const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
-    expiresIn: "5m",
-  });
-
-  res.json({ message: "Reset token generated", token: resetToken });
 };
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req;
+    const { email } = req; 
     const { password } = req.body;
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Update password
     const updatedUser = await updatePassword(email, hashedPassword);
 
     if (!updatedUser) {
@@ -262,19 +237,17 @@ const resetPassword = async (req, res) => {
 
     res.json({ message: "Password updated successfully" });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Error updating password", error: error.message });
+    console.error(`Error in resetPassword:`, error);
+    res.status(500).json({ message: "Error updating password", error: error.message });
   }
 };
 
-
 module.exports = {
   registerUser,
+  verifyOtp,
+  resendOtp,
   loginUser,
   logoutUser,
   forgotPassword,
   resetPassword,
-  verifyOtp,
-  resendOtp,
 };
