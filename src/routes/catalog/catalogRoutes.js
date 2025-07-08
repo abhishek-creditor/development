@@ -10,7 +10,7 @@ router.use(verifyToken);
 router.get('/', catalogController.getAllCatalogs);
 router.get('/:catalogId/courses', catalogController.getCoursesInCatalog);
 
-//admin and instructor protected routes.
+
 
 
 
