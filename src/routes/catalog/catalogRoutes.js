@@ -13,7 +13,6 @@ router.post('/:catalogId/addcourses',accessTo('admin'), catalogController.addCou
 router.delete('/:catalogId/Deletecatalog',accessTo('admin'), catalogController.deleteCatalog);
 router.delete('/:catalogId/courses', accessTo('admin'), catalogController.removeCoursesFromCatalog);
 router.put('/:catalogId', accessTo('admin','instructor'), catalogController.updateCatalog);
-router.delete('/:catalogId', accessTo('admin'), catalogController.deleteCatalog);
 
 
 module.exports = router;
