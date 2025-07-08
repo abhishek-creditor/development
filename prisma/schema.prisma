@@ -67,7 +67,6 @@ model users {
   @@index([email])
   @@index([last_login])
 }
-
 model user_roles {
   user_id String
   role    role_enum
@@ -246,6 +245,7 @@ model courses {
   user_course_access user_course_access[]
   resources          resource[]
   certificates       certificates[]
+  notifications      notifications[]
 
   @@index([instructor_id])
   @@index([course_status])
@@ -297,9 +297,9 @@ model resource {
   course_id     String?
   uploaded_by   String
   resource_type ResourceType
-  url           String       @db.VarChar(300)
+  url           String        @db.VarChar(300)
   description   String?
-  is_preview    Boolean      @default(false)
+  is_preview    Boolean       @default(false)
   duration      Int?
   file_size     Int?
   created_at    DateTime     @default(now()) @db.Timestamptz(6)
@@ -495,19 +495,21 @@ model course_reviews {
 }
 
 model notifications {
-  id         String   @id @default(uuid())
-  user_id    String
-  type       String
-  title      String   @db.VarChar(150)
-  message    String   @db.VarChar(500)
-  data       Json? // Additional data specific to notification type
-  read       Boolean  @default(false)
-  created_at DateTime @default(now()) @db.Timestamptz(6)
-  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
-  user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id             String      @id @default(uuid())
+  user_id        String
+  type           String      @db.VarChar(50)  // Notification type as string
+  title          String      @db.VarChar(150)
+  message        String      @db.VarChar(500)
+  read           Boolean     @default(false)
+  created_at     DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?   @default(now()) @db.Timestamptz(6)
+  related_id     String?     // For storing related course/assignment/quiz IDs
+  user           users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  email_sent     Boolean     @default(false) // Track if email notification was sent
+  courses        courses?     @relation(fields: [related_id], references: [id], onDelete: Cascade)
 
-  @@index([type])
   @@index([user_id])
+  @@index([type])
 }
 
 model chat_message {
