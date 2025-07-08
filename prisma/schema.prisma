@@ -255,7 +255,7 @@ model modules {
   id                   String                 @id @default(uuid())
   course_id            String
   title                String                 @db.VarChar(150)
-  description          String?
+  description          String?   
   order                Int
   created_at           DateTime?              @default(now()) @db.Timestamptz(6)
   updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
