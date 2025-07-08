@@ -15,7 +15,7 @@ router.post('/admin/quizzes/:quizId/questions/bulk-upload',accessTo('admin'), Qu
 router.put('/admin/quizzes/:quizId/questions/:questionId',accessTo('admin'), QuizController.updateQuestion);
 router.put('/admin/quizzes/:quizId/updatebulkquestion',accessTo('admin'), QuizController.bulkUpdateQuestions);
 router.delete('/admin/quizzes/:quizId/questions/:questionId',accessTo('admin'), QuizController.deleteQuestion);
-router.get('/admin/quizzes/:quizId/questions',accessTo('admin'), QuizController.getAllQuestionsByQuizId);
+router.get('/admin/quizzes/:quizId/questions', accessTo('admin'), QuizController.getAllQuestionsByQuizId);
 router.get('/admin/quizzes/:quizId/attempts',accessTo('admin'), QuizController.getAllAttemptsByQuizId);
 router.post('/questions/:questionId/options',accessTo('admin'), QuizController.addOptionsToQuestion);
 router.put('/options/:optionId',accessTo('admin'), QuizController.updateOptionById);

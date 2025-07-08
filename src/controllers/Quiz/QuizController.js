@@ -2,6 +2,7 @@ const QuizDao = require('../../dao/Quiz/QuizDao');
 const messages = require('../../utils/messages');
 
 // All for Admin side:
+
 const createQuiz = async (req, res) => {
   try {
     const {
@@ -11,58 +12,35 @@ const createQuiz = async (req, res) => {
       maxAttempts,
       time_estimate,
       max_score,
-      min_score,
-      actions = {},
-      questions = [] 
+      min_score
     } = req.body;
 
     if (!module_id || !title || !type) {
       return res.status(400).json({ message: 'Missing required fields: module_id, title, type' });
     }
+
     if (min_score !== undefined && (min_score < 0 || min_score > 100)) {
       return res.status(400).json({ message: 'Minimum score must be between 0 and 100' });
     }
+
     if (maxAttempts !== undefined && maxAttempts < 3) {
       return res.status(400).json({ message: 'Max attempts must be at least 3' });
     }
+
     if ((max_score !== undefined && min_score !== undefined) && min_score > max_score) {
       return res.status(400).json({ message: 'Minimum score cannot be greater than maximum score' });
     }
+
     if (time_estimate !== undefined && time_estimate < 1) {
       return res.status(400).json({ message: 'Time estimate must be a positive number' });
     }
 
-    const { negativeMarking, negativePerWrong, applyOnlyIfEqualScore } = actions;
-
-    if (negativeMarking && (typeof negativePerWrong !== 'number' || negativePerWrong <= 0)) {
-      return res.status(400).json({ message: 'Negative per wrong must be a positive number' });
-    }
-    if (negativeMarking && typeof applyOnlyIfEqualScore !== 'boolean') {
-      return res.status(400).json({ message: 'applyOnlyIfEqualScore must be boolean' });
-    }
-
-    if (negativeMarking && applyOnlyIfEqualScore) {
-      if (!questions.length) {
-        return res.status(400).json({ message: 'Questions are required to validate equal score condition' });
-      }
-      const allScores = questions.map(q => q.question_score);
-      const allSame = allScores.every(score => score === allScores[0]);
-
-      if (!allSame) {
-        return res.status(400).json({ message: 'All questions must have the same score for negative marking to be enabled with equal score condition' });
-      }
-    }
     const newQuiz = await QuizDao.createQuiz({
       module_id,
       title,
       type,
       maxAttempts,
       time_estimate,
-      actions: {
-        negativeMarking: !!negativeMarking,
-        negativePerWrong: negativeMarking ? negativePerWrong : null,
-        applyOnlyIfEqualScore: negativeMarking ? applyOnlyIfEqualScore : null,
-      },
       max_score,
       min_score
     });
@@ -100,68 +78,38 @@ const getQuizById = async (req, res) => {
   }
 };
 
-
 const updateQuizById = async (req, res) => {
   try {
     const quizId = req.params.id;
     const {
-      module_id,
       title,
       type,
       maxAttempts,
       time_estimate,
       max_score,
-      min_score,
-      actions = {},
-      questions = []
+      min_score
     } = req.body;
 
-    const { negativeMarking, negativePerWrong, applyOnlyIfEqualScore } = actions;
-    if (negativeMarking && (typeof negativePerWrong !== 'number' || negativePerWrong <= 0)) {
-      return res.status(400).json({ message: 'Negative per wrong must be a positive number' });
-    }
-
-    if (negativeMarking && typeof applyOnlyIfEqualScore !== 'boolean') {
-      return res.status(400).json({ message: 'applyOnlyIfEqualScore must be boolean' });
-    }
-
-    if (negativeMarking && applyOnlyIfEqualScore) {
-      if (!questions.length) {
-        return res.status(400).json({ message: 'Questions are required to validate equal score condition' });
-      }
-      const allScores = questions.map(q => q.question_score);
-      const allSame = allScores.every(score => score === allScores[0]);
-
-      if (!allSame) {
-        return res.status(400).json({
-          message: 'All questions must have the same score to enable negative marking with equal score condition.'
-        });
-      }
-    }
     const updateData = {
-      module_id,
       title,
       type,
       maxAttempts,
       time_estimate,
       max_score,
-      min_score,
-      actions: {
-        negativeMarking: !!negativeMarking,
-        negativePerWrong: negativeMarking ? negativePerWrong : null,
-        applyOnlyIfEqualScore: negativeMarking ? applyOnlyIfEqualScore : null
-      }
+      min_score
     };
+
     const updatedQuiz = await QuizDao.updateQuizById(quizId, updateData);
-    return res.status(200).json({ message: messages.QUIZ_UPDATED, data: updatedQuiz
-});
+    
+    return res.status(200).json({
+      message: messages.QUIZ_UPDATED,
+      data: updatedQuiz
+    });
   } catch (error) {
     console.error('Error updating quiz:', error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-
   }
 };
-
 
 const addQuestionToQuiz = async (req, res) => {
   try {
@@ -679,11 +627,16 @@ const startQuizAttempt = async (req, res) => {
     const { userId, quizId } = req.params;
     const attempt = await QuizDao.startOrResumeAttempt(userId, quizId);
     if (!attempt) {
-      return res.status(404).json({ message: 'Quiz not found or not eligible to start' });
+      return res.status(403).json({
+        message: 'Maximum attempts reached or quiz not found',
+      });
     }
-    res.status(200).json({message: messages.QUIZ_ATTEMPT_STARTED,data: attempt});
-  } catch (err) {
-    console.error('Error starting/resuming quiz:', err);
+    res.status(200).json({
+      message: messages.QUIZ_ATTEMPT_STARTED,
+      data: attempt,
+    });
+  } catch (error) {
+    console.error('Error starting/resuming quiz:', error);
     res.status(500).json({ message: messages.INTERNAL_SERVER_ERROR });
   }
 };
@@ -693,29 +646,33 @@ const submitQuiz = async (req, res) => {
   const { userId, quizId } = req.params;
   try {
     const attempt = await QuizDao.getPendingAttemptWithQuiz(userId, quizId);
-
     if (!attempt) {
       return res.status(404).json({ message: 'No pending attempt found to submit' });
     }
-
-    const totalQuestions = attempt.quiz_question_responses.length;
-    const correctAnswers = attempt.quiz_question_responses.filter(q => q.isCorrect).length;
-    const incorrectAnswers = totalQuestions - correctAnswers;
+    if (!Array.isArray(attempt.attempts)) {
+      return res.status(400).json({ message: 'No question responses found for this attempt' });
+    }
+    const totalQuestions = attempt.attempts.length;
+    const correctAnswers = attempt.attempts.filter(q => q.isCorrect).length;
     const maxScore = attempt.quiz.max_score || 100;
     const minScore = attempt.quiz.min_score || 30;
-    const actions = attempt.quiz.actions || {};
-    const negativeMarkingEnabled = actions.negativeMarking === true;
-    const negativePerWrong = actions.negativePerWrong || 0;
-    const perQuestionMark = totalQuestions > 0 ? maxScore / totalQuestions : 0;
-    const rawScore = totalQuestions > 0 ? (correctAnswers / totalQuestions) * maxScore : 0;
-    const negativeScore = negativeMarkingEnabled? (incorrectAnswers * negativePerWrong) + (incorrectAnswers * perQuestionMark): 0;
-    const finalScore = Math.max(0, Math.round(rawScore - negativeScore));
+    const finalScore = totalQuestions > 0? Math.round((correctAnswers / totalQuestions) * maxScore): 0;
     const passed = finalScore >= minScore;
     const remarks = passed ? 'Well done!' : 'Needs improvement';
+    let grade = 'D';
+    if (finalScore >= 90) grade = 'A';
+    else if (finalScore >= 75) grade = 'B';
+    else if (finalScore >= 50) grade = 'C';
     const updated = await QuizDao.markAttemptCompleted(attempt.id, finalScore, passed, remarks);
-
-    res.status(200).json({ message: messages.QUIZ_SUBMITTED, data: updated });
-
+    res.status(200).json({
+      message: messages.QUIZ_SUBMITTED,
+      data: {
+        ...updated,
+        score: `${finalScore} (${grade})`,
+        remarks,
+        passed
+      }
+    });
   } catch (error) {
     console.error('Error submitting quiz:', error);
     res.status(500).json({ message: messages.INTERNAL_SERVER_ERROR });
@@ -732,7 +689,7 @@ const getQuizStatus = async (req, res) => {
     console.error('Error fetching quiz status:', error);
     res.status(500).json({ message: messages.INTERNAL_SERVER_ERROR });
   }
-};
+};                                          
 
 
 const getUserAttemptedQuizzes = async (req, res) => {
@@ -779,11 +736,9 @@ const getRemainingAttempts = async (req, res) => {
     if (!quiz) {
       return res.status(404).json({ message: 'Quiz not found' });
     }
-
     const attempted = await QuizDao.getUserAttemptCount(userId, quizId);
     const maxAttempts = quiz.maxAttempts || 1;
     const remaining = Math.max(0, maxAttempts - attempted);
-
     res.status(200).json({
       message: messages.REMAINING_ATTEMPTS_FETCHED,
       quizId,
@@ -814,7 +769,6 @@ const getAllQuizzesForUser = async (req, res) => {
         attemptDate: attempt?.attempt_date || null,
       };
     });
-
     res.status(200).json({
       message: 'All quizzes of particular user with status fetched successfully',
       data: formatted,

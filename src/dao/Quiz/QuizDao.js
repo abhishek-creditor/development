@@ -9,7 +9,6 @@ const createQuiz = async (quizData) => {
         type: quizData.type,
         maxAttempts: quizData.maxAttempts ?? null,
         time_estimate: quizData.time_estimate ?? null,
-        actions: quizData.actions ?? {},
         max_score: quizData.max_score ?? 100,
         min_score: quizData.min_score ?? 30
       }
@@ -268,7 +267,7 @@ const getAllAttemptsByQuizId = async (quizId) => {
           email: true,
         },
       },
-      quiz_question_responses: {
+      attempts: {
         include: {
           question: {
             select: {
@@ -472,28 +471,40 @@ const getQuizScores = async (quizId) => {
   });
 };
 
+
 // All for users side:
 
-const startOrResumeAttempt = async (userId, quizId) => { 
+const startOrResumeAttempt = async (userId, quizId) => {
   const quiz = await prisma.quizzes.findUnique({
     where: { id: quizId },
     include: {
       questions: {
-        include: { question_options: true }
+        include: {
+          question_options: true
+        }
       }
     }
   });
   if (!quiz) return null;
-  let existingAttempt = await prisma.user_quiz_attempts.findFirst({
+  const maxAttempts = quiz.maxAttempts;
+  if (maxAttempts !== null && maxAttempts !== undefined) {
+    const completedAttemptsCount = await prisma.user_quiz_attempts.count({
+      where: {
+        user_id: userId,
+        quiz_id: quizId,
+        status: 'COMPLETED'
+      }
+    });
+
+    if (completedAttemptsCount >= maxAttempts) {
+      return null;
+    }
+  }
+  const existingAttempt = await prisma.user_quiz_attempts.findFirst({
     where: {
       user_id: userId,
       quiz_id: quizId,
-      status: {
-        in: ['NOT_ATTEMPTED']
-      }
-    },
-    include: {
-      quiz_question_responses: false
+      status: 'NOT_ATTEMPTED'
     }
   });
   if (existingAttempt) {
@@ -505,10 +516,7 @@ const startOrResumeAttempt = async (userId, quizId) => {
       quiz_id: quizId,
       score: 0,
       passed: false,
-      status: 'PENDING' 
-    },
-    include: {
-      quiz_question_responses: false
+      status: 'PENDING'
     }
   });
   return newAttempt;
@@ -523,7 +531,7 @@ const getPendingAttemptWithQuiz = async (userId, quizId) => {
       status: 'PENDING',
     },
     include: {
-      quiz_question_responses: true,
+      attempts: true, 
       quiz: {
         select: {
           max_score: true,
