@@ -63,6 +63,7 @@ model users {
   user_logins            user_logins[]
   essay_submission       essay_submissions[]
   assignment_submission  assignment_submission[]
+  activity_log           activity_log[]
 
   @@index([email])
   @@index([last_login])
@@ -917,6 +918,20 @@ model user_logins {
   user     users    @relation(fields: [user_id], references: [id])
 }
 
+model activity_log {
+  id         String         @id @default(uuid())
+  userId     String
+  action     ActivityAction
+  targetId   String?
+  createdAt  DateTime       @default(now())
+
+  user       users          @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
 enum auth_provider_enum {
   local
   google
@@ -1101,4 +1116,13 @@ enum PaymentStatus {
   SUCCESS
   FAILED
   PENDING
+}
+
+enum ActivityAction {
+  LESSON_OPENED
+  QUIZ_STARTED
+  COMMENT_POSTED
+  DEBATE_PARTICIPATED
+  ESSAY_SUBMITTED
+  MESSAGE_SENT
 }
