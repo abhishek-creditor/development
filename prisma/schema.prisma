@@ -255,7 +255,7 @@ model modules {
   id                   String                 @id @default(uuid())
   course_id            String
   title                String                 @db.VarChar(150)
-  description          String?   
+  description          String?
   order                Int
   created_at           DateTime?              @default(now()) @db.Timestamptz(6)
   updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
@@ -350,7 +350,7 @@ model quizzes {
   maxAttempts   Int?                 @default(3)
   created_at    DateTime             @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?            @default(now()) @db.Timestamptz(6)
-  actions       Json?              
+  actions       Json?
   max_score     Int                  @default(100)
   min_score     Int                  @default(30)
   time_estimate Int?
@@ -706,7 +706,6 @@ model debate_response {
   @@index([debate_id])
 }
 
-
 model debate_participants {
   id           String      @id @default(uuid())
   debate_id    String
@@ -979,7 +978,6 @@ enum LockModules {
   LOCKED
   UNLOCKED
 }
-
 
 enum QuizType {
   GENERAL

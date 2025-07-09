@@ -543,7 +543,6 @@ const getPendingAttemptWithQuiz = async (userId, quizId) => {
   });
 };
 
-
 const markAttemptCompleted = async (attemptId, finalScore, passed, remarks) => {
   return await prisma.user_quiz_attempts.update({
     where: { id: attemptId },
@@ -552,7 +551,8 @@ const markAttemptCompleted = async (attemptId, finalScore, passed, remarks) => {
       passed,
       status: 'COMPLETED',
       remarks,
-    },
+      submitted_at: new Date() 
+    }
   });
 };
 
