@@ -63,6 +63,7 @@ model users {
   user_logins            user_logins[]
   essay_submission       essay_submissions[]
   assignment_submission  assignment_submission[]
+  activity_log           activity_log[]
 
   @@index([email])
   @@index([last_login])
@@ -288,7 +289,7 @@ model lessons {
   chatbot_questions chatbot_questions[]
   progress          user_lesson_progress[]
   module_id         String
-  modules            modules                @relation(fields:[module_id], references: [id])
+  modules           modules                @relation(fields: [module_id], references: [id])
 }
 
 model resource {
@@ -389,6 +390,7 @@ model user_quiz_attempts {
   passed       Boolean
   attempt_date DateTime                  @default(now()) @db.Timestamptz(6)
   remarks      String?
+  submitted_at DateTime?
   status       AssessmentStatus          @default(NOT_ATTEMPTED)
   attempts     quiz_question_responses[]
   quiz         quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
@@ -495,18 +497,18 @@ model course_reviews {
 }
 
 model notifications {
-  id             String      @id @default(uuid())
-  user_id        String
-  type           String      @db.VarChar(50)  // Notification type as string
-  title          String      @db.VarChar(150)
-  message        String      @db.VarChar(500)
-  read           Boolean     @default(false)
-  created_at     DateTime    @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime?   @default(now()) @db.Timestamptz(6)
-  related_id     String?     // For storing related course/assignment/quiz IDs
-  user           users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  email_sent     Boolean     @default(false) // Track if email notification was sent
-  courses        courses?     @relation(fields: [related_id], references: [id], onDelete: Cascade)
+  id         String    @id @default(uuid())
+  user_id    String
+  type       String    @db.VarChar(50) // Notification type as string
+  title      String    @db.VarChar(150)
+  message    String    @db.VarChar(500)
+  read       Boolean   @default(false)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+  related_id String? // For storing related course/assignment/quiz IDs
+  user       users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  email_sent Boolean   @default(false) // Track if email notification was sent
+  courses    courses?  @relation(fields: [related_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([type])
@@ -585,9 +587,9 @@ model groups {
   id          String   @id @default(cuid())
   name        String
   description String?
-  created_by  String
+  created_by  String?  @db.VarChar(150)
   createdAt   DateTime @default(now())
-  createdBy   String?  @db.VarChar(150)
+  // createdBy   String?  @db.VarChar(150)
   updatedBy   String?  @db.VarChar(150)
 
   members   group_member[]
@@ -916,6 +918,20 @@ model user_logins {
   user     users    @relation(fields: [user_id], references: [id])
 }
 
+model activity_log {
+  id        String         @id @default(uuid())
+  userId    String
+  action    ActivityAction
+  targetId  String?
+  createdAt DateTime       @default(now())
+
+  user users @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
 enum auth_provider_enum {
   local
   google
@@ -1100,4 +1116,13 @@ enum PaymentStatus {
   SUCCESS
   FAILED
   PENDING
+}
+
+enum ActivityAction {
+  LESSON_OPENED
+  QUIZ_STARTED
+  COMMENT_POSTED
+  DEBATE_PARTICIPATED
+  ESSAY_SUBMITTED
+  MESSAGE_SENT
 }
