@@ -292,6 +292,7 @@ model lessons {
   chatbot_questions chatbot_questions[]
   progress          user_lesson_progress[]
   notifications     notifications[]
+  lesson_blocks     lesson_blocks[]
   module_id         String
   modules           modules                @relation(fields: [module_id], references: [id])
 }
@@ -960,6 +961,44 @@ model activity_log {
   @@index([action])
   @@index([createdAt])
 }
+
+
+model block_types {
+  id             String              @id @default(uuid())
+  name           String
+  template       templates[]
+  lesson_block   lesson_blocks[]
+  created_at     DateTime            @default(now())
+  updated_at     DateTime            @updatedAt
+}
+
+model templates {
+  id               String                        @id @default(uuid())
+  block_type_id    String                        @map("block_type_id")
+  block_type       block_types                   @relation(fields: [block_type_id], references: [id])
+  name             String
+  content          String                        @map("content") // HTML/CSS with dummy data
+  fields           Json                          @map("fields")  // Input field definitions
+  lesson_block     lesson_blocks[]
+  created_at       DateTime                      @default(now())
+  updated_at       DateTime                      @updatedAt
+} 
+
+model lesson_blocks {
+  id                   String        @id @default(uuid())
+  lesson_id            String        @map("lesson_id")
+  block_type_id        String        @map("block_type_id")
+  template_id          String        @map("template_id")
+  order                Int
+  custom_data          Json          @map("custom_data") // User-provided data
+  lesson               lessons       @relation(fields: [lesson_id], references: [id])
+  block_type           block_types   @relation(fields: [block_type_id], references: [id])
+  template             templates     @relation(fields: [template_id], references: [id])
+  created_at           DateTime      @default(now())
+  updated_at           DateTime      @updatedAt
+  @@unique([lesson_id, order])
+}
+
 
 enum auth_provider_enum {
   local
