@@ -293,7 +293,7 @@ model lessons {
   progress          user_lesson_progress[]
   notifications     notifications[]
   module_id         String
-  modules            modules                @relation(fields:[module_id], references: [id])
+  modules           modules                @relation(fields: [module_id], references: [id])
 }
 
 model resource {
@@ -396,6 +396,7 @@ model user_quiz_attempts {
   passed       Boolean
   attempt_date DateTime                  @default(now()) @db.Timestamptz(6)
   remarks      String?
+  submitted_at DateTime?
   status       AssessmentStatus          @default(NOT_ATTEMPTED)
   attempts     quiz_question_responses[]
   quiz         quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
@@ -947,13 +948,13 @@ model user_logins {
 }
 
 model activity_log {
-  id         String         @id @default(uuid())
-  userId     String
-  action     ActivityAction
-  targetId   String?
-  createdAt  DateTime       @default(now())
+  id        String         @id @default(uuid())
+  userId    String
+  action    ActivityAction
+  targetId  String?
+  createdAt DateTime       @default(now())
 
-  user       users          @relation(fields: [userId], references: [id])
+  user users @relation(fields: [userId], references: [id])
 
   @@index([userId])
   @@index([action])
@@ -1154,6 +1155,7 @@ enum ActivityAction {
   ESSAY_SUBMITTED
   MESSAGE_SENT
 }
+
 
 
 
