@@ -65,7 +65,6 @@ model users {
   assignment_submission  assignment_submission[]
   activity_log           activity_log[]
   user_course_progress   user_course_progress[]
-  
 
   @@index([email])
   @@index([last_login])
@@ -322,34 +321,31 @@ model resource {
 }
 
 model user_lesson_progress {
-  id           String    @id @default(uuid())
-  user_id      String
-  lesson_id    String
-  completed    Boolean   @default(false)
-  completed_at DateTime?
-  created_at   DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
-  progress     Int       @default(0)
-  time_spent   Int?
-  last_accessed     DateTime?
-  lesson       lessons   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
-  user         users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id            String    @id @default(uuid())
+  user_id       String
+  lesson_id     String
+  completed     Boolean   @default(false)
+  completed_at  DateTime?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime? @default(now()) @db.Timestamptz(6)
+  progress      Int       @default(0)
+  last_accessed DateTime?
+  lesson        lessons   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([lesson_id])
 }
 
 model user_module_progress {
-  id             String    @id @default(uuid())
-  user_id        String
-  module_id      String
-  completed      Boolean   @default(false)
-  completed_at   DateTime?
-  estimated_time Int?
-  time_spent     Int?
-  last_accessed     DateTime?
-  module         modules   @relation(fields: [module_id], references: [id], onDelete: Cascade)
-  user           users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id            String    @id @default(uuid())
+  user_id       String
+  module_id     String
+  completed     Boolean   @default(false)
+  completed_at  DateTime?
+  last_accessed DateTime?
+  module        modules   @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([module_id])
@@ -396,19 +392,19 @@ model quiz_questions {
 }
 
 model user_quiz_attempts {
-  id           String                    @id @default(uuid())
-  user_id      String
-  quiz_id      String
-  score        Int
-  passed       Boolean
-  attempt_date DateTime                  @default(now()) @db.Timestamptz(6)
-  remarks      String?
-  submitted_at DateTime?
-  last_accessed     DateTime?
-  status       AssessmentStatus          @default(NOT_ATTEMPTED)
-  attempts     quiz_question_responses[]
-  quiz         quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
-  user         users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id            String                    @id @default(uuid())
+  user_id       String
+  quiz_id       String
+  score         Int
+  passed        Boolean
+  attempt_date  DateTime                  @default(now()) @db.Timestamptz(6)
+  remarks       String?
+  submitted_at  DateTime?
+  last_accessed DateTime?
+  status        AssessmentStatus          @default(NOT_ATTEMPTED)
+  attempts      quiz_question_responses[]
+  quiz          quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  user          users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([quiz_id])
@@ -574,11 +570,11 @@ model assignments {
   instructions Json
   created_by   String
   updated_by   String
-  created_at DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at DateTime? @default(now()) @db.Timestamptz(6)
-  end_date   DateTime?
-  module_id  String
-  module     modules   @relation(fields: [module_id], references: [id])
+  created_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  end_date     DateTime?
+  module_id    String
+  module       modules    @relation(fields: [module_id], references: [id])
 
   questions     assignment_questions[]
   submissions   assignment_submission[]
@@ -595,7 +591,7 @@ model assignment_submission {
   grading_status   GradingStatus @default(PENDING)
   score            Int?
   feedback         String?
-  last_accessed     DateTime?
+  last_accessed    DateTime?
   student          users         @relation(fields: [student_id], references: [id])
   assignment       assignments   @relation(fields: [assignment_id], references: [id])
 
@@ -740,13 +736,14 @@ model debate_response {
 }
 
 model debate_participants {
-  id           String      @id @default(uuid())
-  debate_id    String
-  user_id      String
-  group        DebateGroup
-  joined_at    DateTime?   @default(now())
-  submitted_at DateTime?
-  last_accessed     DateTime?
+  id            String      @id @default(uuid())
+  debate_id     String
+  user_id       String
+  group         DebateGroup
+  joined_at     DateTime?   @default(now())
+  submitted_at  DateTime?
+  last_accessed DateTime?
+
 
   debate debates @relation(fields: [debate_id], references: [id], onDelete: Cascade)
   user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -863,12 +860,11 @@ model essay_submissions {
   student        users         @relation(fields: [student_id], references: [id])
   student_id     String
   submitted_at   DateTime      @default(now())
-  time_spent     Int
   word_count     Int
   grading_status GradingStatus @default(PENDING)
   score          Int?
   feedback       String?
-  last_accessed     DateTime?
+  last_accessed  DateTime?
 
   @@unique([essay_id, student_id])
 }
@@ -1009,17 +1005,16 @@ model lesson_blocks {
 }
 
 model user_course_progress {
-  id             String    @id @default(uuid())
-  user_id        String
-  course_id      String
-  progress       Int       @default(0)
-  completed      Boolean   @default(false)
-  completed_at   DateTime?
-  estimated_time Int?
-  time_spent     Int?
-  last_accessed  DateTime?
-  updated_at     DateTime  @updatedAt
-  created_at     DateTime  @default(now())
+  id            String    @id @default(uuid())
+  user_id       String
+  course_id     String
+  progress      Int       @default(0)
+  completed     Boolean   @default(false)
+  completed_at  DateTime?
+  time_spent    Int?
+  last_accessed DateTime?
+  updated_at    DateTime  @updatedAt
+  created_at    DateTime  @default(now())
 
   user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
   course courses @relation(fields: [course_id], references: [id], onDelete: Cascade)
@@ -1216,10 +1211,21 @@ enum PaymentStatus {
 }
 
 enum ActivityAction {
+  USER_LOGIN
+  USER_LOGOUT
+  PROFILE_UPDATED
+  COURSE_COMPLETED
   LESSON_OPENED
+  LESSON_COMPLETED
   QUIZ_STARTED
+  QUIZ_COMPLETED
+  ASSIGNMENT_SUBMITTED
   COMMENT_POSTED
   DEBATE_PARTICIPATED
+  DEBATE_SUBMITTED
   ESSAY_SUBMITTED
   MESSAGE_SENT
+  CERTIFICATE_EARNED
+  BADGE_EARNED
 }
+
