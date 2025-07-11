@@ -330,7 +330,6 @@ model user_lesson_progress {
   created_at    DateTime? @default(now()) @db.Timestamptz(6)
   updated_at    DateTime? @default(now()) @db.Timestamptz(6)
   progress      Int       @default(0)
-  time_spent    Int?
   last_accessed DateTime?
   lesson        lessons   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
   user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -345,7 +344,6 @@ model user_module_progress {
   module_id     String
   completed     Boolean   @default(false)
   completed_at  DateTime?
-  time_spent    Int?
   last_accessed DateTime?
   module        modules   @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -404,7 +402,6 @@ model user_quiz_attempts {
   remarks       String?
   submitted_at  DateTime?
   last_accessed DateTime?
-  time_spent    Int?
   status        AssessmentStatus          @default(NOT_ATTEMPTED)
   attempts      quiz_question_responses[]
   quiz          quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
@@ -595,7 +592,6 @@ model assignment_submission {
   grading_status   GradingStatus @default(PENDING)
   score            Int?
   feedback         String?
-  time_spent       Int?
   last_accessed    DateTime?
   student          users         @relation(fields: [student_id], references: [id])
   assignment       assignments   @relation(fields: [assignment_id], references: [id])
@@ -748,7 +744,7 @@ model debate_participants {
   joined_at     DateTime?   @default(now())
   submitted_at  DateTime?
   last_accessed DateTime?
-  time_spent    Int?
+
 
   debate debates @relation(fields: [debate_id], references: [id], onDelete: Cascade)
   user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -864,7 +860,6 @@ model essay_submissions {
   student        users         @relation(fields: [student_id], references: [id])
   student_id     String
   submitted_at   DateTime      @default(now())
-  time_spent     Int?
   word_count     Int
   grading_status GradingStatus @default(PENDING)
   score          Int?
@@ -1216,10 +1211,21 @@ enum PaymentStatus {
 }
 
 enum ActivityAction {
+  USER_LOGIN
+  USER_LOGOUT
+  PROFILE_UPDATED
+  COURSE_COMPLETED
   LESSON_OPENED
+  LESSON_COMPLETED
   QUIZ_STARTED
+  QUIZ_COMPLETED
+  ASSIGNMENT_SUBMITTED
   COMMENT_POSTED
   DEBATE_PARTICIPATED
+  DEBATE_SUBMITTED
   ESSAY_SUBMITTED
   MESSAGE_SENT
+  CERTIFICATE_EARNED
+  BADGE_EARNED
 }
+
