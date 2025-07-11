@@ -21,7 +21,7 @@ const sendOTP = async (email, otp, subject, text) => {
     text: text || `Hello there \n Your OTP code is ${otp}. It will expire in 5 minutes.`,
   };
 
-   transporter.sendMail(mailOptions);
+  await transporter.sendMail(mailOptions);
 };
 
 const clearToken = (res) => {
