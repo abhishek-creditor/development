@@ -128,6 +128,7 @@ model payments {
   updated_at       DateTime      @default(now()) @db.Timestamptz(6)
 
   order orders @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  notifications   notifications[]
 
   @@index([order_id])
   @@index([transaction_id])
@@ -169,6 +170,7 @@ model catalogs {
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
+  notifications       notifications[]
 
   @@index([name])
 }
@@ -289,8 +291,10 @@ model lessons {
   updatedBy         String?                @db.VarChar(150)
   chatbot_questions chatbot_questions[]
   progress          user_lesson_progress[]
+  notifications     notifications[]
+  lesson_blocks     lesson_blocks[]
   module_id         String
-  modules            modules                @relation(fields:[module_id], references: [id])
+  modules           modules                @relation(fields: [module_id], references: [id])
 }
 
 model resource {
@@ -308,6 +312,7 @@ model resource {
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
   groups        groups?      @relation(fields: [group_id], references: [id], onDelete: Cascade)
   courses       courses?     @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  notifications notifications[]
 
   @@index([group_id])
   @@index([course_id])
@@ -361,6 +366,7 @@ model quizzes {
   questions     quiz_questions[]
   module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user_attempts user_quiz_attempts[]
+  notifications notifications[]
 
   @@index([module_id])
 }
@@ -391,6 +397,7 @@ model user_quiz_attempts {
   passed       Boolean
   attempt_date DateTime                  @default(now()) @db.Timestamptz(6)
   remarks      String?
+  submitted_at DateTime?
   status       AssessmentStatus          @default(NOT_ATTEMPTED)
   attempts     quiz_question_responses[]
   quiz         quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
@@ -496,19 +503,34 @@ model course_reviews {
   @@index([course_id])
 }
 
+
 model notifications {
-  id             String      @id @default(uuid())
+  id             String            @id @default(uuid())
   user_id        String
-  type           String      @db.VarChar(50)  // Notification type as string
-  title          String      @db.VarChar(150)
-  message        String      @db.VarChar(500)
-  read           Boolean     @default(false)
-  created_at     DateTime    @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime?   @default(now()) @db.Timestamptz(6)
-  related_id     String?     // For storing related course/assignment/quiz IDs
-  user           users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  email_sent     Boolean     @default(false) // Track if email notification was sent
-  courses        courses?     @relation(fields: [related_id], references: [id], onDelete: Cascade)
+  type           String
+  title          String            @db.VarChar(150)
+  message        String            @db.VarChar(500)
+  read           Boolean           @default(false)
+  created_at     DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime          @updatedAt @db.Timestamptz(6)
+  related_id     String?
+  email_sent     Boolean           @default(false)
+  deleted_at     DateTime?         @db.Timestamptz(6)
+  user           users             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  courses        courses?          @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "course_notification")
+  assignments    assignments?      @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "assignment_notification")
+  quizzes        quizzes?          @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "quiz_notification")
+  events         event?            @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "event_notification")
+  lessons        lessons?          @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "lesson_notification")
+  essays         essays?           @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "essay_notification")
+  debates        debates?          @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "debate_notification")
+  payments       payments?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "payment_notification")
+  support_ticket support_ticket?   @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "ticket_notification")
+  certificates   certificates?     @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "certificates_notification")
+  badges         badges?           @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "badges_notification")
+  catalogs       catalogs?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "catalog_notification")
+  groups         groups?           @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "groups_notification")
+  resource       resource?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "resource_notification")
 
   @@index([user_id])
   @@index([type])
@@ -537,38 +559,39 @@ model conversations {
 }
 
 model assignments {
-  id           String     @id @default(uuid())
-  title        String     @db.VarChar(150)
-  description  String?    @db.Text
-  max_score    Int        @default(100)
-  time_limit   Int
-  difficulty   Difficulty @default(EASY)
-  instructions Json
-  created_by   String
-  updated_by   String
+  id                String                    @id @default(uuid())
+  title             String                    @db.VarChar(150)
+  description       String?                   @db.Text
+  max_score         Int                       @default(100)
+  time_limit        Int
+  difficulty        Difficulty                @default(EASY)
+  instructions      Json               
+  created_by        String               
+  updated_by        String               
 
-  created_at DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at DateTime? @default(now()) @db.Timestamptz(6)
-  end_date   DateTime?
-  module_id  String
-  module     modules   @relation(fields: [module_id], references: [id])
-
-  questions   assignment_questions[]
-  submissions assignment_submission[]
+  created_at        DateTime?                @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime?                @default(now()) @db.Timestamptz(6)
+  end_date          DateTime?
+  module_id         String
+  module            modules                  @relation(fields: [module_id], references: [id])
+    
+  questions         assignment_questions[]
+  submissions       assignment_submission[]
+  notifications     notifications[]
 }
 
 model assignment_submission {
-  id               String        @id @default(uuid())
+  id               String                       @id @default(uuid())
   assignment_id    String
   student_id       String
-  url              String        @db.VarChar(500)
+  url              String                       @db.VarChar(500)
   additional_notes String?
-  submitted_at     DateTime      @default(now())
-  grading_status   GradingStatus @default(PENDING)
+  submitted_at     DateTime                     @default(now())
+  grading_status   GradingStatus                @default(PENDING)
   score            Int?
   feedback         String?
-  student          users         @relation(fields: [student_id], references: [id])
-  assignment       assignments   @relation(fields: [assignment_id], references: [id])
+  student          users                        @relation(fields: [student_id], references: [id])
+  assignment       assignments                  @relation(fields: [assignment_id], references: [id])
 
   @@unique([assignment_id, student_id])
 }
@@ -584,19 +607,20 @@ model assignment_questions {
 }
 
 model groups {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  created_by  String
-  createdAt   DateTime @default(now())
-  createdBy   String?  @db.VarChar(150)
-  updatedBy   String?  @db.VarChar(150)
+  id               String   @id @default(cuid())
+  name             String
+  description      String?
+  created_by       String
+  createdAt        DateTime @default(now())
+  createdBy        String?  @db.VarChar(150)
+  updatedBy        String?  @db.VarChar(150)
 
-  members   group_member[]
-  post      group_post[]
-  messages  group_message[]
-  events    event[]
-  resources resource[]
+  members          group_member[]
+  post             group_post[]
+  messages         group_message[]
+  events           event[]
+  resources        resource[]
+  notifications    notifications[]
 }
 
 model group_member {
@@ -686,6 +710,7 @@ model debates {
   module       modules               @relation(fields: [module_id], references: [id], onDelete: Cascade)
   statements   debate_response[]
   participants debate_participants[]
+  notifications notifications[]
 
   @@index([module_id])
   @@index([status])
@@ -762,6 +787,7 @@ model event {
   recurrenceRule recurrence_rule?
   participants   event_participant[]
   reminder       reminder[]
+  notifications  notifications[]
 }
 
 model recurrence_rule {
@@ -818,6 +844,7 @@ model essays {
   module_id     String
   module        modules             @relation(fields: [module_id], references: [id])
   submission    essay_submissions[]
+  notifications notifications[]
 }
 
 model essay_submissions {
@@ -851,6 +878,7 @@ model support_ticket {
 
   student users          @relation(fields: [student_id], references: [id], onDelete: Cascade)
   replies ticket_reply[]
+  notifications   notifications[]
 
   @@index([student_id])
   @@index([status])
@@ -883,18 +911,20 @@ model certificates {
 
   user   users   @relation(fields: [user_id], references: [id])
   course courses @relation(fields: [course_id], references: [id])
+  notifications   notifications[]
 
   @@unique([user_id, course_id])
 }
 
 model badges {
-  id          String        @id @default(uuid())
-  title       String        @db.VarChar(150)
-  criteria    String
-  icon        String
-  createdBy   String?       @db.VarChar(150)
-  updatedBy   String?       @db.VarChar(150)
-  user_badges user_badges[]
+  id              String        @id @default(uuid())
+  title           String        @db.VarChar(150)
+  criteria        String
+  icon            String
+  createdBy       String?       @db.VarChar(150)
+  updatedBy       String?       @db.VarChar(150)
+  user_badges     user_badges[]
+  notifications   notifications[]
 }
 
 model user_badges {
@@ -919,18 +949,56 @@ model user_logins {
 }
 
 model activity_log {
-  id         String         @id @default(uuid())
-  userId     String
-  action     ActivityAction
-  targetId   String?
-  createdAt  DateTime       @default(now())
+  id        String         @id @default(uuid())
+  userId    String
+  action    ActivityAction
+  targetId  String?
+  createdAt DateTime       @default(now())
 
-  user       users          @relation(fields: [userId], references: [id])
+  user users @relation(fields: [userId], references: [id])
 
   @@index([userId])
   @@index([action])
   @@index([createdAt])
 }
+
+
+model block_types {
+  id             String              @id @default(uuid())
+  name           String
+  template       templates[]
+  lesson_block   lesson_blocks[]
+  created_at     DateTime            @default(now())
+  updated_at     DateTime            @updatedAt
+}
+
+model templates {
+  id               String                        @id @default(uuid())
+  block_type_id    String                        @map("block_type_id")
+  block_type       block_types                   @relation(fields: [block_type_id], references: [id])
+  name             String
+  content          String                        @map("content") // HTML/CSS with dummy data
+  fields           Json                          @map("fields")  // Input field definitions
+  lesson_block     lesson_blocks[]
+  created_at       DateTime                      @default(now())
+  updated_at       DateTime                      @updatedAt
+} 
+
+model lesson_blocks {
+  id                   String        @id @default(uuid())
+  lesson_id            String        @map("lesson_id")
+  block_type_id        String        @map("block_type_id")
+  template_id          String        @map("template_id")
+  order                Int
+  custom_data          Json          @map("custom_data") // User-provided data
+  lesson               lessons       @relation(fields: [lesson_id], references: [id])
+  block_type           block_types   @relation(fields: [block_type_id], references: [id])
+  template             templates     @relation(fields: [template_id], references: [id])
+  created_at           DateTime      @default(now())
+  updated_at           DateTime      @updatedAt
+  @@unique([lesson_id, order])
+}
+
 
 enum auth_provider_enum {
   local
@@ -1126,3 +1194,7 @@ enum ActivityAction {
   ESSAY_SUBMITTED
   MESSAGE_SENT
 }
+
+
+
+
