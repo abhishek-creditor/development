@@ -345,6 +345,7 @@ model user_module_progress {
   completed     Boolean   @default(false)
   completed_at  DateTime?
   last_accessed DateTime?
+  progress      Int       @default(0)
   module        modules   @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
@@ -744,7 +745,6 @@ model debate_participants {
   joined_at     DateTime?   @default(now())
   submitted_at  DateTime?
   last_accessed DateTime?
-
 
   debate debates @relation(fields: [debate_id], references: [id], onDelete: Cascade)
   user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -1228,4 +1228,3 @@ enum ActivityAction {
   CERTIFICATE_EARNED
   BADGE_EARNED
 }
-
