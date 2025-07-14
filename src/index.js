@@ -15,6 +15,7 @@ const authRoutes = require("./routes/auth/auth.routes");
 const courseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
+const ticketRoutes = require("./routes/support_ticket_routes/supprt_ticekt_routes");
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
@@ -58,6 +59,7 @@ app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
+app.use("/api/support-tickets", ticketRoutes);
 
 (async function initialize() {
   try {
