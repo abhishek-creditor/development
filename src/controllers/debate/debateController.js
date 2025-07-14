@@ -24,7 +24,6 @@ async function createDebate(req, res) {
     const debate = await debateDao.createDebate(debateData);
     return successResponse(req, res, debate, 201, messages.DEBATE_CREATED_SUCCESSFULLY);
   } catch (err) {
-    console.error("Error in createDebate:", err);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
@@ -39,6 +38,7 @@ async function addParticipant(req, res) {
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
+
 // Remove Participant
 async function removeParticipant(req, res) {
   try {

@@ -1,7 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const passport = require("passport");
-// Correct import of auth controller functions
+// Correct import of auth cconsontroller functions
+const activityLogger = require("../../middleware/activityLogger");
 const {
   registerUser,
   verifyOtp,
@@ -15,8 +16,8 @@ const {
 router.post("/registerUser", registerUser);
 router.post("/verify-otp", verifyOtp);
 router.post("/resend-otp", resendOtp);
-router.post("/login", loginUser);
-router.get("/logout", logoutUser);
+router.post("/login", activityLogger, loginUser);
+router.get("/logout", activityLogger, logoutUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 

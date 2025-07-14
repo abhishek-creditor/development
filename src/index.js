@@ -25,6 +25,7 @@ const catalogRoutes = require("./routes/catalog/catalogRoutes");
 const debateRoutes = require("./routes/debate/debateRoutes");
 const courseRoutes = require("./routes/admin/adminRoutes");
 const ticketRoutes = require("./routes/supportTicket/supportTicket_routes");
+const activitylog = require("./routes/activity/activityRoutes")
 
 
 app.use(express.json());
@@ -66,6 +67,7 @@ app.use("/api/catalog", catalogRoutes);
 app.use("/api/debate",debateRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/support-tickets", ticketRoutes);
+app.use("/api/activity",activitylog);
 app.post("/media/upload", async (req, res) => {
   try {
     const { sender_id, roomId, type = "MEDIA" } = req.body;
