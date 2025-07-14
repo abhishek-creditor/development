@@ -5,21 +5,17 @@ const cors = require("cors");
 const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
-
 require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
 const passport = require("passport");
 const prisma = require('./config/prismaClient')
-
 const authRoutes = require("./routes/auth/auth.routes");
 const courseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
-
 const server = http.createServer(app);
-
 const io = socketIo(server, {
   cors: {
     origin: "http://localhost:3000",
@@ -27,7 +23,6 @@ const io = socketIo(server, {
     credentials: true,
   }
 })
-
 app.use(express.json());
 
 
