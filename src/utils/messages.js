@@ -1,4 +1,5 @@
 module.exports = {
+  // Success messages
   OTP_SEND_SUCCESSFULLY:"OTP send successfully",
   SUCCESS:"Success",
   OTP_RESENT_SUCCESSFULLY:"otp resend successfully",
@@ -10,6 +11,7 @@ module.exports = {
   COURSE_FETCHED_SUCCESSFULLY: 'Course fetched successfully.',
   COURSE_NOT_FOUND: 'Course not found.',
   SERVER_ERROR: 'Internal server error.',
+
   EMAIL_SENT_SUCCESSFULLY: "Email sent successfully",
   OTP_RESEND_SUCCESSFULLY:"OTP resend successfully",
   PASSWORD_RESET_SUCCESSFULLY: "Password reset successfully",
@@ -53,6 +55,7 @@ module.exports = {
   RESOURCE_DELETE:"Resource delete successfully",
   EVENTS_LIST:"Event list fetch successfully",
   EVENTS_FETCHED:"Events retrieved successfully.",
+  
   PACKAGE_ALREADY_EXISTS:"Package already exist",
   PACKAGE_CREATED:"Package created Successfully",
   PACKAGE_UPDATED:"Package updated successfully",
@@ -97,6 +100,7 @@ module.exports = {
   SERVER_ERROR: "Server error",
   USER_NOT_FOUND: "User not found",
   OTP_NOT_MATCHED: "OTP not matched",
+
   PASSWORDS_DO_NOT_MATCH: "Passwords do not match",
   INVALID_OR_EXPIRED_TOKEN: "Invalid or expired token",
   INVALID_CREDENTIALS: "Invalid credentials",
@@ -170,46 +174,11 @@ module.exports = {
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,
   CMS_NOT_FOUND: (type) => `No CMS entry found for type '${type}'`,
+
+
   //Auth Messages
   TOKEN_MISSING:"Authorization token is missing or invalid",
   TOKEN_IS_INVALID: "Your token is invalid!",
   UNAUTHORIZED_ROLE_NOT_FOUND:"Unauthorized: Role not found!",
   UNAUTHORIZED:"Unauthorized",
-  COMMENT_ADDED: 'Comment added successfully',
-  COMMENT_FETCHED_SUCCESSFULLY: 'Comments fetched successfully',
-  ANNOUNCEMENT_CREATED: 'Announcement created successfully',
-  ANNOUNCEMENTS_FETCHED_SUCCESSFULLY: 'Group announcements fetched successfully',
-  ANNOUNCEMENT_FETCHED: 'Announcement fetched successfully',
-  ANNOUNCEMENT_NOT_FOUND: 'Announcement not found',
-  ANNOUNCEMENT_DELETED: 'Announcement deleted successfully',
-  MISSING_FIELDS: "Required fields are missing",
-  POST_FETCHED: "Posts fetched successfully",
-  POST_DELETED: "Post deleted successfully",
-SERVER_ERROR: "Internal server error",
-GROUP_CREATED: "Group created successfully.",
-GROUP_UPDATED: "Group updated successfully.",
-GROUP_DELETED: "Group deleted successfully.",
-GROUP_FETCHED: "Group fetched successfully.",
-GROUPS_FETCHED: "Groups fetched successfully.",
-// Group Error Messages
-GROUP_NOT_FOUND: "Group not found.",
-ID_REQUIRED: "ID is required.",
-MISSING_REQUIRED_FIELDS: "Missing required fields: name and created_by.",
-MESSAGE_SENT_SUCCESSFULLY: "Message sent successfully.",
-MESSAGES_FETCHED_SUCCESSFULLY: "Messages fetched successfully.",
-GROUP_ID_REQUIRED: "Group ID is required.",
-POST_CREATED: 'Post created successfully.',
-POSTS_FETCHED_SUCCESSFULLY: 'Posts fetched successfully.',
-LIKE_ADDED: 'Post liked successfully',
-LIKE_REMOVED: 'Like removed successfully',
-ALREADY_LIKED: 'You have already liked this post',
-LIKE_COUNT_FETCHED_SUCCESSFULLY: 'Like count fetched successfully.',
-COMMENT_ADDED: 'Comment added successfully',
-COMMENT_FETCHED: 'Comments fetched successfully',
-COMMENT_DELETED: 'Comment deleted successfully',
-ADMIN_FETCHED: "Admins fetched successfully",
-FAILED_TO_FETCH_ADMINS: "Failed to fetch admins"
-
-
-
 };

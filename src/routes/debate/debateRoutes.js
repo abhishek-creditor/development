@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const debateController = require('../../controllers/debate/debateController');
 const { verifyToken, accessTo } = require('../../middleware/authMiddleware');
-const activityLogger = require("../../middleware/activityLogger");
 
 router.use(verifyToken);
 
