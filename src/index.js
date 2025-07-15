@@ -18,6 +18,7 @@ const courseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
 const lessonRoutes = require('./routes/lesson/lessonRoutes');
+const debateRoutes = require("./routes/debate/debateRoutes");
 
 const server = http.createServer(app);
 
@@ -64,6 +65,7 @@ app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
+app.use("/api/debate",debateRoutes);
 
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
