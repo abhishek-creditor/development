@@ -18,6 +18,8 @@ const {
 const crypto = require("crypto");
 
 const { sendMail } = require('../../utils/mail.js');
+const activityDao = require('../../dao/activity/activityDao.js');
+
 
 
 const registerUser = async (req, res) => {
@@ -194,6 +196,13 @@ const loginUser = async (req, res) => {
       last_name: existingUser.last_name,
       phone: existingUser.phone,
       gender: existingUser.gender,
+    });
+
+
+    await activityDao.logActivity({
+      userId: existingUser.id,
+      action: 'USER_LOGIN',
+      targetId: existingUser.id,
     });
 
     return res.status(200).json({

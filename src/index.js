@@ -17,6 +17,7 @@ const authRoutes = require("./routes/auth/auth.routes");
 const courseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
+const debateRoutes = require("./routes/debate/debateRoutes");
 
 const server = http.createServer(app);
 
@@ -63,6 +64,7 @@ app.use("/api/auth", authRoutes);
 app.use('/api', courseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
+app.use("/api/debate",debateRoutes);
 
 (async function initialize() {
   try {
