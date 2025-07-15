@@ -1,7 +1,9 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
-const { createlesson  } = require('../../dao/lesson/adminAssignmentDao');
-const {fetchAllLessons, fetchLesson } = require();
+const {fetchAllLessons, fetchLesson , updateLesson, 
+      deleteLesson,fetchLessonContent, createlesson, 
+      fetchBlockTypes, fetchBlockTemplates, fetchIndividualTemplate, 
+      createLessonBlock, updateLessonBlock, submitlesson, fetchAllLessonTemplates} = require('../../dao/lesson/lessonDao');
 
 const getAllLessons = async(req, res)=>{
     try{
@@ -18,8 +20,8 @@ const getAllLessons = async(req, res)=>{
 
   const viewLesson = async(req, res)=>{
     try{
-        let moduleid = req.params.assignmentid;
-        let lesson = await fetchLesson(moduleid);
+        let lessonid = req.params.lessonid;
+        let lesson = await fetchLesson(lessonid);
         return successResponse(req, res, lesson, 200, "lesson data has been sent sucessfully");
     }
       catch(err){
@@ -31,8 +33,8 @@ const getAllLessons = async(req, res)=>{
   const updatelesson = async(req, res)=>{
     try{
         let lessonid = req.params.lessonid;
-        let { } = req.body;
-        let responsedata = await updateLesson(value);
+        let { title, description , order} = req.body;
+        let responsedata = await updateLesson(lessonid , title, description , order);
       return successResponse(req, res, responsedata, 200, "Assignment created successfully");
     }
       catch(err){
@@ -41,7 +43,7 @@ const getAllLessons = async(req, res)=>{
       }
   }
 
-  const deleteLesson = async(req, res)=>{
+  const deletelesson = async(req, res)=>{
     try{
      let lessonid = req.params.lessonid;
      let deletedlessonData = await deleteLesson(lessonid);
@@ -107,30 +109,16 @@ const getAllLessons = async(req, res)=>{
   }
 
 
-// const getIndividualTemplate = async(req, res)=>{
-//     try{
-//       let blocktypeid = req.params.blocktypeid;
-//       let templateid  = req.params.templateid;
-        
-//       let template = await fetchIndividualTemplate(blocktypeid, templateid);
-//       return successResponse(req, res, template, 200, "template sent successfully");
-//     }
-//       catch(err){
-//         console.log('error in fetching template', err);
-//         return errorResponse(req, res, 500, messages.SERVER_ERROR);        
-//       }
-//   }
-
 const addLessonBlock = async(req, res)=>{
     try{
         let lessonid = req.params.lessonid;
         let blocktypeid = req.params.blocktypeid;
         let templateid  = req.params.templateid;
-        
-      let template = await fetchIndividualTemplate(blocktypeid, templateid);
+        let {order} = req.body;
 
       let createdLessonBlock = await createLessonBlock(lessonid, templateid, blocktypeid , order  );
-      return successResponse(req, res, template, 200, "Lesson Block created successfully");
+
+      return successResponse(req, res, createdLessonBlock, 200, "Lesson Block created successfully");
     }
       catch(err){
         console.log('error in creating Lesson Block', err);
@@ -154,11 +142,10 @@ const addLessonBlock = async(req, res)=>{
   } 
   
   
-const addLesson = async(req, res)=>{
+const publishLesson = async(req, res)=>{
     try{
-    let { title, description, order } = req.body;
     let lessonid = req.params.lessonid;
-     let Lessondata = await addlesson(lessonid, title, description, order);
+     let Lessondata = await submitlesson(lessonid);
     return successResponse(req, res, Lessondata, 200, "Lesson published successfully");
     }
       catch(err){
@@ -166,6 +153,8 @@ const addLesson = async(req, res)=>{
         return errorResponse(req, res, 500, messages.SERVER_ERROR);        
       }
   }
+
+
 
 // For fetching all the premaid templates 
 const getAllLessonTemplates = async(req, res)=>{
@@ -179,7 +168,10 @@ const getAllLessonTemplates = async(req, res)=>{
       }
   }
 
+const getLessonTemplate = async(req, res)=>{
+  
+}
 
-module.exports = {getAllLessons, viewLesson, updatelesson, deleteLesson,
-viewInImmersiveReader, createLesson, getBlockTypes, getIndividualBlockTypeTemplates,
-getIndividualTemplate, addLessonBlock, editLessonBlock, addLesson, getAllLessonTemplates};
+
+module.exports = {getAllLessons, viewLesson, updatelesson, deletelesson,
+viewInImmersiveReader, createLesson, getBlockTypes, getIndividualBlockTypeTemplates, addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates, getLessonTemplate};
