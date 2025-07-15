@@ -30,15 +30,37 @@ const fetchEssayTopic = async(essayid)=>{
 }
 
 const storeEssaySubmission = async(essayid, text , userid, time_spent, word_count)=>{
-        return await prisma.essay_submissions.create({
+    let endDate = await prisma.essays.findUnique({
+      where : {
+        id : essayid,
+      },
+      select : {
+        end_date : true,
+      }
+    })
+
+    let { end_date } = endDate;
+    
+    const currentDate = new Date();
+
+    let Ontime = false;
+    if(currentDate < end_date ){
+      Ontime = true;
+    }
+
+
+
+    let submittedessay = await prisma.essay_submissions.create({
             data : {
                 essay_id : essayid,
                 student_id: userid,
                 text : text,
                 time_spent: time_spent,
-                word_count : word_count
+                word_count : word_count,
+                ontime : Ontime,
             }
         })
+        return submittedessay;
 }
 
 
