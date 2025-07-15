@@ -6,7 +6,6 @@ const successResponse = (req, res, data, code = 200, message) => {
     message,
   });
 };
-
 const errorResponse = (
   req,
   res,

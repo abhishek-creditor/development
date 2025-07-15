@@ -23,6 +23,7 @@ const adminAssignmentRoutes = require('./routes/Assignment/adminAssignmentRoutes
 const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes');
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
+const debateRoutes = require("./routes/debate/debateRoutes");
 
 const server = http.createServer(app);
 
@@ -69,6 +70,7 @@ app.use("/api/auth", authRoutes);
 app.use('/api', adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
+app.use("/api/debate",debateRoutes);
 
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
