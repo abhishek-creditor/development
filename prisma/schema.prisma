@@ -60,7 +60,6 @@ model users {
   ticket_replies         ticket_reply[]
   certificates           certificates[]
   user_badges            user_badges[]
-  user_logins            user_logins[]
   essay_submission       essay_submissions[]
   assignment_submission  assignment_submission[]
   activity_log           activity_log[]
@@ -404,7 +403,7 @@ model user_quiz_attempts {
   remarks       String?
   submitted_at  DateTime?
   last_accessed DateTime?
-  status        AssessmentStatus          @default(NOT_ATTEMPTED)
+  status        AssessmentStatus
   attempts      quiz_question_responses[]
   quiz          quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
   user          users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -927,12 +926,13 @@ model certificates {
 }
 
 model badges {
-  id            String          @id @default(uuid())
-  title         String          @db.VarChar(150)
+  id            String            @id @default(uuid())
+  title         String            @db.VarChar(150)
   criteria      String
   icon          String
-  createdBy     String?         @db.VarChar(150)
-  updatedBy     String?         @db.VarChar(150)
+  createdBy     String?           @db.VarChar(150)
+  updatedBy     String?           @db.VarChar(150)
+  category      BadgeCategoryEnum
   user_badges   user_badges[]
   notifications notifications[]
 }
@@ -949,13 +949,6 @@ model user_badges {
   user  users  @relation(fields: [user_id], references: [id])
 
   @@index([user_id])
-}
-
-model user_logins {
-  id       String   @id @default(uuid())
-  user_id  String
-  login_at DateTime @default(now())
-  user     users    @relation(fields: [user_id], references: [id])
 }
 
 model activity_log {
@@ -1111,7 +1104,6 @@ enum QuestionType {
 enum AssessmentStatus {
   PENDING
   COMPLETED
-  NOT_ATTEMPTED
 }
 
 enum MessageType {
@@ -1233,4 +1225,12 @@ enum ActivityAction {
   MESSAGE_SENT
   CERTIFICATE_EARNED
   BADGE_EARNED
+}
+
+enum BadgeCategoryEnum {
+  COMPLETION
+  EXCELLENCE
+  ONE_TIME
+  PARTICIPATION
+  CUSTOM
 }
