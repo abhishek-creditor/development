@@ -60,7 +60,6 @@ model users {
   ticket_replies         ticket_reply[]
   certificates           certificates[]
   user_badges            user_badges[]
-  user_logins            user_logins[]
   essay_submission       essay_submissions[]
   assignment_submission  assignment_submission[]
   activity_log           activity_log[]
@@ -282,21 +281,22 @@ model modules {
 }
 
 model lessons {
-  id                String                 @id @default(uuid())
-  title             String                 @db.VarChar(150)
-  description       String?
-  order             Int
-  created_at        DateTime?              @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime?              @default(now()) @db.Timestamptz(6)
-  lesson_status     ContentStatus          @default(DRAFT)
-  createdBy         String?                @db.VarChar(150)
-  updatedBy         String?                @db.VarChar(150)
-  chatbot_questions chatbot_questions[]
-  progress          user_lesson_progress[]
-  notifications     notifications[]
-  lesson_blocks     lesson_blocks[]
-  module_id         String
-  modules           modules                @relation(fields: [module_id], references: [id])
+  id                 String                 @id @default(uuid())
+  title              String                 @db.VarChar(150)
+  description        String?
+  order              Int
+  created_at         DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime?              @default(now()) @db.Timestamptz(6)
+  lesson_status      ContentStatus          @default(DRAFT)
+  createdBy          String?                @db.VarChar(150)
+  updatedBy          String?                @db.VarChar(150)
+  estimated_duration Int?
+  chatbot_questions  chatbot_questions[]
+  progress           user_lesson_progress[]
+  notifications      notifications[]
+  lesson_blocks      lesson_blocks[]
+  module_id          String
+  modules            modules                @relation(fields: [module_id], references: [id])
 }
 
 model resource {
@@ -345,6 +345,7 @@ model user_module_progress {
   completed     Boolean   @default(false)
   completed_at  DateTime?
   last_accessed DateTime?
+  progress      Int       @default(0)
   module        modules   @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
@@ -402,7 +403,7 @@ model user_quiz_attempts {
   remarks       String?
   submitted_at  DateTime?
   last_accessed DateTime?
-  status        AssessmentStatus          @default(NOT_ATTEMPTED)
+  status        AssessmentStatus
   attempts      quiz_question_responses[]
   quiz          quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
   user          users                     @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -589,6 +590,7 @@ model assignment_submission {
   url              String        @db.VarChar(500)
   additional_notes String?
   submitted_at     DateTime      @default(now())
+  ontime           Boolean?
   grading_status   GradingStatus @default(PENDING)
   score            Int?
   feedback         String?
@@ -745,7 +747,6 @@ model debate_participants {
   submitted_at  DateTime?
   last_accessed DateTime?
 
-
   debate debates @relation(fields: [debate_id], references: [id], onDelete: Cascade)
   user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
@@ -854,13 +855,16 @@ model essays {
 }
 
 model essay_submissions {
-  id             String        @id @default(uuid())
-  text           String
-  essay          essays        @relation(fields: [essay_id], references: [id])
-  essay_id       String
-  student        users         @relation(fields: [student_id], references: [id])
-  student_id     String
-  submitted_at   DateTime      @default(now())
+  id           String   @id @default(uuid())
+  text         String
+  essay        essays   @relation(fields: [essay_id], references: [id])
+  essay_id     String
+  student      users    @relation(fields: [student_id], references: [id])
+  student_id   String
+  submitted_at DateTime @default(now())
+  ontime       Boolean?
+  time_spent   Int
+
   word_count     Int
   grading_status GradingStatus @default(PENDING)
   score          Int?
@@ -923,12 +927,13 @@ model certificates {
 }
 
 model badges {
-  id            String          @id @default(uuid())
-  title         String          @db.VarChar(150)
+  id            String            @id @default(uuid())
+  title         String            @db.VarChar(150)
   criteria      String
   icon          String
-  createdBy     String?         @db.VarChar(150)
-  updatedBy     String?         @db.VarChar(150)
+  createdBy     String?           @db.VarChar(150)
+  updatedBy     String?           @db.VarChar(150)
+  category      BadgeCategoryEnum
   user_badges   user_badges[]
   notifications notifications[]
 }
@@ -945,13 +950,6 @@ model user_badges {
   user  users  @relation(fields: [user_id], references: [id])
 
   @@index([user_id])
-}
-
-model user_logins {
-  id       String   @id @default(uuid())
-  user_id  String
-  login_at DateTime @default(now())
-  user     users    @relation(fields: [user_id], references: [id])
 }
 
 model activity_log {
@@ -1050,6 +1048,7 @@ enum ResourceType {
   LINK
   IMAGE
   TEXT
+  SCORM
 }
 
 enum OrderStatus {
@@ -1106,7 +1105,6 @@ enum QuestionType {
 enum AssessmentStatus {
   PENDING
   COMPLETED
-  NOT_ATTEMPTED
 }
 
 enum MessageType {
@@ -1230,3 +1228,10 @@ enum ActivityAction {
   BADGE_EARNED
 }
 
+enum BadgeCategoryEnum {
+  COMPLETION
+  EXCELLENCE
+  ONE_TIME
+  PARTICIPATION
+  CUSTOM
+}
