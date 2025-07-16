@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const QuizController = require('../../controllers/Quiz/QuizController');
-const { verifyToken ,accessTo} = require('../../middleware/authMiddleware');
+const {verifyToken ,accessTo} = require('../../middleware/authMiddleware');
 router.use(verifyToken);
 
 // Routes of the quiz (Admin side)
