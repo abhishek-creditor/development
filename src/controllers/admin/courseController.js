@@ -6,6 +6,7 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 
+
 // module.exports.createCourse = async (req, res) => {
 //   try {
 //     const {
@@ -199,4 +200,6 @@ module.exports.createModule = async (req, res) => {
       return res.status(500).json({ message: 'Internal server error' });
     }
   };
+
+
   

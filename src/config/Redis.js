@@ -2,9 +2,8 @@ const Redis = require("ioredis");
 require("dotenv").config();
 
 const redisClient = new Redis({
-  host: process.env.REDIS_HOST || "127.0.0.1",
-  port: process.env.REDIS_PORT || 6379,
-  password: process.env.REDIS_PASSWORD || null,
+  url: process.env.REDIS_URL || "redis://127.0.0.1:6379",
+  tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined
 });
 
 redisClient.on("connect", () => {
@@ -15,13 +14,10 @@ redisClient.on("error", (err) => {
   console.error("Redis connection error:", err);
 });
 
-redisClient.ping((err, result) => {
-    if (err) {
-      console.error("❌ Redis connection error:", err);
-    } else {
-      console.log(`Redis is connected: ${result}`);
-    }
-  });
-  
+redisClient.ping().then((result) => {
+  console.log(`Redis is connected: ${result}`);
+}).catch((err) => {
+  console.error("❌ Redis ping error:", err);
+});
 
 module.exports = redisClient;

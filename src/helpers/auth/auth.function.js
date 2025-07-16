@@ -3,8 +3,7 @@ const jwt = require("jsonwebtoken");
 const redisClient = require("../../config/Redis");
 
 
-const sendOTP = async (email, otp, subject, text) => {
-  const transporter = nodemailer.createTransport({
+const transporter = nodemailer.createTransport({
     service: "gmail",
     port: 465,
     secure: true,
@@ -12,16 +11,19 @@ const sendOTP = async (email, otp, subject, text) => {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS,
     },
+    pool: true,
   });
 
+const sendOTP = async (email, otp, subject, text) => {
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
     subject: subject || `OTP Verification`,
     text: text || `Hello there \n Your OTP code is ${otp}. It will expire in 5 minutes.`,
   };
-
-  await transporter.sendMail(mailOptions);
+    console.log(new Date().toLocaleTimeString());
+    await transporter.sendMail(mailOptions);    
+    console.log(new Date().toLocaleTimeString());
 };
 
 const clearToken = (res) => {
@@ -70,7 +72,7 @@ const verifyResetToken = (req, res, next) => {
 
 const storeOTP = async (key, otp, ttl = 300) => {
   try {
-    await redisClient.setex(`otp:${key}`, ttl, otp);
+    await redisClient.set(`otp:${key}`, otp, 'EX', ttl ); //redisClient.setex(`otp:${key}`, ttl, otp);
     console.log(`OTP stored for ${key}`);
   } catch (error) {
     console.error("Error storing OTP:", error);
