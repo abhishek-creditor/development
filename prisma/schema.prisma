@@ -128,7 +128,7 @@ model payments {
   updated_at       DateTime      @default(now()) @db.Timestamptz(6)
 
   order         orders          @relation(fields: [order_id], references: [id], onDelete: Cascade)
-  notifications notifications[]
+   
 
   @@index([order_id])
   @@index([transaction_id])
@@ -170,7 +170,7 @@ model catalogs {
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
-  notifications       notifications[]
+         
 
   @@index([name])
 }
@@ -249,7 +249,7 @@ model courses {
   user_course_access   user_course_access[]
   resources            resource[]
   certificates         certificates[]
-  notifications        notifications[]
+          
   user_course_progress user_course_progress[]
 
   @@index([instructor_id])
@@ -293,7 +293,7 @@ model lessons {
   estimated_duration Int?
   chatbot_questions  chatbot_questions[]
   progress           user_lesson_progress[]
-  notifications      notifications[]
+        
   lesson_blocks      lesson_blocks[]
   module_id          String
   modules            modules                @relation(fields: [module_id], references: [id])
@@ -314,7 +314,7 @@ model resource {
   updated_at    DateTime        @updatedAt @db.Timestamptz(6)
   groups        groups?         @relation(fields: [group_id], references: [id], onDelete: Cascade)
   courses       courses?        @relation(fields: [course_id], references: [id], onDelete: Cascade)
-  notifications notifications[]
+   
 
   @@index([group_id])
   @@index([course_id])
@@ -370,7 +370,7 @@ model quizzes {
   questions     quiz_questions[]
   module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user_attempts user_quiz_attempts[]
-  notifications notifications[]
+   
 
   @@index([module_id])
 }
@@ -509,36 +509,25 @@ model course_reviews {
 }
 
 model notifications {
-  id             String          @id @default(uuid())
-  user_id        String
-  type           String
-  title          String          @db.VarChar(150)
-  message        String          @db.VarChar(500)
-  read           Boolean         @default(false)
-  created_at     DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime        @updatedAt @db.Timestamptz(6)
-  related_id     String?
-  email_sent     Boolean         @default(false)
-  deleted_at     DateTime?       @db.Timestamptz(6)
-  user           users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  courses        courses?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "course_notification")
-  assignments    assignments?    @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "assignment_notification")
-  quizzes        quizzes?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "quiz_notification")
-  events         event?          @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "event_notification")
-  lessons        lessons?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "lesson_notification")
-  essays         essays?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "essay_notification")
-  debates        debates?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "debate_notification")
-  payments       payments?       @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "payment_notification")
-  support_ticket support_ticket? @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "ticket_notification")
-  certificates   certificates?   @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "certificates_notification")
-  badges         badges?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "badges_notification")
-  catalogs       catalogs?       @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "catalog_notification")
-  groups         groups?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "groups_notification")
-  resource       resource?       @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "resource_notification")
+  id           String    @id @default(uuid())
+  user_id      String
+  type         String
+  title        String    @db.VarChar(150)
+  message      String    @db.VarChar(500)
+  read         Boolean   @default(false)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime  @updatedAt @db.Timestamptz(6)
+  related_id   String?
+  related_type String?
+  email_sent   Boolean   @default(false)
+  deleted_at   DateTime? @db.Timestamptz(6)
+  user         users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([type])
+  @@index([related_type, related_id])
 }
+
 
 model chat_message {
   id              String        @id @default(uuid())
@@ -580,7 +569,7 @@ model assignments {
 
   questions     assignment_questions[]
   submissions   assignment_submission[]
-  notifications notifications[]
+   
 }
 
 model assignment_submission {
@@ -625,7 +614,7 @@ model groups {
   messages      group_message[]
   events        event[]
   resources     resource[]
-  notifications notifications[]
+   
 }
 
 model group_member {
@@ -715,7 +704,7 @@ model debates {
   module        modules               @relation(fields: [module_id], references: [id], onDelete: Cascade)
   statements    debate_response[]
   participants  debate_participants[]
-  notifications notifications[]
+   
 
   @@index([module_id])
   @@index([status])
@@ -794,7 +783,7 @@ model event {
   recurrenceRule recurrence_rule?
   participants   event_participant[]
   reminder       reminder[]
-  notifications  notifications[]
+    
 }
 
 model recurrence_rule {
@@ -851,7 +840,7 @@ model essays {
   module_id     String
   module        modules             @relation(fields: [module_id], references: [id])
   submission    essay_submissions[]
-  notifications notifications[]
+   
 }
 
 model essay_submissions {
@@ -888,7 +877,7 @@ model support_ticket {
 
   student       users           @relation(fields: [student_id], references: [id], onDelete: Cascade)
   replies       ticket_reply[]
-  notifications notifications[]
+   
 
   @@index([student_id])
   @@index([status])
@@ -921,7 +910,7 @@ model certificates {
 
   user          users           @relation(fields: [user_id], references: [id])
   course        courses         @relation(fields: [course_id], references: [id])
-  notifications notifications[]
+   
 
   @@unique([user_id, course_id])
 }
@@ -935,7 +924,7 @@ model badges {
   updatedBy     String?           @db.VarChar(150)
   category      BadgeCategoryEnum
   user_badges   user_badges[]
-  notifications notifications[]
+   
 }
 
 model user_badges {
@@ -946,8 +935,8 @@ model user_badges {
   createdBy  String?  @db.VarChar(150)
   updatedBy  String?  @db.VarChar(150)
 
-  badge badges @relation(fields: [badge_id], references: [id])
-  user  users  @relation(fields: [user_id], references: [id])
+  badge badges @relation(fields: [badge_id], references: [id], onDelete: Cascade)
+  user  users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
 }
