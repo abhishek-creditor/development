@@ -1,13 +1,11 @@
-const dao = require('../../dao/support/support_ticket');
+const dao = require('../../dao/support/support_ticket._Dao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 exports.createTicket = async (req, res) => {
   try {
     const student_id = req.user.id;
     const { category, priority, subject, description } = req.body;
-
     const attachmentUrls = req.files?.map(file => file.path) || [];
-
     const ticket = await dao.createTicket({
       student_id,
       category,
@@ -53,7 +51,6 @@ exports.addReply = async (req, res) => {
       sender_id,
       message,
     });
-
     return successResponse(req, res, reply, 200, messages.REPLY_ADDED_SUCCESS);
   } catch (err) {
     console.error('Add Reply Error:', err);

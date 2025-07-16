@@ -6,8 +6,8 @@ const {
   getTicketsByStudent,
   getAllTickets,
   addReply
-} = require('../../controllers/Support_Ticket/support_ticket');
-
+} = require('../../controllers/Support_Ticket/support_ticket_controller');
+ 
 const { ticketUpload } = require('../../middleware/uploadMiddleware');
 const{verifyToken,accessTo}=require('../../middleware/authMiddleware');
 router.use(verifyToken);
