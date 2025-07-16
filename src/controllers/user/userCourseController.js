@@ -1,6 +1,8 @@
 const userCourseDao = require("../../dao/user/userCourse")
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require("../../utils/messages");
+
+//get userallcourse
 const getMyCourses = async (req, res) => {
     try {
         const userId = req.user.id;
@@ -15,6 +17,7 @@ const getMyCourses = async (req, res) => {
         return errorResponse(req, res, 500, `Error fetching enrolled courses: ${error.message}`);
     }
 };
+//get course by id
 
 const getMyCourseById = async (req, res) => {
     try {
@@ -32,6 +35,7 @@ const getMyCourseById = async (req, res) => {
         return errorResponse(req, res, 500, `Error fetching course: ${error.message}`);
     }
 };
+
 
 module.exports = {
     getMyCourses,

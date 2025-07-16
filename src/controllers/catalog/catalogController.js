@@ -16,13 +16,8 @@ async function getCoursesInCatalog(req, res) {
   try {
     const userId = req.user.id;               
     const catalogId = req.params.catalogId;
-    const hasAccess = await catalogDao.checkUserAccess(userId, catalogId);
-    if (!hasAccess) {
-      
-      return errorResponse(req,res,403,messages.ACCESS_DENIED_PURCHASE_THE_CATALOG)
-    }
-    const courses = await catalogDao.getCoursesInCatalog(catalogId);
-    res.json({ "Your accessable courses": courses });
+    const courses = await catalogDao.getCoursesByCatalogId(catalogId);
+    res.json({ courses });
   } catch (err) {
     console.error(err);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
