@@ -1,4 +1,4 @@
-const prisma = require("../../config/prismaClient")
+const prisma = require("../../config/prismaClient");
 
 // Get User course
 const getMyCourses = async (userId) => {
