@@ -945,8 +945,8 @@ model user_badges {
   createdBy  String?  @db.VarChar(150)
   updatedBy  String?  @db.VarChar(150)
 
-  badge badges @relation(fields: [badge_id], references: [id])
-  user  users  @relation(fields: [user_id], references: [id])
+  badge badges @relation(fields: [badge_id], references: [id], onDelete: Cascade)
+  user  users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
 }
