@@ -85,6 +85,14 @@ module.exports = {
   QUIZ_ATTEMPT_STATUS_FETCHED: 'Quiz attempt status fetched successfully',
   ATTEMPTED_QUIZZES_FETCHED: 'Attempted quizzes fetched successfully',
   REMAINING_ATTEMPTS_FETCHED: 'Remaining attempts fetched successfully',
+  USER_QUIZZES_WITH_STATUS_FETCHED: 'All quizzes of particular user with status fetched successfully',
+  QUESTION_DELETED: 'Question deleted successfully',
+  QUESTIONS_ADDED: 'Questions added successfully',
+  QUIZ_AND_RELATED_DATA_DELETED: 'Quiz and all related data deleted successfully.',
+  QUIZ_CREATED: 'Quiz created successfully',
+  QUIZ_FETCHED: 'Quiz fetched successfully',
+  COURSES_ADDED_TO_CATALOG: 'Courses added to catalog successfully',
+  CATALOG_CREATED: 'Catalog created successfully',
 
 
 
@@ -172,8 +180,24 @@ module.exports = {
  QUESTION_REQUIRED_FIELDS: 'Required fields: text, correctAnswer, question_type, and question_options array.',
  FAILED_TO_ADD_QUESTION: 'Failed to add question to quiz.',
  FAILED_TO_DELETE_QUIZ: 'Failed to delete quiz.',
+ MISSING_REQUIRED_FIELDS: 'Missing required fields: module_id, title, type',
+ INVALID_MIN_SCORE: 'Minimum score must be between 0 and 100',
+ MIN_ATTEMPTS_REQUIRED: 'Max attempts must be at least 3',
+ MIN_SCORE_GREATER_THAN_MAX: 'Minimum score cannot be greater than maximum score',
+  INVALID_TIME_ESTIMATE: 'Time estimate must be a positive number',
+  QUIZ_NOT_FOUND: 'Quiz not found',
+  MISSING_QUESTION_FIELDS: 'Required fields: text, correctAnswer, and question_options array.',
+  QUESTION_OPTIONS_REQUIRED: 'question_options array is required and cannot be empty.',
+  QUESTION_OPTION_TEXT_REQUIRED: 'All question_options must have non-empty text.',
+  FIELDS_MUST_BE_ARRAYS: 'All fields must be arrays.',
+  ARRAYS_MUST_BE_EQUAL_LENGTH: 'All arrays must be of equal length.',
+  MISSING_OR_INVALID_QUESTION_OPTIONS: 'Missing required fields or invalid question options',
+  NO_PENDING_ATTEMPT: 'No pending attempt found to submit',
+  MAX_ATTEMPTS_REACHED_OR_QUIZ_NOT_FOUND: 'Maximum attempts reached or quiz not found',
+  NO_QUESTION_RESPONSES_FOUND: 'No question responses found for this attempt',
+  ATTEMPT_NOT_FOUND: 'Attempt not found',
 
-
+   
 
 
 
