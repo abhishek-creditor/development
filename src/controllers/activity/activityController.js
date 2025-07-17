@@ -2,7 +2,6 @@ const activityDao = require('../../dao/activity/activityDao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const activityController = {
-
   getUserActivity: async (req, res) => {
     try {
       const userId = req.params.userId;
@@ -16,7 +15,7 @@ const activityController = {
     try {
       const { userId } = req.params;
       const result = await activityDao.deleteActivityByUser(userId);
-      
+
     } catch (err) {
       console.error("Error deleting activity logs:", err);
       res.status(500)

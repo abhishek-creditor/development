@@ -19,9 +19,6 @@ const crypto = require("crypto");
 
 const { sendMail } = require('../../utils/mail.js');
 const activityDao = require('../../dao/activity/activityDao.js');
-
-
-
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
@@ -30,8 +27,6 @@ const registerUser = async (req, res) => {
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
     }
-
-
     // Check if user already exists
     const checkUser = await checkEmailOrPhone(email, phone);
     if (checkUser) {
@@ -39,7 +34,6 @@ const registerUser = async (req, res) => {
         message: `User already exists with email ${email} or phone ${phone}`,
       });
     }
-
     // Check if OTP already sent
     const storedOtp = await getOTP(email);
     if (storedOtp) {
@@ -110,10 +104,6 @@ const verifyOtp = async (req, res) => {
     return res.status(500).json({ message: `Error on verifying OTP: ${err.message}` });
   }
 };
-
-
-
-
 const resendOtp = async (req, res) => {
   const { email } = req.body;
 
