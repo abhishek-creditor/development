@@ -1,3 +1,4 @@
+const { catalogSchema,addCoursesToCatalogSchema,updateCatalogSchema } = require("../../validator/catalogValidate");
 const catalogDao = require('../../dao/catalog/catalogDao');
 const {successResponse, errorResponse} = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
@@ -5,34 +6,20 @@ const messages = require('../../utils/messages');
 async function getAllCatalogs(req, res) {
   try {
     const catalogs = await catalogDao.getAllCatalogs();
-    res.json({ catalogs });
+     return successResponse(req, res, { catalogs }, 200, messages.CATALOGS_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error(err);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 }
+
 
 async function getCoursesInCatalog(req, res) {
   try {
     const userId = req.user.id;               
     const catalogId = req.params.catalogId;
-    const courses = await catalogDao.getCoursesByCatalogId(catalogId);
-    res.json({ courses });
-  } catch (err) {
-    console.error(err);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-  }
-}
-async function checkAdminOrInstructor(req, res, next) {
-  try {
-    const userId = req.user.id;
-    const userRole = await catalogDao.checkUserRole(userId);
-    
-    if (!userRole) {
-      return errorResponse(req, res, 403, messages.UNAUTHORIZED);
-
-    }
-    next();
+    const courses = await catalogDao.getCoursesInCatalog(catalogId);
+    return successResponse(req, res, { courses }, 200, messages.COURSES_FETCHED_FROM_CATALOG);
   } catch (err) {
     console.error(err);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
@@ -42,19 +29,23 @@ async function checkAdminOrInstructor(req, res, next) {
 
 async function updateCatalog(req, res) {
   try {
-    const catalogId = req.params.catalogId;
-    const { name, description, thumbnail, courseIds } = req.body;
-
+    const { catalogId } = req.params;
+    if (!catalogId) {
+      return errorResponse(req, res, 400, messages.CATALOG_ID_REQUIRED);
+    }
+    const { error, value } = updateCatalogSchema.validate(req.body);
+    if (error) {
+      return errorResponse(req, res, 400, error.details[0].message);
+    }
     try {
-      if (courseIds && Array.isArray(courseIds) && courseIds.length > 0) {
-        await catalogDao.removeCoursesFromCatalog(catalogId, courseIds);
+      if (value.courseIds && Array.isArray(value.courseIds) && value.courseIds.length > 0) {
+        await catalogDao.removeCoursesFromCatalog(catalogId, value.courseIds);
       }
       const updatedCatalog = await catalogDao.updateCatalog(catalogId, {
-        name,
-        description,
-        thumbnail
+        name: value.name,
+        description: value.description,
+        thumbnail: value.thumbnail
       });
-
       return successResponse(req, res, updatedCatalog, 200, messages.CATALOG_UPDATED_SUCCESSFULLY);
     } catch (error) {
       if (error.message.includes('DRAFT status')) {
@@ -63,7 +54,7 @@ async function updateCatalog(req, res) {
       throw error;
     }
   } catch (err) {
-    console.error(err);
+    console.error('Error updating catalog:', err);
     if (err.code === 'P2002') {
       return errorResponse(req, res, 400, messages.CATALOG_NAME_ALREADY_EXISTS);
     }
@@ -116,29 +107,37 @@ async function removeCoursesFromCatalog(req, res) {
   }
 }
 
+
 async function createCatalog(req, res) {
   try {
-    const { name, description } = req.body;
-    if (!name) {
-      return errorResponse(req, res, 400, messages.CATALOG_NAME_REQUIRED);
+    const { error, value } = catalogSchema.validate(req.body);
+    if (error) {
+      return errorResponse(req, res, 400, error.details[0].message);
     }
-    const newCatalog = await catalogDao.createCatalog({
-      name,
-      description,
-    });
 
-   return successResponse(req, res, { catalog: newCatalog }, 201, messages.CATALOG_CREATED);
+    const { name, description } = value;
+
+    const newCatalog = await catalogDao.createCatalog({ name, description });
+
+    return successResponse(req, res, { catalog: newCatalog }, 201, messages.CATALOG_CREATED);
   } catch (err) {
     console.error(err);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 }
 
+
 async function addCoursesToCatalog(req, res) {
   try {
     const { catalogId } = req.params;
-    const { courseIds } = req.body;
-    const addedCourses = await catalogDao.addCoursesToCatalog(catalogId, courseIds);
+    if (!catalogId) {
+      return errorResponse(req, res, 400, messages.CATALOG_ID_REQUIRED);
+    }
+    const { error, value } = addCoursesToCatalogSchema.validate(req.body);
+    if (error) {
+      return errorResponse(req, res, 400, error.details[0].message);
+    }
+    const addedCourses = await catalogDao.addCoursesToCatalog(catalogId, value.courseIds);
     return successResponse(req, res, addedCourses, 200, messages.COURSES_ADDED_TO_CATALOG);
   } catch (err) {
     console.error('Error adding courses to catalog:', err);
@@ -147,13 +146,13 @@ async function addCoursesToCatalog(req, res) {
 }
 
 
+
 module.exports = {
   getAllCatalogs,
   getCoursesInCatalog,
   createCatalog,
   deleteCatalog,
   addCoursesToCatalog,
-  checkAdminOrInstructor,
   updateCatalog,
   removeCoursesFromCatalog
 };

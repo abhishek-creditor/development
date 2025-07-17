@@ -1,12 +1,12 @@
 const prisma = require('../../config/prismaClient');
 const messages = require('../../utils/messages');
 
-// Get all catalogs (no access check here)
+
 async function getAllCatalogs() {
   return await prisma.catalogs.findMany();
 }
 
-// Get all courses in a specific catalog
+
 async function getCoursesInCatalog(catalogId) {
   return await prisma.catalog_courses.findMany({
     where: { catalog_id: catalogId },
@@ -21,20 +21,6 @@ async function getCoursesInCatalog(catalogId) {
   });
 }
 
-// ✅ Check if a user has access to a specific catalog
-async function checkUserAccess(userId, catalogId) {
-  const access = await prisma.user_catalog_access.findFirst({
-    where: {
-      user_id: userId,
-      catalog_id: catalogId,
-      status: 'ACTIVE',
-      subscription_start: { lte: new Date() },
-      subscription_end: { gte: new Date() },
-      granted_by: { in: ['MANUAL', 'PAYMENT'] },
-    }
-  });
-  return access !== null;
-}
 
 async function createCatalog(data) {
   return await prisma.catalogs.create({
@@ -42,12 +28,11 @@ async function createCatalog(data) {
   });
 }
 
+
 async function addCoursesToCatalog(catalogId, courseIds) {
   const results = []; 
-
   for (const Scourse_id of courseIds) {
     try {
-      // Check if the course already exists in the catalog
       const existing = await prisma.catalog_courses.findFirst({
         where: {
           catalog_id: catalogId,
@@ -56,7 +41,6 @@ async function addCoursesToCatalog(catalogId, courseIds) {
       });
 
       if (!existing) {
-        // Create new record in the CatalogCourse join table
         const result = await prisma.catalog_courses.create({
           data: {
             catalog_id: catalogId,
@@ -66,58 +50,14 @@ async function addCoursesToCatalog(catalogId, courseIds) {
         results.push(result);
       }
     } catch (err) {
-      console.error(`❌ Error while adding course ${course_id} to catalog ${catalog_id}:`, err.message);
+      console.error(`Error while adding course ${course_id} to catalog ${catalog_id}:`, err.message);
       throw err;
     }
   }
-
   return results;
 }
 
-const getCatalogById = async (id) => {
-  return await prisma.catalogs.findUnique({
-    where: { id }
-  });
-};
 
-const deleteCatalogById = async (id) => {
-  return await prisma.catalogs.delete({
-    where: { id }
-  });
-};
-// Check if user is admin or instructor
-async function checkUserRole(userId) {
-  const userRole = await prisma.user_roles.findFirst({
-    where: {
-      user_id: userId,
-      role: {
-        in: ['admin', 'instructor']
-      }
-    }
-  });
-  return userRole?.role;
-}
-
-// Returns true if all courses are either DRAFT or all are PUBLISHED
-async function validateCatalogStatus(catalogId) {
-  const catalogCourses = await prisma.catalog_courses.findMany({
-    where: { catalog_id: catalogId },
-    include: {
-      course: {
-        select: {
-          course_status: true
-        }
-      }
-    }
-  });
-  if (catalogCourses.length === 0) return true;
-  return catalogCourses.every(cc => 
-    cc.course.course_status === 'DRAFT' || 
-    cc.course.course_status === 'PUBLISHED'
-  );
-}
-
-// Update catalog
 async function updateCatalog(catalogId, updateData) {
   const areValid = await validateCatalogStatus(catalogId);
   if (!areValid) {
@@ -135,7 +75,7 @@ async function updateCatalog(catalogId, updateData) {
   });
 }
 
-// Remove courses from catalog
+
 async function removeCoursesFromCatalog(catalogId, courseIds) {
   const areValid = await validateCatalogStatus(catalogId);
   if (!areValid) {
@@ -152,7 +92,7 @@ async function removeCoursesFromCatalog(catalogId, courseIds) {
   });
 }
 
-// Delete catalog
+
 async function deleteCatalog(catalogId) {
   const areValid = await validateCatalogStatus(catalogId);
   if (!areValid) {
@@ -167,12 +107,8 @@ async function deleteCatalog(catalogId) {
 module.exports = {
   getAllCatalogs,
   getCoursesInCatalog,
-  checkUserAccess,
   createCatalog,
   addCoursesToCatalog,
-  getCatalogById,
-  deleteCatalogById,
-  checkUserRole,
   updateCatalog,
   removeCoursesFromCatalog,
   deleteCatalog

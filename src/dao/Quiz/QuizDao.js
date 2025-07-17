@@ -182,42 +182,6 @@ const updateQuestionWithOptions = async (quizId, questionId, {question, correct_
 };
 
 
-const bulkUpdateQuestions = async (quizId, questions) => {
-  return await prisma.$transaction(async (tx) => {
-    const updatedQuestions = [];
-    for (const q of questions) {
-      const existing = await tx.quiz_questions.findUnique({
-        where: { id: q.id },
-      });
-      if (!existing || existing.quiz_id !== quizId) {
-        continue;
-      }
-      const updated = await tx.quiz_questions.update({
-        where: { id: q.id },
-        data: {
-          question: q.text,
-          correct_answer: q.correctAnswer,
-          question_type: q.question_type,
-        },
-      });
-      await tx.question_options.deleteMany({
-        where: { questionId: q.id },
-      });
-      await tx.question_options.createMany({
-        data: q.question_options.map((opt) => ({
-          questionId: q.id,
-          text: opt.text,
-          isCorrect: opt.isCorrect,
-          matchWith: opt.matchWith,
-        })),
-      });
-      updatedQuestions.push(updated);
-    }
-    return updatedQuestions;
-  });
-};
-
-
 const deleteQuestionById = async (quizId, questionId) => {
   return await prisma.$transaction(async (tx) => {
     const question = await tx.quiz_questions.findUnique({
@@ -504,7 +468,7 @@ const startOrResumeAttempt = async (userId, quizId) => {
     where: {
       user_id: userId,
       quiz_id: quizId,
-      status: 'NOT_ATTEMPTED'
+      status: 'PENDING'
     }
   });
   if (existingAttempt) {
@@ -632,7 +596,6 @@ module.exports = {
   deleteQuiz,
   bulkUploadQuestions,
   updateQuestionWithOptions,
-  bulkUpdateQuestions,
   deleteQuestionById,
   getAllQuestionsByQuizId,
   getAllAttemptsByQuizId,

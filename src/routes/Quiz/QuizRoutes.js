@@ -1,30 +1,29 @@
 const express = require('express');
 const router = express.Router();
 const QuizController = require('../../controllers/Quiz/QuizController');
-const {verifyToken ,accessTo} = require('../../middleware/authMiddleware');
-router.use(verifyToken);
+// const {verifyToken ,accessTo} = require('../../middleware/authMiddleware');
+// router.use(verifyToken);
 
 // Routes of the quiz (Admin side)
-router.post('/Quiz',accessTo('admin'), QuizController.createQuiz);
-router.get('/getQuiz',accessTo('admin'), QuizController.getAllQuizzes);
-router.get('/:id/getQuizById',accessTo('admin'), QuizController.getQuizById);
-router.put('/:id/updateQuizz',accessTo('admin'), QuizController.updateQuizById);
-router.post('/:quizId/questions',accessTo('admin'), QuizController.addQuestionToQuiz);
-router.delete('/admin/quizzes/:id',accessTo('admin'), QuizController.deleteQuiz);
-router.post('/admin/quizzes/:quizId/questions/bulk-upload',accessTo('admin'), QuizController.bulkUploadQuestions);
-router.put('/admin/quizzes/:quizId/questions/:questionId',accessTo('admin'), QuizController.updateQuestion);
-router.put('/admin/quizzes/:quizId/updatebulkquestion',accessTo('admin'), QuizController.bulkUpdateQuestions);
-router.delete('/admin/quizzes/:quizId/questions/:questionId',accessTo('admin'), QuizController.deleteQuestion);
-router.get('/admin/quizzes/:quizId/questions', accessTo('admin'), QuizController.getAllQuestionsByQuizId);
-router.get('/admin/quizzes/:quizId/attempts',accessTo('admin'), QuizController.getAllAttemptsByQuizId);
-router.post('/questions/:questionId/options',accessTo('admin'), QuizController.addOptionsToQuestion);
-router.put('/options/:optionId',accessTo('admin'), QuizController.updateOptionById);
-router.delete('/options/:optionId',accessTo('admin'), QuizController.deleteOptionById);
-router.get('/admin/quizzes/:quizId/analytics',accessTo('admin'), QuizController.getOverallQuizAnalytics);
-router.get('/admin/quizzes/:quizId/user-analytics/:userId',accessTo('admin'),QuizController.getSpecificUserQuizAnalytics);
-router.get('/admin/quizzes/:quizId/user-analytics/:userId/questions',accessTo('admin'), QuizController.getUserQuestionPerformance);
-router.get('/admin/quizzes/:quizId/submission_status',accessTo('admin'), QuizController.getSubmissionStatusByQuizId);
-router.get('/admin/quizzes/:quizId/scores',accessTo('admin'), QuizController.getQuizScores);
+router.post('/Quiz', QuizController.createQuiz);
+router.get('/getQuiz', QuizController.getAllQuizzes);
+router.get('/:id/getQuizById', QuizController.getQuizById);
+router.put('/:id/updateQuizz', QuizController.updateQuizById);
+router.post('/:quizId/questions', QuizController.addQuestionToQuiz);
+router.delete('/admin/quizzes/:id', QuizController.deleteQuiz);
+router.post('/admin/quizzes/:quizId/questions/bulk-upload', QuizController.bulkUploadQuestions);
+router.put('/admin/quizzes/:quizId/questions/:questionId', QuizController.updateQuestion);
+router.delete('/admin/quizzes/:quizId/questions/:questionId', QuizController.deleteQuestion);
+router.get('/admin/quizzes/:quizId/questions', QuizController.getAllQuestionsByQuizId);
+router.get('/admin/quizzes/:quizId/attempts', QuizController.getAllAttemptsByQuizId);
+router.post('/questions/:questionId/options', QuizController.addOptionsToQuestion);
+router.put('/options/:optionId', QuizController.updateOptionById);
+router.delete('/options/:optionId', QuizController.deleteOptionById);
+router.get('/admin/quizzes/:quizId/analytics', QuizController.getOverallQuizAnalytics);
+router.get('/admin/quizzes/:quizId/user-analytics/:userId',QuizController.getSpecificUserQuizAnalytics);
+router.get('/admin/quizzes/:quizId/user-analytics/:userId/questions', QuizController.getUserQuestionPerformance);
+router.get('/admin/quizzes/:quizId/submission_status', QuizController.getSubmissionStatusByQuizId);
+router.get('/admin/quizzes/:quizId/scores', QuizController.getQuizScores);
 
 
 

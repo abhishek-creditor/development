@@ -113,8 +113,10 @@ module.exports = {
   RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
-
-
+  CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
+  COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
+  
+  
 
 
 
