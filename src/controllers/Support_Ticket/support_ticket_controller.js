@@ -1,17 +1,23 @@
 const dao = require('../../dao/support/support_ticket._Dao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
+const {
+  createTicketSchema,
+  addReplySchema,
+} = require('../../validator/supportTicketValidation');
 exports.createTicket = async (req, res) => {
   try {
     const student_id = req.user.id;
-    const { category, priority, subject, description } = req.body;
+    const { error, value } = createTicketSchema.validate(req.body);
+    if (error) {
+      return errorResponse(req, res, 400, error.details[0].message);
+    }
+
     const attachmentUrls = req.files?.map(file => file.path) || [];
+
     const ticket = await dao.createTicket({
       student_id,
-      category,
-      priority,
-      subject,
-      description,
+      ...value,
       attachments: JSON.stringify(attachmentUrls),
     });
 
@@ -21,6 +27,7 @@ exports.createTicket = async (req, res) => {
     return errorResponse(req, res, 500, messages.TICKET_CREATION_FAILED);
   }
 };
+
 exports.getTicketsByStudent = async (req, res) => {
   try {
     const student_id = req.user.id;
@@ -31,26 +38,37 @@ exports.getTicketsByStudent = async (req, res) => {
     return errorResponse(req, res, 500, messages.TICKET_FETCH_FAILED);
   }
 };
+
+
 exports.getAllTickets = async (req, res) => {
   try {
     const tickets = await dao.getAllTickets();
     return successResponse(req, res, tickets, 200, messages.ALL_TICKETS_FETCHED);
   } catch (err) {
-    console.error(' Get All Tickets Error:', err);
+    console.error('Get All Tickets Error:', err);
     return errorResponse(req, res, 500, messages.ALL_TICKETS_FAILED);
   }
 };
+
+
 exports.addReply = async (req, res) => {
   try {
     const { ticket_id } = req.params;
-    const { message } = req.body;
+
+   
+    const { error, value } = addReplySchema.validate(req.body);
+    if (error) {
+      return errorResponse(req, res, 400, error.details[0].message);
+    }
+
     const sender_id = req.user.id;
 
     const reply = await dao.addReply({
       ticket_id,
       sender_id,
-      message,
+      ...value,
     });
+
     return successResponse(req, res, reply, 200, messages.REPLY_ADDED_SUCCESS);
   } catch (err) {
     console.error('Add Reply Error:', err);
