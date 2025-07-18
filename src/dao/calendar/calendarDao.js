@@ -73,6 +73,12 @@ module.exports = {
       },
     });
   },
+ 
+  getUserRoles: async(user_id)=>{
+    return await prisma.user_roles.findMany({
+      where:{user_id},
+    });
+  },
 
   getEventById: async (eventId) => {
     const event = await prisma.event.findUnique({
