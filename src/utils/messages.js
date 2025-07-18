@@ -69,6 +69,7 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+<<<<<<< HEAD
   EVENTS_FETCHED: 'Event(s) fetched successfully.',
   EVENT_NOT_FOUND: 'Event not found.',
    PARTICIPANTS_FETCHED: 'Participant(s) fetched successfully.',
@@ -80,6 +81,32 @@ module.exports = {
  RECURRENCE_FETCHED: 'Recurrence rule fetched successfully.',
  
 
+=======
+  DEBATE_CREATED_SUCCESSFULLY:"Debate created successfully",
+  PARTICIPANT_CREATED:"Participant created successfully",
+  DEBATE_FETCHED_SUCCESSFULLY:"Debate fetched successfully",
+  DEBATE_UPDATED_SUCCESSFULLY:"Debate update successfully",
+  DEBATE_DELETED_SUCCESSFULLY:"Debate deleted successfully",
+  STATEMENT_ADDED_SUCCESSFULLY:"Statement added successfully",
+  MARKS_AND_FEEDBCK_SUCCESSFULLY:"Marks and feedback submitted successfully.",
+  STATEMENT_UPDATED_SUCCESSFULLY:"statement added successfully",
+  STATEMENT_DELETED_SUCCESSFULLY:"statement deleted successfully",
+  DEBATE_ANALYTICS_FETCHED:"Debate analytics fetched successfully",
+  DEBATE_SUBMITTED_SUCCESSFULLY:"Debate submitted successfully",
+  RESPONSE_ADDED_SUCCESSFULLY:"Response added successfully",
+  PARTICIPANT_REMOVE_SUCCESSFULLY:"Participant remove successfully",
+  RESPONSE_UPDATED_SUCCESSFULLY:"Response updated successfully",
+  RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
+  ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
+  RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
+
+
+
+
+
+
+  
+>>>>>>> 95d2eca583965a8b7186348ad70e5dd52fce7633
 
 
   // Error messages
@@ -145,7 +172,22 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+<<<<<<< HEAD
 RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
+=======
+ DEBATE_ID_REQUIRED:"Debate id required",
+ VALID_STATEMENT_CONTENT_REQUIRED:"Valid statement content is required",
+ VALID_MARKS_REQUIRED:"Valid marks are required",
+ STATEMENT_ID_REQUIRED:"Statement id is required",
+ STATEMENT_NOT_FOUND:"Statement not found",
+ PARTICIPANT_NOT_FOUND:"Participant not found",
+ DEBATE_ALREADY_SUBMITTED:"Debate already submitted",
+ RESPONSE_NOT_FOUND:"Response not found",
+ ENGAGEMENT_FAILED:"Result not found",
+ DEBATE_NOT_FOUND:"Debate not found",
+ NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
+ 
+>>>>>>> 95d2eca583965a8b7186348ad70e5dd52fce7633
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

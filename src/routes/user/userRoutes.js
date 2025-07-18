@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../../middleware/authMiddleware');
+
 const { 
   getUserProfile,
   updateUserProfile, 
@@ -25,5 +26,6 @@ router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
 // Course Routes
 router.get('/getMyCourses', getMyCourses);
 router.get('/getMyCourseById', getMyCourseById)
+
 
 module.exports = router;
