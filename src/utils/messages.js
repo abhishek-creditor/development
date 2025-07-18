@@ -69,7 +69,6 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
-<<<<<<< HEAD
   EVENTS_FETCHED: 'Event(s) fetched successfully.',
   EVENT_NOT_FOUND: 'Event not found.',
    PARTICIPANTS_FETCHED: 'Participant(s) fetched successfully.',
@@ -81,7 +80,6 @@ module.exports = {
  RECURRENCE_FETCHED: 'Recurrence rule fetched successfully.',
  
 
-=======
   DEBATE_CREATED_SUCCESSFULLY:"Debate created successfully",
   PARTICIPANT_CREATED:"Participant created successfully",
   DEBATE_FETCHED_SUCCESSFULLY:"Debate fetched successfully",
@@ -106,7 +104,6 @@ module.exports = {
 
 
   
->>>>>>> 95d2eca583965a8b7186348ad70e5dd52fce7633
 
 
   // Error messages
@@ -172,9 +169,7 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
-<<<<<<< HEAD
 RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
-=======
  DEBATE_ID_REQUIRED:"Debate id required",
  VALID_STATEMENT_CONTENT_REQUIRED:"Valid statement content is required",
  VALID_MARKS_REQUIRED:"Valid marks are required",
@@ -187,7 +182,6 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
  
->>>>>>> 95d2eca583965a8b7186348ad70e5dd52fce7633
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

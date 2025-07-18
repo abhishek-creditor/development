@@ -113,7 +113,3 @@ server.listen(PORT, () => {
     process.exit(1);
   }
 })();
-<<<<<<< HEAD
-
-=======
->>>>>>> 95d2eca583965a8b7186348ad70e5dd52fce7633
