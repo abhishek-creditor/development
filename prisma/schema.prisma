@@ -247,7 +247,6 @@ model courses {
   modules              modules[]
   order_items          order_items[]
   user_course_access   user_course_access[]
-  resources            resource[]
   certificates         certificates[]
           
   user_course_progress user_course_progress[]
@@ -276,6 +275,7 @@ model modules {
   debates              debates[]
   assignment           assignments[]
   essay                essays[]
+  resources            resource[]
 
   @@index([course_id])
 }
@@ -302,7 +302,7 @@ model lessons {
 model resource {
   id            String          @id @default(uuid())
   group_id      String?
-  course_id     String?
+  module_id     String?
   uploaded_by   String
   resource_type ResourceType
   url           String       @db.VarChar(300)
@@ -313,11 +313,10 @@ model resource {
   created_at    DateTime        @default(now()) @db.Timestamptz(6)
   updated_at    DateTime        @updatedAt @db.Timestamptz(6)
   groups        groups?         @relation(fields: [group_id], references: [id], onDelete: Cascade)
-  courses       courses?        @relation(fields: [course_id], references: [id], onDelete: Cascade)
-   
+  modules       modules?        @relation(fields: [module_id], references: [id], onDelete: Cascade)
 
   @@index([group_id])
-  @@index([course_id])
+  @@index([module_id])
   @@index([resource_type])
 }
 
