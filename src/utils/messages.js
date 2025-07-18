@@ -181,6 +181,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  ENGAGEMENT_FAILED:"Result not found",
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
+ ADMIN_INSTRUCTOR_CANNOT_ACCESS :"Admins and instructors cannot view individual users' events.",
  
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,

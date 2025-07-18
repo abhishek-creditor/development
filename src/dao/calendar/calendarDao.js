@@ -312,13 +312,28 @@ getAllReminders: async (eventId) => {
       data,
     });
   },
-   getRemindersByEvent: async (eventId) => {
+ getRemindersByEvent: async (eventId) => {
     return prisma.reminder.findMany({
       where: {
         eventId: eventId,
       },
     });
   },
+  getUserCourseAccess: async (userId) => {
+  return prisma.user_course_access.findMany({
+    where: { userId },
+    select: { courseId: true },
+  });
+},
+getCourseIdByName: async (courseName) => {
+  const course = await prisma.courses.findUnique({
+    where: {
+      name: courseName,
+    },
+    select: { id: true },
+  });
+  return course ? course.id : null;
+},
 
 
 

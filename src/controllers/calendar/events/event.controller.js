@@ -5,7 +5,14 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
 module.exports = {
   async createEvent(req, res) {
     try {
-      const event = await calendarDao.createEvent(req.body);
+      let data = { ...req.body };
+      if (data.courseName) {
+      const courseId = await calendarDao.getCourseIdByName(data.courseName);
+      if (!courseId) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
+      data.courseId = courseId;
+      delete data.courseName;
+    }
+      const event = await calendarDao.createEvent(data);
       //  res.status(201).json({ message: messages.RESOURCE_CREATED, data: event });
       successResponse(req, res, event, 201, messages.RESOURCE_CREATED);
 
@@ -23,10 +30,16 @@ module.exports = {
       const roleNames = roles.map(r => r.role);
       const userId = req.user.id;
       let filters = {};
+      
+      const courseAccessList = await calendarDao.getUserCourseAccess(userId);
+      const accessibleCourseIds = courseAccessList.map(ca => ca.courseId);
 
       if (roleNames.includes('user')) {
-        filters.creatorId = userId;
-      } else if (roleNames.includes('admin') || roleNames.includes('instructor')) {
+      filters = {
+        creatorId: userId,
+        courseId: { in: accessibleCourseIds },
+      };     
+     } else if (roleNames.includes('admin') || roleNames.includes('instructor')) {
         filters.groupId = { not: null };
         if (req.query.groupId) {
           filters.groupId = req.query.groupId; // String, matches cuid
@@ -35,11 +48,11 @@ module.exports = {
           // return res.status(403).json({
           //   error: "Admins and instructors cannot view individual users' events.",
           // });
-          return errorResponse(req,res,403,"Admins and instructors cannot view individual users' events.");
+          return errorResponse(req,res,403,messages.ADMIN_INSTRUCTOR_CANNOT_ACCESS);
         }
       } else {
         // return res.status(403).json({ error: "Unauthorized role." });
-        return errorResponse(req, res, 403, "Unauthorized role.");
+        return errorResponse(req, res, 403, messages.UNAUTHORIZED_ROLE_NOT_FOUND);
 
       }
 
@@ -82,7 +95,14 @@ module.exports = {
 
   async updateEvent(req, res) {
     try {
-      const updatedEvent = await calendarDao.updateEvent(req.params.id, req.body);
+    let data = { ...req.body };
+    if (data.courseName) {
+      const courseId = await calendarDao.getCourseIdByName(data.courseName);
+      if (!courseId) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
+      data.courseId = courseId;
+      delete data.courseName;
+    }
+      const updatedEvent = await calendarDao.updateEvent(req.params.id,data);
       // res.status(200).json({ message: messages.RESOURCE_UPDATED, data: updatedEvent });
       successResponse(req, res, updatedEvent, 200, messages.RESOURCE_UPDATED);
 
@@ -123,7 +143,14 @@ module.exports = {
 
   async createRecurringEvent(req, res) {
     try {
-      const event = await calendarDao.createRecurringEvent(req.body);
+    let data = { ...req.body };
+    if (data.courseName) {
+      const courseId = await calendarDao.getCourseIdByName(data.courseName);
+      if (!courseId) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
+      data.courseId = courseId;
+      delete data.courseName;
+    }
+      const event = await calendarDao.createRecurringEvent(data);
       // res.status(201).json({ message: messages.RESOURCE_CREATED, data: event });
       successResponse(req, res, event, 201, messages.RESOURCE_CREATED);
 
@@ -177,7 +204,14 @@ module.exports = {
 
   async updateRecurringEvent(req, res) {
     try {
-      const updated = await calendarDao.updateRecurringEvent(req.params.id, req.body);
+       let data = { ...req.body };
+    if (data.courseName) {
+      const courseId = await calendarDao.getCourseIdByName(data.courseName);
+      if (!courseId) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
+      data.courseId = courseId;
+      delete data.courseName;
+    }
+      const updated = await calendarDao.updateRecurringEvent(req.params.id, data);
       // res.status(200).json({ message: messages.RESOURCE_UPDATED, data: updated });
        successResponse(req, res, updated, 200, messages.RESOURCE_UPDATED);
 
