@@ -7,10 +7,7 @@ const catalogSchema = Joi.object({
 
 
 const addCoursesToCatalogSchema = Joi.object({
-  courseIds: Joi.array()
-    .items(Joi.string().trim().required())
-    .min(1)
-    .required()
+  courseIds: Joi.array().items(Joi.string().trim().required()).min(1).required()
 });
 
 
