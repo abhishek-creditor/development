@@ -8,10 +8,10 @@ CREATE TYPE "gender_enum" AS ENUM ('male', 'female', 'other');
 CREATE TYPE "role_enum" AS ENUM ('user', 'admin', 'instructor');
 
 -- CreateEnum
-CREATE TYPE "ResourceType" AS ENUM ('VIDEO', 'PDF', 'TRANSCRIPT', 'AUDIO', 'LINK', 'IMAGE', 'TEXT');
+CREATE TYPE "ResourceType" AS ENUM ('VIDEO', 'PDF', 'TRANSCRIPT', 'AUDIO', 'LINK', 'IMAGE', 'TEXT', 'SCORM');
 
 -- CreateEnum
-CREATE TYPE "OrderStatus" AS ENUM ('PENDING', 'COMPLETED', 'CANCELLED', 'FAILED');
+CREATE TYPE "OrderStatus" AS ENUM ('PENDING', 'COMPLETED', 'CANCELLED', 'FAILED', 'NOT_ATTEMPTED');
 
 -- CreateEnum
 CREATE TYPE "ContentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
@@ -35,7 +35,7 @@ CREATE TYPE "QuizType" AS ENUM ('GENERAL', 'FINAL');
 CREATE TYPE "QuestionType" AS ENUM ('MCQ', 'SCQ', 'TRUE_FALSE', 'ONE_WORD', 'FILL_UPS', 'DESCRIPTIVE', 'MATCHING');
 
 -- CreateEnum
-CREATE TYPE "UserQuizStatus" AS ENUM ('PENDING', 'COMPLETED', 'NOT_ATTEMPTED');
+CREATE TYPE "AssessmentStatus" AS ENUM ('PENDING', 'COMPLETED');
 
 -- CreateEnum
 CREATE TYPE "MessageType" AS ENUM ('TEXT', 'IMAGE', 'VIDEO', 'AUDIO', 'FILE');
@@ -73,6 +73,27 @@ CREATE TYPE "ParticipantRole" AS ENUM ('HOST', 'EDITOR', 'VIEWER');
 -- CreateEnum
 CREATE TYPE "ReminderMethod" AS ENUM ('EMAIL', 'PUSH');
 
+-- CreateEnum
+CREATE TYPE "GradingStatus" AS ENUM ('GRADED', 'PENDING');
+
+-- CreateEnum
+CREATE TYPE "TicketCategory" AS ENUM ('TECHNICAL_SUPPORT', 'BILLING_PAYMENTS', 'ACCOUNT_ISSUES', 'COURSE_CONTENT', 'OTHER');
+
+-- CreateEnum
+CREATE TYPE "TicketPriority" AS ENUM ('LOW', 'MEDIUM', 'HIGH');
+
+-- CreateEnum
+CREATE TYPE "TicketStatus" AS ENUM ('PENDING', 'IN_PROGRESS', 'RESOLVED', 'CLOSED');
+
+-- CreateEnum
+CREATE TYPE "PaymentStatus" AS ENUM ('SUCCESS', 'FAILED', 'PENDING');
+
+-- CreateEnum
+CREATE TYPE "ActivityAction" AS ENUM ('USER_LOGIN', 'USER_LOGOUT', 'PROFILE_UPDATED', 'COURSE_COMPLETED', 'LESSON_OPENED', 'LESSON_COMPLETED', 'QUIZ_STARTED', 'QUIZ_COMPLETED', 'ASSIGNMENT_SUBMITTED', 'COMMENT_POSTED', 'DEBATE_PARTICIPATED', 'DEBATE_SUBMITTED', 'ESSAY_SUBMITTED', 'MESSAGE_SENT', 'CERTIFICATE_EARNED', 'BADGE_EARNED');
+
+-- CreateEnum
+CREATE TYPE "BadgeCategoryEnum" AS ENUM ('COMPLETION', 'EXCELLENCE', 'ONE_TIME', 'PARTICIPATION', 'CUSTOM');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
@@ -92,6 +113,8 @@ CREATE TABLE "users" (
     "bio" TEXT,
     "deleted_at" TIMESTAMPTZ(6),
     "location" VARCHAR(150),
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
 
     CONSTRAINT "users_pkey" PRIMARY KEY ("id")
 );
@@ -126,8 +149,26 @@ CREATE TABLE "order_items" (
     "price" DECIMAL(10,2) NOT NULL,
     "catalogId" TEXT,
     "courseId" TEXT,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
 
     CONSTRAINT "order_items_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "payments" (
+    "id" TEXT NOT NULL,
+    "order_id" TEXT NOT NULL,
+    "amount" DECIMAL(10,2) NOT NULL,
+    "status" "PaymentStatus" NOT NULL,
+    "transaction_id" VARCHAR(100),
+    "payment_method" VARCHAR(50),
+    "payment_url" TEXT,
+    "gateway_response" JSONB,
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "payments_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -156,6 +197,8 @@ CREATE TABLE "catalogs" (
     "thumbnail" VARCHAR(300),
     "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
 
     CONSTRAINT "catalogs_pkey" PRIMARY KEY ("id")
 );
@@ -215,6 +258,8 @@ CREATE TABLE "courses" (
     "price" DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     "requireFinalQuiz" BOOLEAN NOT NULL DEFAULT true,
     "thumbnail" VARCHAR(300),
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
 
     CONSTRAINT "courses_pkey" PRIMARY KEY ("id")
 );
@@ -231,22 +276,10 @@ CREATE TABLE "modules" (
     "estimated_duration" INTEGER,
     "module_status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
     "thumbnail" VARCHAR(300),
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
 
     CONSTRAINT "modules_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "units" (
-    "id" TEXT NOT NULL,
-    "module_id" TEXT NOT NULL,
-    "title" VARCHAR(150) NOT NULL,
-    "description" TEXT,
-    "order" INTEGER NOT NULL,
-    "unit_status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
-    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "units_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -258,25 +291,30 @@ CREATE TABLE "lessons" (
     "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "lesson_status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
-    "unit_id" TEXT NOT NULL,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
+    "estimated_duration" INTEGER,
+    "module_id" TEXT NOT NULL,
 
     CONSTRAINT "lessons_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "lesson_resource" (
+CREATE TABLE "resource" (
     "id" TEXT NOT NULL,
-    "lesson_id" TEXT NOT NULL,
+    "group_id" TEXT,
+    "module_id" TEXT,
+    "uploaded_by" TEXT NOT NULL,
     "resource_type" "ResourceType" NOT NULL,
     "url" VARCHAR(300) NOT NULL,
     "description" TEXT,
     "is_preview" BOOLEAN NOT NULL DEFAULT false,
     "duration" INTEGER,
-    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "file_size" INTEGER,
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL,
 
-    CONSTRAINT "lesson_resource_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "resource_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -289,7 +327,7 @@ CREATE TABLE "user_lesson_progress" (
     "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "progress" INTEGER NOT NULL DEFAULT 0,
-    "time_spent" INTEGER,
+    "last_accessed" TIMESTAMP(3),
 
     CONSTRAINT "user_lesson_progress_pkey" PRIMARY KEY ("id")
 );
@@ -301,6 +339,8 @@ CREATE TABLE "user_module_progress" (
     "module_id" TEXT NOT NULL,
     "completed" BOOLEAN NOT NULL DEFAULT false,
     "completed_at" TIMESTAMP(3),
+    "last_accessed" TIMESTAMP(3),
+    "progress" INTEGER NOT NULL DEFAULT 0,
 
     CONSTRAINT "user_module_progress_pkey" PRIMARY KEY ("id")
 );
@@ -311,13 +351,15 @@ CREATE TABLE "quizzes" (
     "module_id" TEXT NOT NULL,
     "title" VARCHAR(150) NOT NULL,
     "type" "QuizType" NOT NULL DEFAULT 'GENERAL',
-    "maxAttempts" INTEGER,
+    "maxAttempts" INTEGER DEFAULT 3,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "actions" JSONB,
     "max_score" INTEGER NOT NULL DEFAULT 100,
     "min_score" INTEGER NOT NULL DEFAULT 30,
     "time_estimate" INTEGER,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
 
     CONSTRAINT "quizzes_pkey" PRIMARY KEY ("id")
 );
@@ -331,6 +373,9 @@ CREATE TABLE "quiz_questions" (
     "correct_answer" VARCHAR(300) NOT NULL,
     "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "question_type" "QuestionType" NOT NULL DEFAULT 'MCQ',
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
+    "question_score" INTEGER DEFAULT 3,
 
     CONSTRAINT "quiz_questions_pkey" PRIMARY KEY ("id")
 );
@@ -344,7 +389,9 @@ CREATE TABLE "user_quiz_attempts" (
     "passed" BOOLEAN NOT NULL,
     "attempt_date" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "remarks" TEXT,
-    "status" "UserQuizStatus" NOT NULL DEFAULT 'NOT_ATTEMPTED',
+    "submitted_at" TIMESTAMP(3),
+    "last_accessed" TIMESTAMP(3),
+    "status" "AssessmentStatus" NOT NULL,
 
     CONSTRAINT "user_quiz_attempts_pkey" PRIMARY KEY ("id")
 );
@@ -356,7 +403,7 @@ CREATE TABLE "question_options" (
     "text" VARCHAR(300) NOT NULL,
     "matchWith" VARCHAR(300),
     "isCorrect" BOOLEAN,
-    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "question_options_pkey" PRIMARY KEY ("id")
 );
@@ -442,10 +489,13 @@ CREATE TABLE "notifications" (
     "type" TEXT NOT NULL,
     "title" VARCHAR(150) NOT NULL,
     "message" VARCHAR(500) NOT NULL,
-    "data" JSONB,
     "read" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL,
+    "related_id" TEXT,
+    "related_type" TEXT,
+    "email_sent" BOOLEAN NOT NULL DEFAULT false,
+    "deleted_at" TIMESTAMPTZ(6),
 
     CONSTRAINT "notifications_pkey" PRIMARY KEY ("id")
 );
@@ -473,34 +523,51 @@ CREATE TABLE "conversations" (
 );
 
 -- CreateTable
+CREATE TABLE "assignments" (
+    "id" TEXT NOT NULL,
+    "title" VARCHAR(150) NOT NULL,
+    "description" TEXT,
+    "max_score" INTEGER NOT NULL DEFAULT 100,
+    "time_limit" INTEGER NOT NULL,
+    "difficulty" "Difficulty" NOT NULL DEFAULT 'EASY',
+    "instructions" JSONB NOT NULL,
+    "created_by" TEXT NOT NULL,
+    "updated_by" TEXT NOT NULL,
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "end_date" TIMESTAMP(3),
+    "module_id" TEXT NOT NULL,
+
+    CONSTRAINT "assignments_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "assignment_submission" (
     "id" TEXT NOT NULL,
-    "assignmentId" TEXT NOT NULL,
-    "studentId" TEXT NOT NULL,
+    "assignment_id" TEXT NOT NULL,
+    "student_id" TEXT NOT NULL,
     "url" VARCHAR(500) NOT NULL,
-    "submittedAt" TIMESTAMP(3),
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "additional_notes" TEXT,
+    "submitted_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "ontime" BOOLEAN,
+    "grading_status" "GradingStatus" NOT NULL DEFAULT 'PENDING',
+    "score" INTEGER,
+    "feedback" TEXT,
+    "last_accessed" TIMESTAMP(3),
 
     CONSTRAINT "assignment_submission_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "assignments" (
+CREATE TABLE "assignment_questions" (
     "id" TEXT NOT NULL,
-    "title" VARCHAR(150) NOT NULL,
-    "description" TEXT,
-    "maxScore" INTEGER NOT NULL DEFAULT 100,
-    "timeLimit" INTEGER NOT NULL,
-    "attempts" INTEGER NOT NULL,
-    "difficulty" "Difficulty" NOT NULL DEFAULT 'EASY',
-    "instructions" TEXT[],
-    "sumissionRequirements" TEXT[],
-    "questions" TEXT[],
-    "moduleId" TEXT NOT NULL,
-    "instructorId" TEXT NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "question_text" TEXT NOT NULL,
+    "points" INTEGER NOT NULL,
+    "minimum_words" INTEGER,
+    "maximum_words" INTEGER,
+    "assignment_id" TEXT NOT NULL,
 
-    CONSTRAINT "assignments_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "assignment_questions_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -510,6 +577,8 @@ CREATE TABLE "groups" (
     "description" TEXT,
     "created_by" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
 
     CONSTRAINT "groups_pkey" PRIMARY KEY ("id")
 );
@@ -581,9 +650,12 @@ CREATE TABLE "debates" (
     "module_id" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "statement" TEXT NOT NULL,
+    "instruction" JSONB,
     "status" TEXT NOT NULL DEFAULT 'DRAFT',
-    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
     "deleted_at" TIMESTAMP(3),
     "start_date" TIMESTAMP(3),
     "end_date" TIMESTAMP(3),
@@ -593,16 +665,17 @@ CREATE TABLE "debates" (
 );
 
 -- CreateTable
-CREATE TABLE "debate_statements" (
+CREATE TABLE "debate_response" (
     "id" TEXT NOT NULL,
     "debate_id" TEXT NOT NULL,
     "text" TEXT NOT NULL,
-    "position" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "marks" INTEGER,
+    "feedback" TEXT,
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "debate_statements_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "debate_response_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -613,42 +686,18 @@ CREATE TABLE "debate_participants" (
     "group" "DebateGroup" NOT NULL,
     "joined_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
     "submitted_at" TIMESTAMP(3),
+    "last_accessed" TIMESTAMP(3),
 
     CONSTRAINT "debate_participants_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "debate_votes" (
-    "id" TEXT NOT NULL,
-    "debate_id" TEXT NOT NULL,
-    "statement_id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "vote_type" "VoteType" NOT NULL,
-    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "debate_votes_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "debate_supports" (
-    "id" TEXT NOT NULL,
-    "debate_id" TEXT NOT NULL,
-    "statement_id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "reason" TEXT NOT NULL,
-    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
-    "marks" INTEGER NOT NULL,
-
-    CONSTRAINT "debate_supports_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "engagement" (
     "id" TEXT NOT NULL,
-    "support_id" TEXT NOT NULL,
+    "res_id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
     "type" "EngagementType" NOT NULL,
-    "created_at" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "engagement_pkey" PRIMARY KEY ("id")
 );
@@ -665,6 +714,7 @@ CREATE TABLE "event" (
     "calendarType" "CalendarType" NOT NULL,
     "visibility" "Visibility" NOT NULL DEFAULT 'PRIVATE',
     "creatorId" TEXT NOT NULL,
+    "updatedBy" VARCHAR(150),
     "groupId" TEXT,
 
     CONSTRAINT "event_pkey" PRIMARY KEY ("id")
@@ -704,6 +754,177 @@ CREATE TABLE "reminder" (
     CONSTRAINT "reminder_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "essays" (
+    "id" TEXT NOT NULL,
+    "title" VARCHAR(150) NOT NULL,
+    "description" VARCHAR(400) NOT NULL,
+    "max_points" INTEGER NOT NULL,
+    "time_limit" INTEGER NOT NULL,
+    "word_limit" INTEGER NOT NULL,
+    "difficulty" "Difficulty" NOT NULL DEFAULT 'EASY',
+    "essay_topic" VARCHAR(400) NOT NULL,
+    "passing_score" INTEGER NOT NULL DEFAULT 50,
+    "instructions" JSONB NOT NULL,
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "end_date" TIMESTAMP(3),
+    "created_by" TEXT NOT NULL,
+    "updated_by" TEXT NOT NULL,
+    "module_id" TEXT NOT NULL,
+
+    CONSTRAINT "essays_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "essay_submissions" (
+    "id" TEXT NOT NULL,
+    "text" TEXT NOT NULL,
+    "essay_id" TEXT NOT NULL,
+    "student_id" TEXT NOT NULL,
+    "submitted_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "ontime" BOOLEAN,
+    "time_spent" INTEGER NOT NULL,
+    "word_count" INTEGER NOT NULL,
+    "grading_status" "GradingStatus" NOT NULL DEFAULT 'PENDING',
+    "score" INTEGER,
+    "feedback" TEXT,
+    "last_accessed" TIMESTAMP(3),
+
+    CONSTRAINT "essay_submissions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "support_ticket" (
+    "id" TEXT NOT NULL,
+    "student_id" TEXT NOT NULL,
+    "category" "TicketCategory" NOT NULL,
+    "priority" "TicketPriority" NOT NULL,
+    "subject" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "attachments" TEXT,
+    "status" "TicketStatus" NOT NULL DEFAULT 'PENDING',
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) NOT NULL,
+
+    CONSTRAINT "support_ticket_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ticket_reply" (
+    "id" TEXT NOT NULL,
+    "ticket_id" TEXT NOT NULL,
+    "sender_id" TEXT NOT NULL,
+    "message" TEXT NOT NULL,
+    "created_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "ticket_reply_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "certificates" (
+    "id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "course_id" TEXT NOT NULL,
+    "issued_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "certificateUrl" TEXT NOT NULL,
+    "uniqueCode" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
+
+    CONSTRAINT "certificates_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "badges" (
+    "id" TEXT NOT NULL,
+    "title" VARCHAR(150) NOT NULL,
+    "criteria" TEXT NOT NULL,
+    "icon" TEXT NOT NULL,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
+    "category" "BadgeCategoryEnum" NOT NULL,
+
+    CONSTRAINT "badges_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "user_badges" (
+    "id" TEXT NOT NULL,
+    "badge_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "issue_date" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "createdBy" VARCHAR(150),
+    "updatedBy" VARCHAR(150),
+
+    CONSTRAINT "user_badges_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "activity_log" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "action" "ActivityAction" NOT NULL,
+    "targetId" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "activity_log_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "block_types" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "block_types_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "templates" (
+    "id" TEXT NOT NULL,
+    "block_type_id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "fields" JSONB NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "templates_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "lesson_blocks" (
+    "id" TEXT NOT NULL,
+    "lesson_id" TEXT NOT NULL,
+    "block_type_id" TEXT NOT NULL,
+    "template_id" TEXT NOT NULL,
+    "order" INTEGER NOT NULL,
+    "custom_data" JSONB NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "lesson_blocks_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "user_course_progress" (
+    "id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "course_id" TEXT NOT NULL,
+    "progress" INTEGER NOT NULL DEFAULT 0,
+    "completed" BOOLEAN NOT NULL DEFAULT false,
+    "completed_at" TIMESTAMP(3),
+    "time_spent" INTEGER,
+    "last_accessed" TIMESTAMP(3),
+    "updated_at" TIMESTAMP(3) NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "user_course_progress_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
@@ -736,6 +957,15 @@ CREATE INDEX "order_items_courseId_idx" ON "order_items"("courseId");
 
 -- CreateIndex
 CREATE INDEX "order_items_catalogId_idx" ON "order_items"("catalogId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "payments_order_id_key" ON "payments"("order_id");
+
+-- CreateIndex
+CREATE INDEX "payments_order_id_idx" ON "payments"("order_id");
+
+-- CreateIndex
+CREATE INDEX "payments_transaction_id_idx" ON "payments"("transaction_id");
 
 -- CreateIndex
 CREATE INDEX "course_instructors_course_id_idx" ON "course_instructors"("course_id");
@@ -786,16 +1016,13 @@ CREATE INDEX "courses_course_status_idx" ON "courses"("course_status");
 CREATE INDEX "modules_course_id_idx" ON "modules"("course_id");
 
 -- CreateIndex
-CREATE INDEX "units_module_id_idx" ON "units"("module_id");
+CREATE INDEX "resource_group_id_idx" ON "resource"("group_id");
 
 -- CreateIndex
-CREATE INDEX "lessons_unit_id_idx" ON "lessons"("unit_id");
+CREATE INDEX "resource_module_id_idx" ON "resource"("module_id");
 
 -- CreateIndex
-CREATE INDEX "lesson_resource_lesson_id_idx" ON "lesson_resource"("lesson_id");
-
--- CreateIndex
-CREATE INDEX "lesson_resource_resource_type_idx" ON "lesson_resource"("resource_type");
+CREATE INDEX "resource_resource_type_idx" ON "resource"("resource_type");
 
 -- CreateIndex
 CREATE INDEX "user_lesson_progress_user_id_idx" ON "user_lesson_progress"("user_id");
@@ -867,10 +1094,16 @@ CREATE INDEX "course_reviews_user_id_idx" ON "course_reviews"("user_id");
 CREATE INDEX "course_reviews_course_id_idx" ON "course_reviews"("course_id");
 
 -- CreateIndex
+CREATE INDEX "notifications_user_id_idx" ON "notifications"("user_id");
+
+-- CreateIndex
 CREATE INDEX "notifications_type_idx" ON "notifications"("type");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "assignment_submission_assignmentId_studentId_key" ON "assignment_submission"("assignmentId", "studentId");
+CREATE INDEX "notifications_related_type_related_id_idx" ON "notifications"("related_type", "related_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "assignment_submission_assignment_id_student_id_key" ON "assignment_submission"("assignment_id", "student_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "group_member_user_id_group_id_key" ON "group_member"("user_id", "group_id");
@@ -885,10 +1118,7 @@ CREATE INDEX "debates_module_id_idx" ON "debates"("module_id");
 CREATE INDEX "debates_status_idx" ON "debates"("status");
 
 -- CreateIndex
-CREATE INDEX "debate_statements_debate_id_idx" ON "debate_statements"("debate_id");
-
--- CreateIndex
-CREATE INDEX "debate_statements_position_idx" ON "debate_statements"("position");
+CREATE INDEX "debate_response_debate_id_idx" ON "debate_response"("debate_id");
 
 -- CreateIndex
 CREATE INDEX "debate_participants_debate_id_idx" ON "debate_participants"("debate_id");
@@ -903,31 +1133,7 @@ CREATE INDEX "debate_participants_group_idx" ON "debate_participants"("group");
 CREATE UNIQUE INDEX "debate_participants_debate_id_user_id_key" ON "debate_participants"("debate_id", "user_id");
 
 -- CreateIndex
-CREATE INDEX "debate_votes_debate_id_idx" ON "debate_votes"("debate_id");
-
--- CreateIndex
-CREATE INDEX "debate_votes_statement_id_idx" ON "debate_votes"("statement_id");
-
--- CreateIndex
-CREATE INDEX "debate_votes_user_id_idx" ON "debate_votes"("user_id");
-
--- CreateIndex
-CREATE INDEX "debate_votes_vote_type_idx" ON "debate_votes"("vote_type");
-
--- CreateIndex
-CREATE UNIQUE INDEX "debate_votes_debate_id_statement_id_user_id_key" ON "debate_votes"("debate_id", "statement_id", "user_id");
-
--- CreateIndex
-CREATE INDEX "debate_supports_debate_id_idx" ON "debate_supports"("debate_id");
-
--- CreateIndex
-CREATE INDEX "debate_supports_statement_id_idx" ON "debate_supports"("statement_id");
-
--- CreateIndex
-CREATE INDEX "debate_supports_user_id_idx" ON "debate_supports"("user_id");
-
--- CreateIndex
-CREATE INDEX "engagement_support_id_idx" ON "engagement"("support_id");
+CREATE INDEX "engagement_res_id_idx" ON "engagement"("res_id");
 
 -- CreateIndex
 CREATE INDEX "engagement_user_id_idx" ON "engagement"("user_id");
@@ -936,13 +1142,58 @@ CREATE INDEX "engagement_user_id_idx" ON "engagement"("user_id");
 CREATE INDEX "engagement_type_idx" ON "engagement"("type");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "engagement_support_id_user_id_key" ON "engagement"("support_id", "user_id");
+CREATE UNIQUE INDEX "engagement_res_id_user_id_key" ON "engagement"("res_id", "user_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "recurrence_rule_eventId_key" ON "recurrence_rule"("eventId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "event_participant_eventId_userId_key" ON "event_participant"("eventId", "userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "essay_submissions_essay_id_student_id_key" ON "essay_submissions"("essay_id", "student_id");
+
+-- CreateIndex
+CREATE INDEX "support_ticket_student_id_idx" ON "support_ticket"("student_id");
+
+-- CreateIndex
+CREATE INDEX "support_ticket_status_idx" ON "support_ticket"("status");
+
+-- CreateIndex
+CREATE INDEX "ticket_reply_ticket_id_idx" ON "ticket_reply"("ticket_id");
+
+-- CreateIndex
+CREATE INDEX "ticket_reply_sender_id_idx" ON "ticket_reply"("sender_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "certificates_uniqueCode_key" ON "certificates"("uniqueCode");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "certificates_user_id_course_id_key" ON "certificates"("user_id", "course_id");
+
+-- CreateIndex
+CREATE INDEX "user_badges_user_id_idx" ON "user_badges"("user_id");
+
+-- CreateIndex
+CREATE INDEX "activity_log_userId_idx" ON "activity_log"("userId");
+
+-- CreateIndex
+CREATE INDEX "activity_log_action_idx" ON "activity_log"("action");
+
+-- CreateIndex
+CREATE INDEX "activity_log_createdAt_idx" ON "activity_log"("createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "lesson_blocks_lesson_id_order_key" ON "lesson_blocks"("lesson_id", "order");
+
+-- CreateIndex
+CREATE INDEX "user_course_progress_user_id_idx" ON "user_course_progress"("user_id");
+
+-- CreateIndex
+CREATE INDEX "user_course_progress_course_id_idx" ON "user_course_progress"("course_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "user_course_progress_user_id_course_id_key" ON "user_course_progress"("user_id", "course_id");
 
 -- AddForeignKey
 ALTER TABLE "user_roles" ADD CONSTRAINT "user_roles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -958,6 +1209,9 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_courseId_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
+
+-- AddForeignKey
+ALTER TABLE "payments" ADD CONSTRAINT "payments_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "course_instructors" ADD CONSTRAINT "course_instructors_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "courses"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
@@ -996,13 +1250,13 @@ ALTER TABLE "courses" ADD CONSTRAINT "courses_instructor_id_fkey" FOREIGN KEY ("
 ALTER TABLE "modules" ADD CONSTRAINT "modules_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "courses"("id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
-ALTER TABLE "units" ADD CONSTRAINT "units_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "modules"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "lessons" ADD CONSTRAINT "lessons_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "modules"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "lessons" ADD CONSTRAINT "lessons_unit_id_fkey" FOREIGN KEY ("unit_id") REFERENCES "units"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "resource" ADD CONSTRAINT "resource_group_id_fkey" FOREIGN KEY ("group_id") REFERENCES "groups"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "lesson_resource" ADD CONSTRAINT "lesson_resource_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "lessons"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "resource" ADD CONSTRAINT "resource_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "modules"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "user_lesson_progress" ADD CONSTRAINT "user_lesson_progress_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "lessons"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1074,16 +1328,16 @@ ALTER TABLE "conversations" ADD CONSTRAINT "conversations_user1_id_fkey" FOREIGN
 ALTER TABLE "conversations" ADD CONSTRAINT "conversations_user2_id_fkey" FOREIGN KEY ("user2_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "assignment_submission" ADD CONSTRAINT "assignment_submission_assignmentId_fkey" FOREIGN KEY ("assignmentId") REFERENCES "assignments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "assignments" ADD CONSTRAINT "assignments_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "modules"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "assignment_submission" ADD CONSTRAINT "assignment_submission_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "assignment_submission" ADD CONSTRAINT "assignment_submission_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "assignments" ADD CONSTRAINT "assignments_instructorId_fkey" FOREIGN KEY ("instructorId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "assignment_submission" ADD CONSTRAINT "assignment_submission_assignment_id_fkey" FOREIGN KEY ("assignment_id") REFERENCES "assignments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "assignments" ADD CONSTRAINT "assignments_moduleId_fkey" FOREIGN KEY ("moduleId") REFERENCES "modules"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "assignment_questions" ADD CONSTRAINT "assignment_questions_assignment_id_fkey" FOREIGN KEY ("assignment_id") REFERENCES "assignments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "group_member" ADD CONSTRAINT "group_member_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1119,10 +1373,10 @@ ALTER TABLE "group_message" ADD CONSTRAINT "group_message_sender_id_fkey" FOREIG
 ALTER TABLE "debates" ADD CONSTRAINT "debates_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "modules"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "debate_statements" ADD CONSTRAINT "debate_statements_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "debate_response" ADD CONSTRAINT "debate_response_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "debate_statements" ADD CONSTRAINT "debate_statements_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "debate_response" ADD CONSTRAINT "debate_response_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "debate_participants" ADD CONSTRAINT "debate_participants_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1131,28 +1385,10 @@ ALTER TABLE "debate_participants" ADD CONSTRAINT "debate_participants_debate_id_
 ALTER TABLE "debate_participants" ADD CONSTRAINT "debate_participants_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "debate_votes" ADD CONSTRAINT "debate_votes_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "debate_votes" ADD CONSTRAINT "debate_votes_statement_id_fkey" FOREIGN KEY ("statement_id") REFERENCES "debate_statements"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "debate_votes" ADD CONSTRAINT "debate_votes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "debate_supports" ADD CONSTRAINT "debate_supports_debate_id_fkey" FOREIGN KEY ("debate_id") REFERENCES "debates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "debate_supports" ADD CONSTRAINT "debate_supports_statement_id_fkey" FOREIGN KEY ("statement_id") REFERENCES "debate_statements"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "debate_supports" ADD CONSTRAINT "debate_supports_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "engagement" ADD CONSTRAINT "engagement_support_id_fkey" FOREIGN KEY ("support_id") REFERENCES "debate_supports"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "engagement" ADD CONSTRAINT "engagement_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "engagement" ADD CONSTRAINT "engagement_res_id_fkey" FOREIGN KEY ("res_id") REFERENCES "debate_response"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "event" ADD CONSTRAINT "event_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1161,16 +1397,67 @@ ALTER TABLE "event" ADD CONSTRAINT "event_creatorId_fkey" FOREIGN KEY ("creatorI
 ALTER TABLE "event" ADD CONSTRAINT "event_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "groups"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "recurrence_rule" ADD CONSTRAINT "recurrence_rule_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "recurrence_rule" ADD CONSTRAINT "recurrence_rule_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "reminder" ADD CONSTRAINT "reminder_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "reminder" ADD CONSTRAINT "reminder_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "reminder" ADD CONSTRAINT "reminder_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "essays" ADD CONSTRAINT "essays_module_id_fkey" FOREIGN KEY ("module_id") REFERENCES "modules"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "essay_submissions" ADD CONSTRAINT "essay_submissions_essay_id_fkey" FOREIGN KEY ("essay_id") REFERENCES "essays"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "essay_submissions" ADD CONSTRAINT "essay_submissions_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "support_ticket" ADD CONSTRAINT "support_ticket_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ticket_reply" ADD CONSTRAINT "ticket_reply_ticket_id_fkey" FOREIGN KEY ("ticket_id") REFERENCES "support_ticket"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ticket_reply" ADD CONSTRAINT "ticket_reply_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "certificates" ADD CONSTRAINT "certificates_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "certificates" ADD CONSTRAINT "certificates_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "courses"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "user_badges" ADD CONSTRAINT "user_badges_badge_id_fkey" FOREIGN KEY ("badge_id") REFERENCES "badges"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "user_badges" ADD CONSTRAINT "user_badges_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "activity_log" ADD CONSTRAINT "activity_log_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "templates" ADD CONSTRAINT "templates_block_type_id_fkey" FOREIGN KEY ("block_type_id") REFERENCES "block_types"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "lesson_blocks" ADD CONSTRAINT "lesson_blocks_lesson_id_fkey" FOREIGN KEY ("lesson_id") REFERENCES "lessons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "lesson_blocks" ADD CONSTRAINT "lesson_blocks_block_type_id_fkey" FOREIGN KEY ("block_type_id") REFERENCES "block_types"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "lesson_blocks" ADD CONSTRAINT "lesson_blocks_template_id_fkey" FOREIGN KEY ("template_id") REFERENCES "templates"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "user_course_progress" ADD CONSTRAINT "user_course_progress_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "user_course_progress" ADD CONSTRAINT "user_course_progress_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "courses"("id") ON DELETE CASCADE ON UPDATE CASCADE;
