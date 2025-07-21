@@ -58,6 +58,7 @@ module.exports = {
         groupId: data.groupId,
         calendarType: data.calendarType,
         visibility: data.visibility,
+        course_id: data.course_id,
         recurrenceRule: data.recurrenceRule
           ? {
               create: {
@@ -327,15 +328,18 @@ getAllReminders: async (eventId) => {
 },
 
 getCourseIdByName: async (courseName) => {
-  const course = await prisma.courses.findUnique({
+  const course = await prisma.courses.findFirst({
     where: {
-      name: courseName,
+      title: {
+        equals: courseName,
+        mode: "insensitive", 
+      },
     },
     select: { id: true },
   });
+  
   return course ? course.id : null;
 },
-
 
 
   // Standalone helpers

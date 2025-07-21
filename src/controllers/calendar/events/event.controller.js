@@ -9,10 +9,10 @@ module.exports = {
       if (data.courseName) {
       const courseId = await calendarDao.getCourseIdByName(data.courseName);
       if (!courseId) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
-      data.courseId = courseId;
+      data.course_id = courseId;
       delete data.courseName;
     }
-      const event = await calendarDao.createEvent(data);
+          const event = await calendarDao.createEvent(data);
       //  res.status(201).json({ message: messages.RESOURCE_CREATED, data: event });
       successResponse(req, res, event, 201, messages.RESOURCE_CREATED);
 
@@ -37,7 +37,7 @@ module.exports = {
       if (roleNames.includes('user')) {
       filters = {
         creatorId: userId,
-        courseId: { in: accessibleCourseIds },
+        course_id: { in: accessibleCourseIds },
       };     
      } else if (roleNames.includes('admin') || roleNames.includes('instructor')) {
         filters.groupId = { not: null };
