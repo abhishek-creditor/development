@@ -247,6 +247,7 @@ model courses {
   user_course_access user_course_access[]
   certificates       certificates[]
   event              event[]
+  // event              event[]      //<---- added this
 
   user_course_progress user_course_progress[]
 
@@ -774,10 +775,13 @@ model event {
   course_id String?
   course    courses? @relation(fields: [course_id], references: [id])
 
+  // course_id String?     // <--- added this line
+  // course    courses? @relation(fields: [course_id], references: [id])   //<--- added this line 
+
   recurrenceRule recurrence_rule?
   participants   event_participant[]
   reminder       reminder[]
-} 
+}
 
 model recurrence_rule {
   id        String    @id @default(cuid())
