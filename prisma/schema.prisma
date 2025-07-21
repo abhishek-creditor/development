@@ -250,6 +250,7 @@ model courses {
   order_items          order_items[]
   user_course_access   user_course_access[]
   certificates         certificates[]
+  event                event[]
           
   user_course_progress user_course_progress[]
 
@@ -778,14 +779,16 @@ model event {
   updatedBy String? @db.VarChar(150)
   creator   users   @relation("EventCreator", fields: [creatorId], references: [id])
 
-  groupId String?
-  group   groups? @relation(fields: [groupId], references: [id])
+  groupId   String?
+  group     groups?  @relation(fields: [groupId], references: [id])
+  course_id String?
+  course    courses? @relation(fields: [course_id], references: [id])
 
   recurrenceRule recurrence_rule?
   participants   event_participant[]
   reminder       reminder[]
-    
 }
+
 
 model recurrence_rule {
   id        String    @id @default(cuid())
