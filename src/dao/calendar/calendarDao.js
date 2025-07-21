@@ -321,10 +321,11 @@ getAllReminders: async (eventId) => {
   },
   getUserCourseAccess: async (userId) => {
   return prisma.user_course_access.findMany({
-    where: { userId },
-    select: { courseId: true },
+    where: { user_id : userId},
+    select: { course_id: true },
   });
 },
+
 getCourseIdByName: async (courseName) => {
   const course = await prisma.courses.findUnique({
     where: {

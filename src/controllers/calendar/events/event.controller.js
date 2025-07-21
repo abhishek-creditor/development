@@ -32,7 +32,7 @@ module.exports = {
       let filters = {};
       
       const courseAccessList = await calendarDao.getUserCourseAccess(userId);
-      const accessibleCourseIds = courseAccessList.map(ca => ca.courseId);
+      const accessibleCourseIds = courseAccessList.map(ca => ca.course_id);
 
       if (roleNames.includes('user')) {
       filters = {

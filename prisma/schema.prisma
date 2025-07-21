@@ -777,7 +777,7 @@ model event {
   recurrenceRule recurrence_rule?
   participants   event_participant[]
   reminder       reminder[]
-}
+} 
 
 model recurrence_rule {
   id        String    @id @default(cuid())

@@ -7,7 +7,7 @@ router.use(verifyToken);
 router.post('/',accessTo('admin','instructor') ,controller.createEvent);
 
 // Get Events (with optional filters)
-router.get('/',accessTo('user','admin','instructor'), controller.getAllEvents);
+router.get('/', controller.getAllEvents); //accessTo('user','admin','instructor')
 
 // Get Event by ID
 router.get('/:id',accessTo('admin','instructor'), controller.getEventById);
