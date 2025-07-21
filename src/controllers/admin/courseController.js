@@ -2,142 +2,109 @@ const courseDAO = require('../../dao/admin/courseDao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { createCourseSchema } = require('../../validator/courseValidate');
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
 
-
-
-// module.exports.createCourse = async (req, res) => {
-//   try {
-//     const {
-//       title,
-//       description,
-//       category,
-//       estimated_duration,
-//       instructor_id,
-//       courseType,
-//       price,
-//       requireFinalQuiz,
-//       thumbnail,
-//       isHidden,
-//       course_status,
-//       lockModules,
-//       grantAccessToUserId, // optionally, specify which user to grant access to
-//     } = req.body;
-
-//     if (!title || !description) {
-//       return errorResponse(req, res, 400, messages.TITLE_DESCRIPTION_REQUIRED);
-//     }
-
-//     const course = await courseDAO.createCourse({
-//       title,
-//       description,
-//       category,
-//       estimated_duration,
-//       instructor_id,
-//       courseType,
-//       price,
-//       requireFinalQuiz,
-//       thumbnail,
-//       isHidden,
-//       course_status,
-//       lockModules,
-//     });
-
-//     // Grant access to user (default to instructor if not specified)
-//     const accessUserId = grantAccessToUserId || instructor_id;
-//     if (accessUserId) {
-//       await courseDAO.grantUserCourseAccess({
-//         user_id: accessUserId,
-//         course_id: course.id,
-//         granted_by: 'MANUAL', // Or any GrantType enum value you're using
-//       });
-//     }
-
-//     return successResponse(req, res, course, 201, messages.COURSE_CREATED_SUCCESSFULLY);
-//   } catch (error) {
-//     console.error('Error creating course:', error);
-//     return errorResponse(req, res, 500, messages.SERVER_ERROR);
-//   }
-// };
 
 
 module.exports.createCourse = async (req, res) => {
-  try {
-    // Validate input
+    try {
+
     const { error, value } = createCourseSchema.validate(req.body);
-    if (error) {
-      return errorResponse(req, res, 400, error.details[0].message);
+      if (error) {
+        return errorResponse(req, res, 400, error.details[0].message);
     }
+    
+      const {
+        title,
+        description,
+        learning_objectives,
+        isHidden,
+        category,
+        course_status,
+        estimated_duration,
+        max_students,
+        course_level,
+        courseType,
+        lockModules,
+        price,
+        requireFinalQuiz,
+        thumbnail,
+        created_at,
+        updated_at,
+        deleted_at,
+      } = value; 
 
-    const {
-      title,
-      description,
-      category,
-      estimated_duration,
-      instructor_id,
-      courseType,
-      price,
-      requireFinalQuiz,
-      thumbnail,
-      isHidden,
-      course_status,
-      lockModules,
-      grantAccessToUserId,
-    } = value;
+  
+      const userId = req.user.id; 
 
-    const accessUserId = grantAccessToUserId || instructor_id;
+      if(req.file) {
+        thumbnail = req.file.path;
+      }
 
-    // Use transaction to ensure both operations succeed or fail together
-    const [course, access] = await prisma.$transaction([
-      prisma.courses.create({
-        data: {
-          title,
-          description,
-          category,
-          estimated_duration,
-          instructor_id,
-          courseType,
-          price,
-          requireFinalQuiz,
-          thumbnail,
-          isHidden,
-          course_status,
-          lockModules,
-        },
-      }),
-      ...(accessUserId
-        ? [prisma.user_course_access.create({
-            data: {
-              user_id: accessUserId,
-              course_id: undefined, // will be set in post-step
-              granted_by: 'MANUAL',
-            },
-          })]
-        : []),
-    ]);
-
-    // If access was granted, fix foreign key (since we needed course.id)
-    if (accessUserId) {
-      await prisma.user_course_access.updateMany({
-        where: { course_id: null },
-        data: { course_id: course.id },
-      });
+     
+      const courseData = {
+        title,
+        description,
+        learning_objectives,
+        isHidden,
+        course_status,
+        estimated_duration,
+        max_students,
+        course_level,
+        courseType,
+        lockModules,
+        price,
+        requireFinalQuiz,
+        thumbnail,
+        created_at,
+        updated_at,
+        deleted_at,
+        createdBy: userId,
+        updatedBy: userId,
+      };
+  
+      const course = await courseDAO.createCourse({userId, ...courseData}); 
+  
+      return successResponse(req, res, course, 201, messages.COURSE_CREATED_SUCCESSFULLY);
+    } catch (error) {
+      console.error('Error creating course:', error);
+      const message =
+        process.env.NODE_ENV === 'development'
+          ? error.message
+          : messages.SERVER_ERROR;
+      return errorResponse(req, res, 500, message);
     }
-
-    return successResponse(req, res, course, 201, messages.COURSE_CREATED_SUCCESSFULLY);
-
-  } catch (error) {
-    console.error('Error creating course:', error);
-
-    const message =
-      process.env.NODE_ENV === 'development'
-        ? error.message
-        : messages.SERVER_ERROR;
-
-    return errorResponse(req, res, 500, message);
-  }
 };
+
+
+
+module.exports.addLearnerToCourse = async (req,res) => {
+  try{
+    const { course_id, learnerIds } = req.body;
+    
+    if (!course_id || typeof course_id !== 'string') {
+      return res.status(400).json({ error: 'Valid courseId is required' });
+    }
+    if (!learnerIds || (typeof learnerIds !== 'string' && !Array.isArray(learnerIds))) {
+      return res.status(400).json({ error: 'learnerIds must be a string or array' });
+    }
+
+    const result = await courseDAO.grantUserCourseAccess({course_id, learnerIds});
+
+    const learnerCount = result.count;
+    console.log(`Added ${learnerCount} learners to the course`)
+    return successResponse(req, res, result, 201, messages.LEARNER_ADDED_SUCCESSFULLY);
+
+  }
+  catch(error){
+    console.error('Error creating course:', error);
+      const message =
+        process.env.NODE_ENV === 'development'
+          ? error.message
+          : messages.SERVER_ERROR;
+      return errorResponse(req, res, 500, message);
+  }
+}
+
 
 
 module.exports.getAllCourses = async (req, res) => {
@@ -166,6 +133,8 @@ module.exports.getCourseById = async (req, res) => {
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 };
+
+
 
 module.exports.createModule = async (req, res) => {
     try {
