@@ -94,6 +94,9 @@ CREATE TYPE "ActivityAction" AS ENUM ('USER_LOGIN', 'USER_LOGOUT', 'PROFILE_UPDA
 -- CreateEnum
 CREATE TYPE "BadgeCategoryEnum" AS ENUM ('COMPLETION', 'EXCELLENCE', 'ONE_TIME', 'PARTICIPATION', 'CUSTOM');
 
+-- CreateEnum
+CREATE TYPE "CourseLevel" AS ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCE');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
@@ -228,7 +231,6 @@ CREATE TABLE "user_catalog_access" (
 
 -- CreateTable
 CREATE TABLE "user_course_access" (
-    "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
     "course_id" TEXT NOT NULL,
     "granted_by" "GrantType" NOT NULL DEFAULT 'MANUAL',
@@ -237,20 +239,20 @@ CREATE TABLE "user_course_access" (
     "status" "AccessStatus" NOT NULL DEFAULT 'ACTIVE',
     "granted_on" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "user_course_access_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "user_course_access_pkey" PRIMARY KEY ("user_id","course_id")
 );
 
 -- CreateTable
 CREATE TABLE "courses" (
     "id" TEXT NOT NULL,
     "title" VARCHAR(150) NOT NULL,
-    "description" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "description" TEXT,
+    "learning_objectives" TEXT[],
     "isHidden" BOOLEAN NOT NULL DEFAULT false,
-    "category" VARCHAR(50),
     "course_status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
     "estimated_duration" INTEGER,
+    "max_students" INTEGER,
+    "course_level" "CourseLevel" NOT NULL DEFAULT 'BEGINNER',
     "instructor_id" TEXT,
     "courseType" "CourseType" NOT NULL DEFAULT 'SEQUENTIAL',
     "deleted_at" TIMESTAMPTZ(6),
@@ -258,6 +260,8 @@ CREATE TABLE "courses" (
     "price" DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     "requireFinalQuiz" BOOLEAN NOT NULL DEFAULT true,
     "thumbnail" VARCHAR(300),
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "createdBy" VARCHAR(150),
     "updatedBy" VARCHAR(150),
 

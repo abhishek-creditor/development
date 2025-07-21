@@ -2,7 +2,7 @@ const userProfileDao = require('../../dao/user/userProfile');
 const { findUserById } = require('../../dao/auth/auth');
 const { sendOTP, storeOTP, verifyOTP, deleteOTP } = require('../../helpers/auth/auth.function');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
-const cloudinary = require('../../config/cloudinary');
+const cloudinary = require('../../config/cloudinaryConfig');
 const messages = require('../../utils/messages');
 
 // Get user profile
