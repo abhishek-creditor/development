@@ -122,39 +122,6 @@ const resendOtp = async (req, res) => {
   return res.status(201).json({ message: `otp sent at mail :- ${email}` });
 };
 
-// const loginUser = async (req, res) => {
-//   try {
-//     const { email, password } = req.body;
-
-//     const existingUser = await findByEmail(email);
-
-//     if (existingUser) {
-//       const isCorrectPssword = await bcrypt.compare(
-//         password,
-//         existingUser.password
-//       );
-//       if (isCorrectPssword) {
-//         const token = generateToken(res, existingUser);
-//         return res.status(200).json({
-//           success: true,
-//           token: token,
-//           message: "User logged in and token added !",
-//         });
-//       } else {
-//         return res.status(400).json({
-//           message: `login credentials does not match`,
-//         });
-//       }
-//     }
-//     return res.status(400).json({
-//       message: `User does not exists with email ${email}, please register`,
-//     });
-//   } catch (error) {
-//     console.log(`Error on registration: `, error);
-//     return res.status(500).json({ message: "Internal server error", error });
-//   }
-// };
-
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
