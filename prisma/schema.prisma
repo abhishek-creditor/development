@@ -808,7 +808,7 @@ model event_participant {
   userId  String
   role    ParticipantRole @default(VIEWER)
 
-  event event @relation(fields: [eventId], references: [id])
+  event event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   user  users @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, userId])
