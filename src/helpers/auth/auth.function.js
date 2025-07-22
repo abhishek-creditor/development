@@ -1,6 +1,6 @@
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
-const redisClient = require("../../config/Redis");
+const redisClient = require("../../config/redis");
 
 
 const transporter = nodemailer.createTransport({
