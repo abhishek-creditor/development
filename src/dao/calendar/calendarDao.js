@@ -149,6 +149,11 @@ module.exports = {
     // return prisma.event.delete({
     //   where: { id: eventId },
     // });
+    const exists = await prisma.event.findUnique({ where: { id: eventId } });
+
+    if (!exists) {
+    throw new Error(`Event with ID ${eventId} not found.`);
+    }
     return prisma.event.delete({
     where: { id: eventId },
 });
