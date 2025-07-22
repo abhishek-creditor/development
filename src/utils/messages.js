@@ -86,7 +86,7 @@ module.exports = {
   RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
-
+  FETCH_ALL_MODULES_SUCCESS:"All modules fetched successfully",
 
 
 
