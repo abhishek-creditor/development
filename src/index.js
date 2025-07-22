@@ -1,6 +1,7 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
+const path = require('path');
 
 const http = require('http');
 const socketIo = require('socket.io');
@@ -24,7 +25,7 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
-
+const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
 
 const io = socketIo(server, {
@@ -84,6 +85,10 @@ app.use("/api/chatbot",  chatbotRoutes);
 
 // app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
 
+app.use(fileUpload());
+
+app.use("/api/scorm",scormRoutes);
+app.use('/uploads/scorm', express.static(path.join('C:/scorm_uploads')));
 
 (async function initialize() {
   try {
