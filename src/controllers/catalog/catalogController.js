@@ -89,12 +89,12 @@ async function removeCoursesFromCatalog(req, res) {
     const { courseIds } = req.body;
 
     if (!courseIds || !Array.isArray(courseIds) || courseIds.length === 0) {
-      return errorResponse(req, res, 400, 'Course IDs array is required');
+      return errorResponse(req, res, 400, messages.COURSE_IDS_REQUIRED);
     }
 
     try {
       await catalogDao.removeCoursesFromCatalog(catalogId, courseIds);
-      return successResponse(req, res, null, 200, 'Courses removed from catalog successfully');
+      return successResponse(req, res, null, 200, messages.COURSES_REMOVED_FROM_CATALOG);
     } catch (error) {
       if (error.message.includes('DRAFT status')) {
         return errorResponse(req, res, 403, error.message);

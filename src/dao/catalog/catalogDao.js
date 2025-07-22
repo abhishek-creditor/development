@@ -50,7 +50,7 @@ async function addCoursesToCatalog(catalogId, courseIds) {
         results.push(result);
       }
     } catch (err) {
-      console.error(`Error while adding course ${course_id} to catalog ${catalog_id}:`, err.message);
+      console.error(`Error while adding course ${Scourse_id} to catalog ${catalogId}:`, err.message);
       throw err;
     }
   }

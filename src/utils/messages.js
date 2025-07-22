@@ -115,7 +115,7 @@ module.exports = {
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
-  
+  COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
   
 
 
@@ -219,7 +219,8 @@ module.exports = {
   MAX_ATTEMPTS_REACHED_OR_QUIZ_NOT_FOUND: 'Maximum attempts reached or quiz not found',
   NO_QUESTION_RESPONSES_FOUND: 'No question responses found for this attempt',
   ATTEMPT_NOT_FOUND: 'Attempt not found',
-
+  COURSE_IDS_REQUIRED: 'Course IDs are required',
+  
    
 
 
@@ -237,6 +238,8 @@ module.exports = {
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
  
+
+
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,

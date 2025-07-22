@@ -73,7 +73,6 @@ module.exports.createCourse = async (req, res) => {
     const {
       title,
       description,
-      category,
       estimated_duration,
       instructor_id,
       courseType,
@@ -94,7 +93,6 @@ module.exports.createCourse = async (req, res) => {
         data: {
           title,
           description,
-          category,
           estimated_duration,
           instructor_id,
           courseType,
