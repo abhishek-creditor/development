@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { findUserRoles } = require("../dao/auth/auth");
-const redisClient = require("../config/Redis");
+const redisClient = require("../config/redis");
 
 // Midedleware to vaerify access token at the time of login
 const verifyToken = async (req, res, next) => {
