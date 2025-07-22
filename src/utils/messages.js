@@ -7,11 +7,12 @@ module.exports = {
   PROFILE_UPDATED_SUCCESSFULLY: "Profile updated successfully",
   TITLE_DESCRIPTION_REQUIRED: 'Title and description are required.',
   COURSE_CREATED_SUCCESSFULLY: 'Course created successfully.',
+  COURSE_UPDATED_SUCCESSFULLY: 'Course updated successfully',
   COURSES_FETCHED_SUCCESSFULLY: 'Courses fetched successfully.',
   COURSE_FETCHED_SUCCESSFULLY: 'Course fetched successfully.',
   COURSE_NOT_FOUND: 'Course not found.',
   SERVER_ERROR: 'Internal server error.',
-
+  ERROR_EDITING_COURSE: 'Error on editing course',
   EMAIL_SENT_SUCCESSFULLY: "Email sent successfully",
   OTP_RESEND_SUCCESSFULLY:"OTP resend successfully",
   PASSWORD_RESET_SUCCESSFULLY: "Password reset successfully",
@@ -55,7 +56,7 @@ module.exports = {
   RESOURCE_DELETE:"Resource delete successfully",
   EVENTS_LIST:"Event list fetch successfully",
   EVENTS_FETCHED:"Events retrieved successfully.",
-  
+  COURSE_NOT_FOUND: "Course not found or not a string",
   PACKAGE_ALREADY_EXISTS:"Package already exist",
   PACKAGE_CREATED:"Package created Successfully",
   PACKAGE_UPDATED:"Package updated successfully",
@@ -69,6 +70,29 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+  DEBATE_CREATED_SUCCESSFULLY:"Debate created successfully",
+  PARTICIPANT_CREATED:"Participant created successfully",
+  DEBATE_FETCHED_SUCCESSFULLY:"Debate fetched successfully",
+  DEBATE_UPDATED_SUCCESSFULLY:"Debate update successfully",
+  DEBATE_DELETED_SUCCESSFULLY:"Debate deleted successfully",
+  STATEMENT_ADDED_SUCCESSFULLY:"Statement added successfully",
+  MARKS_AND_FEEDBCK_SUCCESSFULLY:"Marks and feedback submitted successfully.",
+  STATEMENT_UPDATED_SUCCESSFULLY:"statement added successfully",
+  STATEMENT_DELETED_SUCCESSFULLY:"statement deleted successfully",
+  DEBATE_ANALYTICS_FETCHED:"Debate analytics fetched successfully",
+  DEBATE_SUBMITTED_SUCCESSFULLY:"Debate submitted successfully",
+  RESPONSE_ADDED_SUCCESSFULLY:"Response added successfully",
+  PARTICIPANT_REMOVE_SUCCESSFULLY:"Participant remove successfully",
+  RESPONSE_UPDATED_SUCCESSFULLY:"Response updated successfully",
+  RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
+  ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
+  RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
+
+
+
+
+
+
   
 
 
@@ -128,6 +152,14 @@ module.exports = {
   NO_IMAGE_PROVIDED:"No image file is provided",
   USER_ID_AND_COURSE_ID_REQUIRED:"User and course id required",
   COURSE_NOT_FOUND_OR_NOT_ENROLLED:"Course not found or not enrolled",
+  ERROR_ON_ADDING_LEARNER: "Error on adding learner to a course",
+  ERROR_ON_ADDING_ADMIN: "Error on adding admin to a course",
+  ERROR_ON_ADDING_INSTRUCTOR: "Error on adding instructor to a course",
+  ERROR_FETCHING_COURSES: "Error on fetching courses",
+  VALID_USER_ID_REQUIRED: "Validate user id is required",
+  INSTRUCTOR_ADDED_SUCCESSFULLY: "Instructor added successfully",
+  ADMIN_ADDED_SUCCESSFULLY: "Admin added successfully",
+  LEARNER_ADDED_SUCCESSFULLY: "Learner added on the course successfully",
   FILE_SIZE_TOO_LARGE:"File size cannot be larger than 5MB",
   FILE_UPLOAD_ERROR:"Error uploading file",
   PLEASE_UPLOAD_IMAGE_FILE:"Please upload an image file",
@@ -135,6 +167,18 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+ DEBATE_ID_REQUIRED:"Debate id required",
+ VALID_STATEMENT_CONTENT_REQUIRED:"Valid statement content is required",
+ VALID_MARKS_REQUIRED:"Valid marks are required",
+ STATEMENT_ID_REQUIRED:"Statement id is required",
+ STATEMENT_NOT_FOUND:"Statement not found",
+ PARTICIPANT_NOT_FOUND:"Participant not found",
+ DEBATE_ALREADY_SUBMITTED:"Debate already submitted",
+ RESPONSE_NOT_FOUND:"Response not found",
+ ENGAGEMENT_FAILED:"Result not found",
+ DEBATE_NOT_FOUND:"Debate not found",
+ NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
+ 
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,
