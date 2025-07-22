@@ -44,7 +44,6 @@ async function updateCatalog(req, res) {
       const updatedCatalog = await catalogDao.updateCatalog(catalogId, {
         name: value.name,
         description: value.description,
-        thumbnail: value.thumbnail
       });
       return successResponse(req, res, updatedCatalog, 200, messages.CATALOG_UPDATED_SUCCESSFULLY);
     } catch (error) {
@@ -62,7 +61,7 @@ async function updateCatalog(req, res) {
   }
 }
 
-// Delete catalog
+
 async function deleteCatalog(req, res) {
   try {
     const catalogId = req.params.catalogId;
@@ -82,7 +81,7 @@ async function deleteCatalog(req, res) {
   }
 }
 
-// Remove courses from catalog
+
 async function removeCoursesFromCatalog(req, res) {
   try {
     const catalogId = req.params.catalogId;

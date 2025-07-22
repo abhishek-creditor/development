@@ -57,19 +57,12 @@ async function addCoursesToCatalog(catalogId, courseIds) {
   return results;
 }
 
-
 async function updateCatalog(catalogId, updateData) {
-  const areValid = await validateCatalogStatus(catalogId);
-  if (!areValid) {
-    throw new Error(messages.UPDATE_COURSES_ERROR);
-  }
-
   return await prisma.catalogs.update({
     where: { id: catalogId },
     data: {
       name: updateData.name,
       description: updateData.description,
-      thumbnail: updateData.thumbnail,
       updated_at: new Date()
     }
   });
@@ -77,11 +70,6 @@ async function updateCatalog(catalogId, updateData) {
 
 
 async function removeCoursesFromCatalog(catalogId, courseIds) {
-  const areValid = await validateCatalogStatus(catalogId);
-  if (!areValid) {
-    throw new Error(messages.REMOVE_COURSES_ERROR);
-  }
-
   return await prisma.catalog_courses.deleteMany({
     where: {
       catalog_id: catalogId,
@@ -93,12 +81,8 @@ async function removeCoursesFromCatalog(catalogId, courseIds) {
 }
 
 
-async function deleteCatalog(catalogId) {
-  const areValid = await validateCatalogStatus(catalogId);
-  if (!areValid) {
-    throw new Error(messages.DELETE_COURSES_ERROR);
-  }
 
+async function deleteCatalog(catalogId) {
   return await prisma.catalogs.delete({
     where: { id: catalogId }
   });

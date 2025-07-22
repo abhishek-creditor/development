@@ -229,7 +229,7 @@ module.exports = {
   NO_QUESTION_RESPONSES_FOUND: 'No question responses found for this attempt',
   ATTEMPT_NOT_FOUND: 'Attempt not found',
   COURSE_IDS_REQUIRED: 'Course IDs are required',
-  
+  CATALOG_ID_REQUIRED: 'Catalog ID is required',
    
 
 
