@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../config/prismaClient");
-const redisClient = require("../../config/Redis");
+const redisClient = require("../../config/redis");
 
 
 
