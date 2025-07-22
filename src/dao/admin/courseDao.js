@@ -4,6 +4,18 @@ const prisma = new PrismaClient();
 const message = require('../../utils/messages');
 const messages = require('../../utils/messages');
 
+
+const userExist = async (userId) => {
+    try{
+      return await prisma.users.findUnique({
+        where: {id: userId}
+      })
+    }
+    catch(err){
+      throw new Error(messages.USER_NOT_FOUND)
+    }
+}
+
 const createCourse = async (data) => {
   try{
     const {userId, ...courseData} = data;
@@ -43,6 +55,33 @@ const createCourse = async (data) => {
 }
 
 
+const editCourse = async (courseId, data) => {
+  try{
+    const courseExist = await prisma.courses.findUnique({
+      where: {id: courseId}
+    });
+    if(!courseExist) throw new Error(messages.ERROR_EDITING_COURSE);
+
+    const updatedData = {
+      ...data,
+      updated_at: new Date(),
+      updatedBy: data.updatedBy
+    };
+
+    const result = await prisma.courses.update({
+      where: {id: courseId},
+      data: updatedData
+    });
+
+    return result;
+  }
+  catch(error) {
+    console.error('Error editing course:', error);
+    throw new Error(messages.ERROR_EDITING_COURSE);
+  }
+}
+
+
 const grantUserCourseAccess = async (accessData) => {
   try{
     const {course_id, learnerIds} = accessData;
@@ -68,33 +107,122 @@ const grantUserCourseAccess = async (accessData) => {
   }
 };
 
-const addInstructorToCourse = async (data) => {
-  try{
-    return await prisma.course_instructors.create({data: data})
-  }
-  catch(error) {
-    throw new Error(message.ERROR_ON_ADDING_INSTRUCTOR)
-  }
- 
-}
 
-const addAdminToCourse = async (data) => {
-  try{
-    return await prisma.course_admins.create({data: data})
+const addInstructorsToCourse = async (courseId, instructorIds) => {
+  try {
+    const courseExists = await prisma.courses.findUnique({ where: { id: courseId } });
+    if (!courseExists) throw new Error(messages.ERROR_ON_ADDING_INSTRUCTOR);
+
+    const instructorArr = Array.isArray(instructorIds) ? instructorIds : [instructorIds];
+
+    const existingAdmin = await prisma.course_instructors.findMany({
+      where: { course_id: courseId },
+      select: { user_id: true },
+    });
+    const existingLearners = await prisma.user_course_access.findMany({
+      where: { course_id: courseId, status: 'ACTIVE' },
+      select: { user_id: true },
+    });
+
+    const adminIds = new Set(existingAdmin.map((i) => i.user_id));
+    const learnersId = new Set(existingLearners.map((i) => i.user_id))
+    const ineligibleIds = new Set([...adminIds, ...learnersId])
+
+    const elibileInstructorIds = instructorArr.filter((ids) => !ineligibleIds.has(ids));
+
+    if (elibileInstructorIds.length === 0) {
+      throw new Error('All provided users are already admin or learners');
+    };
+
+
+    const data = elibileInstructorIds.map((id) => ({
+      user_id: id,
+      course_id: courseId,
+      isPrimary: false,
+    }));
+
+    const result = await prisma.course_instructors.createMany({
+      data,
+      skipDuplicates: true, 
+    });
+
+    return result;
+  } catch (error) {
+    console.error('Error adding instructors:', error);
+    throw new Error(messages.ERROR_ON_ADDING_INSTRUCTOR);
   }
-  catch(error) {
-    throw new Error(message.ERROR_ON_ADDING_ADMIN)
+};
+
+
+
+const addAdminToCourse = async (courseId, adminIds) => {
+  try {
+    const courseExists = await prisma.courses.findUnique({ where: { id: courseId } });
+    if (!courseExists) throw new Error(messages.ERROR_ON_ADDING_ADMIN);
+
+    const adminArr = Array.isArray(adminIds) ? adminIds : [adminIds];
+
+    const existingInstructors = await prisma.course_instructors.findMany({
+      where: { course_id: courseId },
+      select: { user_id: true },
+    });
+    const existingLearners = await prisma.user_course_access.findMany({
+      where: { course_id: courseId, status: 'ACTIVE' },
+      select: { user_id: true },
+    });
+
+    const instructorIds = new Set(existingInstructors.map(i => i.user_id));
+    const learnerIds = new Set(existingLearners.map(l => l.user_id));
+    const ineligibleIds = new Set([...instructorIds, ...learnerIds]);
+
+    const eligibleAdminIds = adminArr.filter(id => !ineligibleIds.has(id));
+
+    if (eligibleAdminIds.length === 0) {
+      throw new Error('All provided users are already instructors or learners');
+    }
+
+    const data = eligibleAdminIds.map((id) => ({
+      user_id: id,
+      course_id: courseId,
+    }));
+
+    const result = await prisma.course_admins.createMany({
+      data,
+      skipDuplicates: true,
+    });
+
+    return result;
+  } catch (error) {
+    console.error('Error adding admin:', error);
+    throw new Error(messages.ERROR_ON_ADDING_ADMIN);
   }
- 
-}
+};
 
 
 
-const getCourses = async () => {
-  return await prisma.courses.findMany({
-    where: { deleted_at: null },
-    orderBy: { created_at: 'desc' },
-  });
+const getUserCourses = async (userId) => {
+    try{
+      const userCourses = await prisma.courses.findMany({
+        where: {
+          user_course_access: {
+            some: {
+              user_id: userId,
+              status: 'ACTIVE',
+            }
+          },
+        },
+        // include: {
+        //   user_course_access: true,
+        // },
+      });
+    
+      console.log(`User courses - ${userCourses}`)
+      return userCourses;
+    }
+    catch(err){
+      console.log(`Error fetching courses : ${err.message}`);
+      throw new Error(messages.ERROR_FETCHING_COURSES)
+    }
 };
 
 const getCourseById = async (id) => {
@@ -112,8 +240,12 @@ const createModule = async (data) => {
 
 module.exports = {
   createCourse,
+  editCourse,
   grantUserCourseAccess,
-  getCourses,
+  addInstructorsToCourse,
+  addAdminToCourse,
+  userExist,
+  getUserCourses,
   getCourseById,
   createModule
 };
