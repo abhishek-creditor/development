@@ -8,25 +8,25 @@ datasource db {
 }
 
 model users {
-  id                     String                  @id @default(uuid())
-  first_name             String                  @db.VarChar(100)
-  last_name              String                  @default("") @db.VarChar(100)
-  email                  String                  @unique @db.VarChar(255)
-  phone                  String                  @db.VarChar(15)
-  password               String?                 @db.VarChar(255)
-  auth_provider          auth_provider_enum      @default(local)
-  provider_id            String?                 @unique @db.VarChar(300)
-  gender                 gender_enum?     
-  last_login             DateTime?               @db.Timestamptz(6)
-  created_at             DateTime?               @default(now()) @db.Timestamptz(6)
-  updated_at             DateTime?               @db.Timestamptz(6)
-  image                  String?                 @db.VarChar(300)
-  dob                    DateTime?
-  bio                    String?
-  deleted_at             DateTime?               @db.Timestamptz(6)
-  location               String?                 @db.VarChar(150)
-  createdBy              String?                 @db.VarChar(150)
-  updatedBy              String?                 @db.VarChar(150)
+  id            String             @id @default(uuid())
+  first_name    String             @db.VarChar(100)
+  last_name     String             @default("") @db.VarChar(100)
+  email         String             @unique @db.VarChar(255)
+  phone         String             @db.VarChar(15)
+  password      String?            @db.VarChar(255)
+  auth_provider auth_provider_enum @default(local)
+  provider_id   String?            @unique @db.VarChar(300)
+  gender        gender_enum?
+  last_login    DateTime?          @db.Timestamptz(6)
+  created_at    DateTime?          @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?          @db.Timestamptz(6)
+  image         String?            @db.VarChar(300)
+  dob           DateTime?
+  bio           String?
+  deleted_at    DateTime?          @db.Timestamptz(6)
+  location      String?            @db.VarChar(150)
+  createdBy     String?            @db.VarChar(150)
+  updatedBy     String?            @db.VarChar(150)
 
   receiver               chat_message[]          @relation("receiver_messages")
   sender                 chat_message[]          @relation("sender_messages")
@@ -127,8 +127,7 @@ model payments {
   created_at       DateTime      @default(now()) @db.Timestamptz(6)
   updated_at       DateTime      @default(now()) @db.Timestamptz(6)
 
-  order         orders          @relation(fields: [order_id], references: [id], onDelete: Cascade)
-   
+  order orders @relation(fields: [order_id], references: [id], onDelete: Cascade)
 
   @@index([order_id])
   @@index([transaction_id])
@@ -170,7 +169,6 @@ model catalogs {
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
-         
 
   @@index([name])
 }
@@ -220,38 +218,38 @@ model user_course_access {
 }
 
 model courses {
-  id                   String                 @id @default(uuid())
-  title                String                 @db.VarChar(150)
-  description          String?
-  learning_objectives  String[]
-  isHidden             Boolean                @default(false)
-  course_status        ContentStatus          @default(DRAFT)
-  estimated_duration   String?
-  max_students         Int?
-  course_level         CourseLevel            @default(BEGINNER)
-  instructor_id        String?
-  courseType           CourseType             @default(SEQUENTIAL)
-  deleted_at           DateTime?              @db.Timestamptz(6)
-  lockModules          LockModules            @default(LOCKED)
-  price                Decimal                @default(0.00) @db.Decimal(10, 2)
-  requireFinalQuiz     Boolean                @default(true)
-  thumbnail            String?                @db.VarChar(300)
-  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
-  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
-  createdBy            String?                @db.VarChar(150)
-  updatedBy            String?                @db.VarChar(150)
-  catalog_courses      catalog_courses[]
-  chatbot_questions    chatbot_questions[]
-  course_admins        course_admins[]
-  course_instructors   course_instructors[]
-  reviews              course_reviews[]
-  instructor           users?                 @relation(fields: [instructor_id], references: [id], onUpdate: NoAction)
-  modules              modules[]
-  order_items          order_items[]
-  user_course_access   user_course_access[]
-  certificates         certificates[]
-  event                event[]
-          
+  id                  String               @id @default(uuid())
+  title               String               @db.VarChar(150)
+  description         String?
+  learning_objectives String[]
+  isHidden            Boolean              @default(false)
+  course_status       ContentStatus        @default(DRAFT)
+  estimated_duration  String?
+  max_students        Int?
+  course_level        CourseLevel          @default(BEGINNER)
+  instructor_id       String?
+  courseType          CourseType           @default(SEQUENTIAL)
+  deleted_at          DateTime?            @db.Timestamptz(6)
+  lockModules         LockModules          @default(LOCKED)
+  price               Decimal              @default(0.00) @db.Decimal(10, 2)
+  requireFinalQuiz    Boolean              @default(true)
+  thumbnail           String?              @db.VarChar(300)
+  created_at          DateTime?            @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?            @default(now()) @db.Timestamptz(6)
+  createdBy           String?              @db.VarChar(150)
+  updatedBy           String?              @db.VarChar(150)
+  catalog_courses     catalog_courses[]
+  chatbot_questions   chatbot_questions[]
+  course_admins       course_admins[]
+  course_instructors  course_instructors[]
+  reviews             course_reviews[]
+  instructor          users?               @relation(fields: [instructor_id], references: [id], onUpdate: NoAction)
+  modules             modules[]
+  order_items         order_items[]
+  user_course_access  user_course_access[]
+  certificates        certificates[]
+  event               event[]
+
   user_course_progress user_course_progress[]
 
   @@index([instructor_id])
@@ -296,14 +294,14 @@ model lessons {
   estimated_duration Int?
   chatbot_questions  chatbot_questions[]
   progress           user_lesson_progress[]
-        
-  lesson_blocks      lesson_blocks[]
-  module_id          String
-  modules            modules                @relation(fields: [module_id], references: [id])
+
+  lesson_blocks lesson_blocks[]
+  module_id     String
+  modules       modules         @relation(fields: [module_id], references: [id])
 }
 
 model resource {
-  id            String          @id @default(uuid())
+  id            String       @id @default(uuid())
   group_id      String?
   module_id     String?
   uploaded_by   String
@@ -313,10 +311,10 @@ model resource {
   is_preview    Boolean      @default(false)
   duration      Int?
   file_size     Int?
-  created_at    DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime        @updatedAt @db.Timestamptz(6)
-  groups        groups?         @relation(fields: [group_id], references: [id], onDelete: Cascade)
-  modules       modules?        @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  created_at    DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime     @updatedAt @db.Timestamptz(6)
+  groups        groups?      @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  modules       modules?     @relation(fields: [module_id], references: [id], onDelete: Cascade)
 
   @@index([group_id])
   @@index([module_id])
@@ -372,7 +370,6 @@ model quizzes {
   questions     quiz_questions[]
   module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user_attempts user_quiz_attempts[]
-   
 
   @@index([module_id])
 }
@@ -530,7 +527,6 @@ model notifications {
   @@index([related_type, related_id])
 }
 
-
 model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
@@ -569,9 +565,8 @@ model assignments {
   module_id    String
   module       modules    @relation(fields: [module_id], references: [id])
 
-  questions     assignment_questions[]
-  submissions   assignment_submission[]
-   
+  questions   assignment_questions[]
+  submissions assignment_submission[]
 }
 
 model assignment_submission {
@@ -611,12 +606,11 @@ model groups {
   createdBy   String?  @db.VarChar(150)
   updatedBy   String?  @db.VarChar(150)
 
-  members       group_member[]
-  post          group_post[]
-  messages      group_message[]
-  events        event[]
-  resources     resource[]
-   
+  members   group_member[]
+  post      group_post[]
+  messages  group_message[]
+  events    event[]
+  resources resource[]
 }
 
 model group_member {
@@ -703,10 +697,9 @@ model debates {
   end_date    DateTime?
   total_marks Int
 
-  module        modules               @relation(fields: [module_id], references: [id], onDelete: Cascade)
-  statements    debate_response[]
-  participants  debate_participants[]
-   
+  module       modules               @relation(fields: [module_id], references: [id], onDelete: Cascade)
+  statements   debate_response[]
+  participants debate_participants[]
 
   @@index([module_id])
   @@index([status])
@@ -745,7 +738,6 @@ model debate_participants {
   @@index([debate_id])
   @@index([user_id])
   @@index([group])
-  
 }
 
 model engagement {
@@ -784,11 +776,10 @@ model event {
   course_id String?
   course    courses? @relation(fields: [course_id], references: [id])
 
-  recurrenceRule recurrence_rule?
-  participants   event_participant[]
-  reminder       reminder[]
+  recurrenceRule        recurrence_rule?
+  participants          event_participant[]
+  reminder              reminder[]
 }
-
 
 model recurrence_rule {
   id        String    @id @default(cuid())
@@ -844,7 +835,6 @@ model essays {
   module_id     String
   module        modules             @relation(fields: [module_id], references: [id])
   submission    essay_submissions[]
-   
 }
 
 model essay_submissions {
@@ -879,9 +869,8 @@ model support_ticket {
   created_at  DateTime       @default(now()) @db.Timestamptz(6)
   updated_at  DateTime       @updatedAt @db.Timestamptz(6)
 
-  student       users           @relation(fields: [student_id], references: [id], onDelete: Cascade)
-  replies       ticket_reply[]
-   
+  student users          @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  replies ticket_reply[]
 
   @@index([student_id])
   @@index([status])
@@ -912,23 +901,21 @@ model certificates {
   createdBy      String?  @db.VarChar(150)
   updatedBy      String?  @db.VarChar(150)
 
-  user          users           @relation(fields: [user_id], references: [id])
-  course        courses         @relation(fields: [course_id], references: [id])
-   
+  user   users   @relation(fields: [user_id], references: [id])
+  course courses @relation(fields: [course_id], references: [id])
 
   @@unique([user_id, course_id])
 }
 
 model badges {
-  id            String            @id @default(uuid())
-  title         String            @db.VarChar(150)
-  criteria      String
-  icon          String
-  createdBy     String?           @db.VarChar(150)
-  updatedBy     String?           @db.VarChar(150)
-  category      BadgeCategoryEnum
-  user_badges   user_badges[]
-   
+  id          String            @id @default(uuid())
+  title       String            @db.VarChar(150)
+  criteria    String
+  icon        String
+  createdBy   String?           @db.VarChar(150)
+  updatedBy   String?           @db.VarChar(150)
+  category    BadgeCategoryEnum
+  user_badges user_badges[]
 }
 
 model user_badges {
@@ -1229,7 +1216,7 @@ enum BadgeCategoryEnum {
   CUSTOM
 }
 
-enum CourseLevel { 
+enum CourseLevel {
   BEGINNER
   INTERMEDIATE
   ADVANCE

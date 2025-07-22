@@ -52,6 +52,7 @@ const userProfileUpdate = async (userId, updateData) => {
         location: true,
         dob: true,
         bio: true,
+        timezone: true,
         updated_at: true
       }
     });

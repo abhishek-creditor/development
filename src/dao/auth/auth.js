@@ -89,6 +89,7 @@ const findUserById = async (id) => {
         id: true,
         first_name: true,
         last_name: true,
+        timezone: true,
         user_roles: {
           select: {role: true}
         }
