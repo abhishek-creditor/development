@@ -1,21 +1,16 @@
 const prisma = require('../../config/prismaClient');
 
-const fetchAllModules = async () => {
+const fetchModulesByCourseId = async (courseId) => {
   return await prisma.modules.findMany({
+    where: { course_id: courseId },
     orderBy: { order: 'asc' },
     include: {
       course: true,
-      lessons: true,
-      quizzes: true,
-      user_module_progress: true,
-      debates: true,
-      assignment: true,
-      essay: true,
-      resources: true,
     },
   });
 };
 
+
 module.exports = {
-  fetchAllModules,
+  fetchModulesByCourseId,
 };

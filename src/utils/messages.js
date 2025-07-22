@@ -178,6 +178,10 @@ module.exports = {
  ENGAGEMENT_FAILED:"Result not found",
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
+ COURSE_ID_REQUIRED: "Course ID is required",
+
+
+
  
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
