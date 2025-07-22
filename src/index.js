@@ -39,7 +39,6 @@ app.use(cookieParser());
 //     credentials: true,
 //   })
 // );
-
 app.use(
   session({
     secret: process.env.SESSION_SECRET,
