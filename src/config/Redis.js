@@ -1,23 +1,22 @@
-const Redis = require("ioredis");
-require("dotenv").config();
+// redis.js
+const { createClient } = require('redis');
+require('dotenv').config();
 
-const redisClient = new Redis({
-  url: process.env.REDIS_URL || "redis://127.0.0.1:6379",
-  tls: process.env.REDIS_URL?.startsWith("rediss://") ? {} : undefined
+const redisClient = createClient({
+  url: process.env.REDIS_URL,
+  socket: {
+    tls: true, 
+    servername: process.env.REDIS_HOST, 
+  },
 });
 
-redisClient.on("connect", () => {
-  console.log("Connected to Redis");
-});
+redisClient.on('error', (err) => console.error('Redis Client Error:', err));
+redisClient.on('connect', () => console.log('Connected to Redis'));
+redisClient.on('ready', () => console.log('Redis Client Ready'));
 
-redisClient.on("error", (err) => {
-  console.error("Redis connection error:", err);
-});
 
-redisClient.ping().then((result) => {
-  console.log(`Redis is connected: ${result}`);
-}).catch((err) => {
-  console.error("❌ Redis ping error:", err);
-});
+(async () => {
+  await redisClient.connect();
+})();
 
 module.exports = redisClient;
