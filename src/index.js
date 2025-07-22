@@ -47,7 +47,6 @@ app.use(
     saveUninitialized: true,
   })
 );
-
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
@@ -85,7 +84,7 @@ app.use("/api/chatbot",  chatbotRoutes);
     // app.listen(PORT, () => {
     //   console.log(`Server is running on port ${PORT}`);
     // });
-
+  
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
 });
