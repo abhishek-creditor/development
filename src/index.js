@@ -1,7 +1,6 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
-
 const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
@@ -22,7 +21,6 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
-
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
@@ -32,8 +30,6 @@ const io = socketIo(server, {
   }
 })
 app.use(express.json());
-
-
 app.use(cookieParser());
 
 // app.use(

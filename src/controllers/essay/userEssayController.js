@@ -14,7 +14,7 @@ const getAllEssays = async(req, res)=>{
     }
 }
 
-
+zz
 const ShowIndividualEssay = async(req, res)=>{
     try{
         let essayid = req.params.essayid;
