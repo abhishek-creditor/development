@@ -31,7 +31,6 @@ const io = socketIo(server, {
 })
 app.use(express.json());
 app.use(cookieParser());
-
 // app.use(
 //   cors({
 //     origin: "http://localhost:3000",
@@ -87,7 +86,6 @@ app.use("/api/chatbot",  chatbotRoutes);
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
 });
-
   } catch (error) {
     console.error('Error connecting to the database:', error.message);
     process.exit(1);
