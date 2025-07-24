@@ -88,10 +88,10 @@ module.exports = {
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
   FETCH_ALL_MODULES_SUCCESS:"All modules fetched successfully",
-
-
-
-
+  MODULE_CREATED: "Module created in database successfully",
+  UPDATED_MODULE: "Module updated sucessfully",
+  MODULE_DELETED : "Module deleted succesfully",
+  MODULE_DATA:  "Module data sent sucessfully",
 
   
 

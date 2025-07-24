@@ -72,7 +72,7 @@ app.use("/api/course", adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/debate",debateRoutes);
-app.use("/api/modules", modulesRoutes);
+app.use('/api/course/:courseid/modules', modulesRoutes);
 
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
