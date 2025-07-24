@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../config/prismaClient");
 const redisClient = require("../../config/Redis");
+const { image } = require("../../config/cloudinary");
 
 
 
@@ -89,6 +90,17 @@ const findUserById = async (id) => {
         id: true,
         first_name: true,
         last_name: true,
+        email: true,
+        phone: true,
+        gender: true,
+        last_login: true,
+        created_at: true,
+        updated_at: true,
+        image: true,
+        dob: true,
+        bio: true,
+        location: true,
+        timezone: true,
         user_roles: {
           select: {role: true}
         }

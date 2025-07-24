@@ -1,5 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../../config/prismaClient')
 
 const createCourse = async (courseData) => {
   return await prisma.courses.create({ data: courseData });
