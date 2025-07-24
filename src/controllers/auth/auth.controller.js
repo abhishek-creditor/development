@@ -17,9 +17,53 @@ const {
 } = require("../../dao/auth/auth.js");
 const crypto = require("crypto");
 
+const { userUnifiedSchema} = require('../../validator/userAuthValidate.js')
+
 const { sendMail } = require('../../utils/mail.js');
 const activityDao = require('../../dao/activity/activityDao.js');
 
+// Create single or multiple users by admin
+async function createUsersByAdmin(req, res) {
+  try {
+    const users = Array.isArray(req.body) ? req.body : [req.body];
+    const { error } = userUnifiedSchema.validate(
+      users.length === 1 ? users[0] : users
+    );
+    if (error) {
+      return res.status(400).json({ success: false, message: error.details[0].message });
+    }
+
+    const createdUsers = [];
+
+    for (const user of users) {
+      const hashedPassword = await bcrypt.hash(user.password, 10);
+
+      const newUser = await createUser({
+        ...user,
+        password: hashedPassword,
+        auth_provider: 'local',
+        provider_id: null,
+        role: user.role || 'user'
+      });
+
+      createdUsers.push(newUser);
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `${createdUsers.length} user(s) created successfully`,
+      data: createdUsers
+    });
+
+  } catch (err) {
+    if (err.code === 'P2002') {
+      return res.status(400).json({ success: false, message: 'User already exists (duplicate email or provider_id)' });
+    }
+
+    console.error('User creation error:', err.message);
+    return res.status(500).json({ success: false, message: 'Server error', error: err.message });
+  }
+}
 
 
 const registerUser = async (req, res) => {
@@ -254,4 +298,5 @@ module.exports = {
   resetPassword,
   verifyOtp,
   resendOtp,
+  createUsersByAdmin,
 };
