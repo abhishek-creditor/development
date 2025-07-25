@@ -1,6 +1,5 @@
 const bcrypt = require("bcryptjs");
 const prisma = require("../../config/prismaClient");
-const redisClient = require("../../config/redis");
 
 
 
@@ -89,6 +88,8 @@ const findUserById = async (id) => {
         id: true,
         first_name: true,
         last_name: true,
+        email: true, 
+        timezone: true,
         user_roles: {
           select: {role: true}
         }

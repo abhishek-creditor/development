@@ -11,13 +11,9 @@ router.post('/createCourse', uploadMiddleware, (err, req, res, next) => handleEr
 router.put('/editCourse/:courseId', uploadMiddleware, (err, req, res, next) => handleError(err, req, res, next), courseController.editCourseController);
 router.post('/addInstructor/:courseId', courseController.addInstructorController);
 router.post('/addAdmin/:courseId', courseController.addAdminController);
-router.get('/getAllCourses', courseController.getAllCourses);
-router.get('/getCourseById', courseController.getCourseById);
+router.get('/getAllCourses', courseController.getAllCoursesController);
+router.get('/getCourseById/:id', courseController.getCourseByIdController);
 router.post('/addLearnerToCourse', courseController.addLearnerToCourse);
-
-
-
-
 
 
 
