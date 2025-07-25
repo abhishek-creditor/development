@@ -3,5 +3,5 @@ node_modules/
 tmp
 package-lock.json
 
-zgit.sh
-zprisma.sh
+.git.sh
+.prisma.sh
