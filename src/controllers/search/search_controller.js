@@ -16,3 +16,6 @@ exports.searchAll = async (req, res) => {
     return errorResponse(req, res, 500, messages.SEARCH_FAILED);
   }
 };
+
+
+
