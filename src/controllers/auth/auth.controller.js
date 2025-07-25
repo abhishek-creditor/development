@@ -1,5 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const fs = require('fs');
+const xlsx = require('xlsx');
 const {
   generateToken,
   clearToken,
@@ -25,43 +27,63 @@ const activityDao = require('../../dao/activity/activityDao.js');
 // Create single or multiple users by admin
 async function createUsersByAdmin(req, res) {
   try {
-    const users = Array.isArray(req.body) ? req.body : [req.body];
-    const { error } = userUnifiedSchema.validate(
-      users.length === 1 ? users[0] : users
-    );
-    if (error) {
-      return res.status(400).json({ success: false, message: error.details[0].message });
+    let users = [];
+    if (req.file) {
+      const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      users = xlsx.utils.sheet_to_json(sheet);
+      console.log(users);
+      
+    }
+    
+    else if (Array.isArray(req.body)) {
+      users = req.body;
+    } else if (typeof req.body === 'object') {
+      users = [req.body];
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid input format' });
     }
 
     const createdUsers = [];
+    const failedUsers = [];
 
     for (const user of users) {
-      const hashedPassword = await bcrypt.hash(user.password, 10);
+      try {
+        const { error } = userUnifiedSchema.validate(user);
+        if (error) throw new Error(error.details[0].message);
 
-      const newUser = await createUser({
-        ...user,
-        password: hashedPassword,
-        auth_provider: 'local',
-        provider_id: null,
-        role: user.role || 'user'
-      });
+        const hashedPassword = await bcrypt.hash(user.password, 10);
 
-      createdUsers.push(newUser);
+        const newUser = await createUser({
+          ...user,
+          password: hashedPassword,
+          auth_provider: 'local',
+          provider_id: null,
+          role: 'user', 
+        });
+
+        createdUsers.push(newUser);
+      } catch (err) {
+        failedUsers.push({
+          email: user?.email || 'unknown',
+          error: err.message,
+        });
+      }
     }
 
     return res.status(201).json({
       success: true,
-      message: `${createdUsers.length} user(s) created successfully`,
-      data: createdUsers
+      message: `Users created: ${createdUsers.length}, Failed: ${failedUsers.length}`,
+      data: createdUsers,
+      failed: failedUsers,
     });
 
   } catch (err) {
-    if (err.code === 'P2002') {
-      return res.status(400).json({ success: false, message: 'User already exists (duplicate email or provider_id)' });
-    }
-
-    console.error('User creation error:', err.message);
-    return res.status(500).json({ success: false, message: 'Server error', error: err.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: err.message,
+    });
   }
 }
 

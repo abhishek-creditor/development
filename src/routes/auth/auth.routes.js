@@ -1,6 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const passport = require("passport");
+const multer = require('multer');
+const upload = multer({ storage: multer.memoryStorage() })
+
 // const { verifyToken } = require("../../../middleware/authMiddleware");
 const {
     registerUser,
@@ -16,8 +19,8 @@ const { generateToken, verifyResetToken } = require("../../helpers/auth/auth.fun
 
 
 
-router.post("/createUserByAdmin",createUsersByAdmin);
-
+// router.post("/createUserByAdmin",createUsersByAdmin);
+router.post('/admin/create-users', upload.single('file'), createUsersByAdmin);
 
 // router.post("/registerUser", registerUser);
 // router.post("/verify-otp", verifyOtp);
