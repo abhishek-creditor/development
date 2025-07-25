@@ -1,7 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
-const { $transaction, course_instructors } = require('../../config/prismaClient');
-const prisma = new PrismaClient();
-const message = require('../../utils/messages');
+const prisma = require('../../config/prismaClient')
 const messages = require('../../utils/messages');
 
 
