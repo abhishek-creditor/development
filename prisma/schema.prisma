@@ -27,6 +27,7 @@ model users {
   location               String?                 @db.VarChar(150)
   createdBy              String?                 @db.VarChar(150)
   updatedBy              String?                 @db.VarChar(150)
+  timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
 
   receiver               chat_message[]          @relation("receiver_messages")
   sender                 chat_message[]          @relation("sender_messages")
@@ -771,14 +772,15 @@ model event {
   updatedBy String? @db.VarChar(150)
   creator   users   @relation("EventCreator", fields: [creatorId], references: [id])
 
-  groupId   String?
-  group     groups?  @relation(fields: [groupId], references: [id])
+  groupId                String?
+  group                  groups?                    @relation(fields: [groupId], references: [id])
   course_id String?
-  course    courses? @relation(fields: [course_id], references: [id])
+  course                 courses?                   @relation(fields: [course_id], references: [id])
 
-  recurrenceRule recurrence_rule?
-  participants   event_participant[]
-  reminder       reminder[]
+  recurrenceExceptions   recurrence_exception[]
+  recurrenceRule         recurrence_rule[]
+  participants           event_participant[]
+  reminder               reminder[]
 }
 
 
@@ -791,7 +793,7 @@ model recurrence_rule {
   endDate   DateTime?
   count     Int?
 
-  event event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event     event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }
 
 model event_participant {
@@ -1003,6 +1005,24 @@ model user_course_progress {
   @@index([user_id])
   @@index([course_id])
 }
+
+
+
+
+model recurrence_exception{
+ id                 String        @id @default(cuid())
+ eventId            String
+ occurrence_date    DateTime
+ createdAt          DateTime      @default(now())
+ UpdatedBy          String? 
+ event              event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+ }
+ 
+
+
+
+
+
 
 enum auth_provider_enum {
   local
