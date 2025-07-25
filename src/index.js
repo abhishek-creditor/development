@@ -1,11 +1,9 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
-
 const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
-
 require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
@@ -24,6 +22,7 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
+const searchRoutes = require("./routes/search/searchRoutes");
 
 const server = http.createServer(app);
 
@@ -71,6 +70,7 @@ app.use("/api/course", adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/debate",debateRoutes);
+app.use("/api/search", searchRoutes);
 
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
