@@ -1,4 +1,3 @@
-const { PrismaClient } = require('@prisma/client');
 const prisma = require('../../config/prismaClient')
 const activityDao = {
   logActivity: async ({ userId, action, targetId = null }) => {

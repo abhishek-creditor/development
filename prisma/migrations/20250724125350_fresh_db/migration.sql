@@ -94,6 +94,9 @@ CREATE TYPE "ActivityAction" AS ENUM ('USER_LOGIN', 'USER_LOGOUT', 'PROFILE_UPDA
 -- CreateEnum
 CREATE TYPE "BadgeCategoryEnum" AS ENUM ('COMPLETION', 'EXCELLENCE', 'ONE_TIME', 'PARTICIPATION', 'CUSTOM');
 
+-- CreateEnum
+CREATE TYPE "CourseLevel" AS ENUM ('BEGINNER', 'INTERMEDIATE', 'ADVANCE');
+
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL,
@@ -115,6 +118,7 @@ CREATE TABLE "users" (
     "location" VARCHAR(150),
     "createdBy" VARCHAR(150),
     "updatedBy" VARCHAR(150),
+    "timezone" VARCHAR(100) NOT NULL DEFAULT 'America/Los_Angeles',
 
     CONSTRAINT "users_pkey" PRIMARY KEY ("id")
 );
@@ -173,12 +177,11 @@ CREATE TABLE "payments" (
 
 -- CreateTable
 CREATE TABLE "course_instructors" (
-    "id" TEXT NOT NULL,
     "course_id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
     "isPrimary" BOOLEAN NOT NULL DEFAULT false,
 
-    CONSTRAINT "course_instructors_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "course_instructors_pkey" PRIMARY KEY ("course_id","user_id")
 );
 
 -- CreateTable
@@ -228,7 +231,6 @@ CREATE TABLE "user_catalog_access" (
 
 -- CreateTable
 CREATE TABLE "user_course_access" (
-    "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
     "course_id" TEXT NOT NULL,
     "granted_by" "GrantType" NOT NULL DEFAULT 'MANUAL',
@@ -237,20 +239,20 @@ CREATE TABLE "user_course_access" (
     "status" "AccessStatus" NOT NULL DEFAULT 'ACTIVE',
     "granted_on" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "user_course_access_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "user_course_access_pkey" PRIMARY KEY ("user_id","course_id")
 );
 
 -- CreateTable
 CREATE TABLE "courses" (
     "id" TEXT NOT NULL,
     "title" VARCHAR(150) NOT NULL,
-    "description" TEXT NOT NULL,
-    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "description" TEXT,
+    "learning_objectives" TEXT[],
     "isHidden" BOOLEAN NOT NULL DEFAULT false,
-    "category" VARCHAR(50),
     "course_status" "ContentStatus" NOT NULL DEFAULT 'DRAFT',
-    "estimated_duration" INTEGER,
+    "estimated_duration" TEXT,
+    "max_students" INTEGER,
+    "course_level" "CourseLevel" NOT NULL DEFAULT 'BEGINNER',
     "instructor_id" TEXT,
     "courseType" "CourseType" NOT NULL DEFAULT 'SEQUENTIAL',
     "deleted_at" TIMESTAMPTZ(6),
@@ -258,6 +260,8 @@ CREATE TABLE "courses" (
     "price" DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     "requireFinalQuiz" BOOLEAN NOT NULL DEFAULT true,
     "thumbnail" VARCHAR(300),
+    "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
     "createdBy" VARCHAR(150),
     "updatedBy" VARCHAR(150),
 
@@ -716,6 +720,7 @@ CREATE TABLE "event" (
     "creatorId" TEXT NOT NULL,
     "updatedBy" VARCHAR(150),
     "groupId" TEXT,
+    "course_id" TEXT,
 
     CONSTRAINT "event_pkey" PRIMARY KEY ("id")
 );
@@ -925,6 +930,17 @@ CREATE TABLE "user_course_progress" (
     CONSTRAINT "user_course_progress_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "recurrence_exception" (
+    "id" TEXT NOT NULL,
+    "eventId" TEXT NOT NULL,
+    "occurrence_date" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "UpdatedBy" TEXT,
+
+    CONSTRAINT "recurrence_exception_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
@@ -974,9 +990,6 @@ CREATE INDEX "course_instructors_course_id_idx" ON "course_instructors"("course_
 CREATE INDEX "course_instructors_user_id_idx" ON "course_instructors"("user_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "course_instructors_course_id_user_id_key" ON "course_instructors"("course_id", "user_id");
-
--- CreateIndex
 CREATE INDEX "course_admins_course_id_idx" ON "course_admins"("course_id");
 
 -- CreateIndex
@@ -999,6 +1012,9 @@ CREATE INDEX "user_catalog_access_user_id_idx" ON "user_catalog_access"("user_id
 
 -- CreateIndex
 CREATE INDEX "user_catalog_access_catalog_id_idx" ON "user_catalog_access"("catalog_id");
+
+-- CreateIndex
+CREATE INDEX "user_course_access_user_id_status_idx" ON "user_course_access"("user_id", "status");
 
 -- CreateIndex
 CREATE INDEX "user_course_access_user_id_idx" ON "user_course_access"("user_id");
@@ -1397,10 +1413,13 @@ ALTER TABLE "event" ADD CONSTRAINT "event_creatorId_fkey" FOREIGN KEY ("creatorI
 ALTER TABLE "event" ADD CONSTRAINT "event_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "groups"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "event" ADD CONSTRAINT "event_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "courses"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "recurrence_rule" ADD CONSTRAINT "recurrence_rule_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "event_participant" ADD CONSTRAINT "event_participant_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1461,3 +1480,6 @@ ALTER TABLE "user_course_progress" ADD CONSTRAINT "user_course_progress_user_id_
 
 -- AddForeignKey
 ALTER TABLE "user_course_progress" ADD CONSTRAINT "user_course_progress_course_id_fkey" FOREIGN KEY ("course_id") REFERENCES "courses"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "recurrence_exception" ADD CONSTRAINT "recurrence_exception_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "event"("id") ON DELETE CASCADE ON UPDATE CASCADE;
