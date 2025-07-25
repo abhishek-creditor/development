@@ -8,25 +8,26 @@ datasource db {
 }
 
 model users {
-  id            String             @id @default(uuid())
-  first_name    String             @db.VarChar(100)
-  last_name     String             @default("") @db.VarChar(100)
-  email         String             @unique @db.VarChar(255)
-  phone         String             @db.VarChar(15)
-  password      String?            @db.VarChar(255)
-  auth_provider auth_provider_enum @default(local)
-  provider_id   String?            @unique @db.VarChar(300)
-  gender        gender_enum?
-  last_login    DateTime?          @db.Timestamptz(6)
-  created_at    DateTime?          @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime?          @db.Timestamptz(6)
-  image         String?            @db.VarChar(300)
-  dob           DateTime?
-  bio           String?
-  deleted_at    DateTime?          @db.Timestamptz(6)
-  location      String?            @db.VarChar(150)
-  createdBy     String?            @db.VarChar(150)
-  updatedBy     String?            @db.VarChar(150)
+  id                     String                  @id @default(uuid())
+  first_name             String                  @db.VarChar(100)
+  last_name              String                  @default("") @db.VarChar(100)
+  email                  String                  @unique @db.VarChar(255)
+  phone                  String                  @db.VarChar(15)
+  password               String?                 @db.VarChar(255)
+  auth_provider          auth_provider_enum      @default(local)
+  provider_id            String?                 @unique @db.VarChar(300)
+  gender                 gender_enum?     
+  last_login             DateTime?               @db.Timestamptz(6)
+  created_at             DateTime?               @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime?               @db.Timestamptz(6)
+  image                  String?                 @db.VarChar(300)
+  dob                    DateTime?
+  bio                    String?
+  deleted_at             DateTime?               @db.Timestamptz(6)
+  location               String?                 @db.VarChar(150)
+  createdBy              String?                 @db.VarChar(150)
+  updatedBy              String?                 @db.VarChar(150)
+  timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
 
   receiver               chat_message[]          @relation("receiver_messages")
   sender                 chat_message[]          @relation("sender_messages")
@@ -128,21 +129,20 @@ model payments {
   updated_at       DateTime      @default(now()) @db.Timestamptz(6)
 
   order         orders          @relation(fields: [order_id], references: [id], onDelete: Cascade)
-  notifications notifications[]
+   
 
   @@index([order_id])
   @@index([transaction_id])
 }
 
 model course_instructors {
-  id        String  @id @default(uuid())
   course_id String
   user_id   String
   isPrimary Boolean @default(false)
   course    courses @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   user      users   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@unique([course_id, user_id])
+  @@id([course_id, user_id])
   @@index([course_id])
   @@index([user_id])
 }
@@ -170,7 +170,7 @@ model catalogs {
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
-  notifications       notifications[]
+         
 
   @@index([name])
 }
@@ -204,7 +204,6 @@ model user_catalog_access {
 }
 
 model user_course_access {
-  id                 String       @id @default(uuid())
   user_id            String
   course_id          String
   granted_by         GrantType    @default(MANUAL)
@@ -215,6 +214,8 @@ model user_course_access {
   course             courses      @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   user               users        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@id([user_id, course_id])
+  @@index([user_id, status])
   @@index([user_id])
   @@index([course_id])
 }
@@ -222,13 +223,13 @@ model user_course_access {
 model courses {
   id                   String                 @id @default(uuid())
   title                String                 @db.VarChar(150)
-  description          String
-  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
-  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  description          String?
+  learning_objectives  String[]
   isHidden             Boolean                @default(false)
-  category             String?                @db.VarChar(50)
   course_status        ContentStatus          @default(DRAFT)
-  estimated_duration   Int?
+  estimated_duration   String?
+  max_students         Int?
+  course_level         CourseLevel            @default(BEGINNER)
   instructor_id        String?
   courseType           CourseType             @default(SEQUENTIAL)
   deleted_at           DateTime?              @db.Timestamptz(6)
@@ -236,6 +237,8 @@ model courses {
   price                Decimal                @default(0.00) @db.Decimal(10, 2)
   requireFinalQuiz     Boolean                @default(true)
   thumbnail            String?                @db.VarChar(300)
+  created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
   createdBy            String?                @db.VarChar(150)
   updatedBy            String?                @db.VarChar(150)
   catalog_courses      catalog_courses[]
@@ -247,9 +250,9 @@ model courses {
   modules              modules[]
   order_items          order_items[]
   user_course_access   user_course_access[]
-  resources            resource[]
   certificates         certificates[]
-  notifications        notifications[]
+  event                event[]
+          
   user_course_progress user_course_progress[]
 
   @@index([instructor_id])
@@ -276,6 +279,7 @@ model modules {
   debates              debates[]
   assignment           assignments[]
   essay                essays[]
+  resources            resource[]
 
   @@index([course_id])
 }
@@ -293,7 +297,7 @@ model lessons {
   estimated_duration Int?
   chatbot_questions  chatbot_questions[]
   progress           user_lesson_progress[]
-  notifications      notifications[]
+        
   lesson_blocks      lesson_blocks[]
   module_id          String
   modules            modules                @relation(fields: [module_id], references: [id])
@@ -302,7 +306,7 @@ model lessons {
 model resource {
   id            String          @id @default(uuid())
   group_id      String?
-  course_id     String?
+  module_id     String?
   uploaded_by   String
   resource_type ResourceType
   url           String       @db.VarChar(300)
@@ -313,11 +317,10 @@ model resource {
   created_at    DateTime        @default(now()) @db.Timestamptz(6)
   updated_at    DateTime        @updatedAt @db.Timestamptz(6)
   groups        groups?         @relation(fields: [group_id], references: [id], onDelete: Cascade)
-  courses       courses?        @relation(fields: [course_id], references: [id], onDelete: Cascade)
-  notifications notifications[]
+  modules       modules?        @relation(fields: [module_id], references: [id], onDelete: Cascade)
 
   @@index([group_id])
-  @@index([course_id])
+  @@index([module_id])
   @@index([resource_type])
 }
 
@@ -370,7 +373,7 @@ model quizzes {
   questions     quiz_questions[]
   module        modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
   user_attempts user_quiz_attempts[]
-  notifications notifications[]
+   
 
   @@index([module_id])
 }
@@ -509,36 +512,25 @@ model course_reviews {
 }
 
 model notifications {
-  id             String          @id @default(uuid())
-  user_id        String
-  type           String
-  title          String          @db.VarChar(150)
-  message        String          @db.VarChar(500)
-  read           Boolean         @default(false)
-  created_at     DateTime        @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime        @updatedAt @db.Timestamptz(6)
-  related_id     String?
-  email_sent     Boolean         @default(false)
-  deleted_at     DateTime?       @db.Timestamptz(6)
-  user           users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  courses        courses?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "course_notification")
-  assignments    assignments?    @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "assignment_notification")
-  quizzes        quizzes?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "quiz_notification")
-  events         event?          @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "event_notification")
-  lessons        lessons?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "lesson_notification")
-  essays         essays?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "essay_notification")
-  debates        debates?        @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "debate_notification")
-  payments       payments?       @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "payment_notification")
-  support_ticket support_ticket? @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "ticket_notification")
-  certificates   certificates?   @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "certificates_notification")
-  badges         badges?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "badges_notification")
-  catalogs       catalogs?       @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "catalog_notification")
-  groups         groups?         @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "groups_notification")
-  resource       resource?       @relation(fields: [related_id], references: [id], onDelete: Cascade, map: "resource_notification")
+  id           String    @id @default(uuid())
+  user_id      String
+  type         String
+  title        String    @db.VarChar(150)
+  message      String    @db.VarChar(500)
+  read         Boolean   @default(false)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime  @updatedAt @db.Timestamptz(6)
+  related_id   String?
+  related_type String?
+  email_sent   Boolean   @default(false)
+  deleted_at   DateTime? @db.Timestamptz(6)
+  user         users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([type])
+  @@index([related_type, related_id])
 }
+
 
 model chat_message {
   id              String        @id @default(uuid())
@@ -580,7 +572,7 @@ model assignments {
 
   questions     assignment_questions[]
   submissions   assignment_submission[]
-  notifications notifications[]
+   
 }
 
 model assignment_submission {
@@ -625,7 +617,7 @@ model groups {
   messages      group_message[]
   events        event[]
   resources     resource[]
-  notifications notifications[]
+   
 }
 
 model group_member {
@@ -715,7 +707,7 @@ model debates {
   module        modules               @relation(fields: [module_id], references: [id], onDelete: Cascade)
   statements    debate_response[]
   participants  debate_participants[]
-  notifications notifications[]
+   
 
   @@index([module_id])
   @@index([status])
@@ -774,28 +766,31 @@ model engagement {
 }
 
 model event {
-  id           String       @id @default(cuid())
-  title        String
-  description  String?
-  startTime    DateTime
-  endTime      DateTime
-  location     String?
-  isRecurring  Boolean      @default(false)
-  calendarType CalendarType
-  visibility   Visibility   @default(PRIVATE)
+  id                     String                     @id @default(cuid())
+  title                  String
+  description            String?
+  startTime              DateTime
+  endTime                DateTime
+  location               String?
+  isRecurring            Boolean                    @default(false)
+  calendarType           CalendarType
+  visibility             Visibility                 @default(PRIVATE)
 
-  creatorId String
-  updatedBy String? @db.VarChar(150)
-  creator   users   @relation("EventCreator", fields: [creatorId], references: [id])
+  creatorId              String
+  updatedBy              String?                    @db.VarChar(150)
+  creator                users                      @relation("EventCreator", fields: [creatorId], references: [id])
 
-  groupId String?
-  group   groups? @relation(fields: [groupId], references: [id])
+  groupId                String?
+  group                  groups?                    @relation(fields: [groupId], references: [id])
+  course_id String?
+  course                 courses?                   @relation(fields: [course_id], references: [id])
 
-  recurrenceRule recurrence_rule?
-  participants   event_participant[]
-  reminder       reminder[]
-  notifications  notifications[]
+  recurrenceExceptions   recurrence_exception[]
+  recurrenceRule         recurrence_rule[]
+  participants           event_participant[]
+  reminder               reminder[]
 }
+
 
 model recurrence_rule {
   id        String    @id @default(cuid())
@@ -806,7 +801,7 @@ model recurrence_rule {
   endDate   DateTime?
   count     Int?
 
-  event event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event     event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }
 
 model event_participant {
@@ -815,7 +810,7 @@ model event_participant {
   userId  String
   role    ParticipantRole @default(VIEWER)
 
-  event event @relation(fields: [eventId], references: [id])
+  event event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   user  users @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, userId])
@@ -851,7 +846,7 @@ model essays {
   module_id     String
   module        modules             @relation(fields: [module_id], references: [id])
   submission    essay_submissions[]
-  notifications notifications[]
+   
 }
 
 model essay_submissions {
@@ -888,7 +883,7 @@ model support_ticket {
 
   student       users           @relation(fields: [student_id], references: [id], onDelete: Cascade)
   replies       ticket_reply[]
-  notifications notifications[]
+   
 
   @@index([student_id])
   @@index([status])
@@ -921,7 +916,7 @@ model certificates {
 
   user          users           @relation(fields: [user_id], references: [id])
   course        courses         @relation(fields: [course_id], references: [id])
-  notifications notifications[]
+   
 
   @@unique([user_id, course_id])
 }
@@ -935,7 +930,7 @@ model badges {
   updatedBy     String?           @db.VarChar(150)
   category      BadgeCategoryEnum
   user_badges   user_badges[]
-  notifications notifications[]
+   
 }
 
 model user_badges {
@@ -946,8 +941,8 @@ model user_badges {
   createdBy  String?  @db.VarChar(150)
   updatedBy  String?  @db.VarChar(150)
 
-  badge badges @relation(fields: [badge_id], references: [id])
-  user  users  @relation(fields: [user_id], references: [id])
+  badge badges @relation(fields: [badge_id], references: [id], onDelete: Cascade)
+  user  users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
 }
@@ -1022,6 +1017,24 @@ model user_course_progress {
   @@index([user_id])
   @@index([course_id])
 }
+
+
+
+
+model recurrence_exception{
+ id                 String        @id @default(cuid())
+ eventId            String
+ occurrence_date    DateTime
+ createdAt          DateTime      @default(now())
+ UpdatedBy          String? 
+ event              event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+ }
+ 
+
+
+
+
+
 
 enum auth_provider_enum {
   local
@@ -1234,4 +1247,10 @@ enum BadgeCategoryEnum {
   ONE_TIME
   PARTICIPATION
   CUSTOM
+}
+
+enum CourseLevel { 
+  BEGINNER
+  INTERMEDIATE
+  ADVANCE
 }

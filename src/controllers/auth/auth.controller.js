@@ -25,6 +25,7 @@ const activityDao = require('../../dao/activity/activityDao.js');
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
+    console.log(new Date().toLocaleTimeString());    
     // Check if email is provided
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
@@ -49,7 +50,7 @@ const registerUser = async (req, res) => {
 
     // Generate secure OTP
     const otp = crypto.randomInt(100000, 999999).toString();
-    await storeOTP(email, otp, 300); // 5 minutes TTL
+    storeOTP(email, otp, 300); // 5 minutes TTL
 
     // Send OTP
     await sendMail(email,`OTP Verification`, `Your OTP for email verification is ${otp}` );
@@ -130,39 +131,6 @@ const resendOtp = async (req, res) => {
   console.log(`OTP sent to ${email}: ${otp}`);
   return res.status(201).json({ message: `otp sent at mail :- ${email}` });
 };
-
-// const loginUser = async (req, res) => {
-//   try {
-//     const { email, password } = req.body;
-
-//     const existingUser = await findByEmail(email);
-
-//     if (existingUser) {
-//       const isCorrectPssword = await bcrypt.compare(
-//         password,
-//         existingUser.password
-//       );
-//       if (isCorrectPssword) {
-//         const token = generateToken(res, existingUser);
-//         return res.status(200).json({
-//           success: true,
-//           token: token,
-//           message: "User logged in and token added !",
-//         });
-//       } else {
-//         return res.status(400).json({
-//           message: `login credentials does not match`,
-//         });
-//       }
-//     }
-//     return res.status(400).json({
-//       message: `User does not exists with email ${email}, please register`,
-//     });
-//   } catch (error) {
-//     console.log(`Error on registration: `, error);
-//     return res.status(500).json({ message: "Internal server error", error });
-//   }
-// };
 
 const loginUser = async (req, res) => {
   try {
