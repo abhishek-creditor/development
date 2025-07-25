@@ -776,9 +776,9 @@ model event {
   course_id String?
   course    courses? @relation(fields: [course_id], references: [id])
 
-  recurrenceRule        recurrence_rule?
-  participants          event_participant[]
-  reminder              reminder[]
+  recurrenceRule recurrence_rule?
+  participants   event_participant[]
+  reminder       reminder[]
 }
 
 model recurrence_rule {
