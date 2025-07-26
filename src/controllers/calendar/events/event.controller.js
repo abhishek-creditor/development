@@ -1,39 +1,6 @@
 const calendarDao = require('../../../dao/calendar/calendarDao');
 const messages = require('../../../utils/messages');
 const {successResponse , errorResponse} = require('../../../utils/apiResponse');
-
-  //     const recurringEvents = events.filter(ev => ev.isRecurring && ev.recurrenceRule);
-  //     const nonRecurringEvents = events.filter(ev => !ev.isRecurring);
-
-  //     // [4] Fetch exceptions for all recurring events (batch fetch)
-  //   const recurringEventIds = recurringEvents.map(ev => ev.id);
-  //   const exceptions = await calendarDao.getRecurrenceExceptionsForEvents(recurringEventIds);
-
-  //    const exceptionsMap = {};
-  //   for (const exc of exceptions) {
-  //     if (!exceptionsMap[exc.eventId]) exceptionsMap[exc.eventId] = new Set();
-  //     exceptionsMap[exc.eventId].add(exc.occurrence_date.toISOString()); // use ISO string for comparison
-  //   }
-  //   const expandedOccurrences = [];
-
-  //   console.log('Recurring events count:', recurringEvents.length);
-  //   console.log('Non-recurring events count:', nonRecurringEvents.length);
-  //   for (const event of recurringEvents) {
-  //     // You need a function to generate occurrences from the rule.
-  //     const occurrences = event.occurrences || [];
-
-  // // Filter exceptions
-  // const filtered = occurrences.filter(occ => {
-  //   const occStr = occ.startTime.toISOString();
-  //   return !(exceptionsMap[event.id] && exceptionsMap[event.id].has(occStr));
-  // });
-
-  //     // Push all filtered occurrences into expanded list
-  //     expandedOccurrences.push(...filtered);
-  //   }
-
-  //   // Combine non-recurring events and expanded recurring occurrences
-  //   const result = [...nonRecurringEvents, ...expandedOccurrences];
  module.exports = {
   async createEvent(req, res) {
     try {
@@ -76,10 +43,10 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
               console.log("admin block running");
 
      filters = {
-    course_id: { not: null }, // ensures only course-assigned events
+     course_id: { not: null }, // ensures only course-assigned events
       };    
         if (req.query.groupId) {
-          filters.groupId = req.query.groupId; // String, matches cuid
+          filters.groupId = req.query.groupId; 
         }
         if (req.query.userId) {
         
@@ -102,72 +69,35 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       if (req.query.startTimeBefore) {
         filters.startTime = { ...filters.startTime, lte: new Date(req.query.startTimeBefore) };
       }
-    const startDate = req.query.startDate ? new Date(req.query.startDate) : undefined;
-    const endDate = req.query.endDate ? new Date(req.query.endDate) : undefined;
+      const startDate = req.query.startDate ? new Date(req.query.startDate) : undefined;
+      const endDate = req.query.endDate ? new Date(req.query.endDate) : undefined;
       const events = await calendarDao.getAllEvents(filters, startDate, endDate);
-  //     const recurringEvents = events.filter(ev => ev.isRecurring && ev.recurrenceRule);
-  //     const nonRecurringEvents = events.filter(ev => !ev.isRecurring);
+ 
+      const recurringEvents = events.recurringEvents; // already filtered for recurring in the DAO
+      const nonRecurringEvents = events.nonRecurringEvents;
 
-  //     // [4] Fetch exceptions for all recurring events (batch fetch)
-  //   const recurringEventIds = recurringEvents.map(ev => ev.id);
-  //   const exceptions = await calendarDao.getRecurrenceExceptionsForEvents(recurringEventIds);
+      // Fetch recurrence exceptions for all recurring events in bulk
+      const recurringEventIds = recurringEvents.map(ev => ev.id);
+      const exceptions = await calendarDao.getRecurrenceExceptionsForEvents(recurringEventIds);
 
-  //    const exceptionsMap = {};
-  //   for (const exc of exceptions) {
-  //     if (!exceptionsMap[exc.eventId]) exceptionsMap[exc.eventId] = new Set();
-  //     exceptionsMap[exc.eventId].add(exc.occurrence_date.toISOString()); // use ISO string for comparison
-  //   }
-  //   const expandedOccurrences = [];
+     // Build a map of exceptions for quick lookup: eventId => Set of ISO date strings (for matching)
+      const exceptionsMap = {};
+     for (const exc of exceptions) {
+     if (!exceptionsMap[exc.eventId]) exceptionsMap[exc.eventId] = new Set();
+     // Store only date part if matching on day level; else include time as needed
+     exceptionsMap[exc.eventId].add(exc.occurrence_date.toISOString().split('T')[0]);
+   }
 
-  //   console.log('Recurring events count:', recurringEvents.length);
-  //   console.log('Non-recurring events count:', nonRecurringEvents.length);
-  //   for (const event of recurringEvents) {
-  //     // You need a function to generate occurrences from the rule.
-  //     const occurrences = event.occurrences || [];
+     const expandedRecurringEvents = [];
 
-  // // Filter exceptions
-  // const filtered = occurrences.filter(occ => {
-  //   const occStr = occ.startTime.toISOString();
-  //   return !(exceptionsMap[event.id] && exceptionsMap[event.id].has(occStr));
-  // });
+     // For each recurring event, filter occurrences against exceptions and log first 5 occurrences
+    for (const event of recurringEvents) {
+    const occurrences = event.occurrences || [];
 
-  //     // Push all filtered occurrences into expanded list
-  //     expandedOccurrences.push(...filtered);
-  //   }
-
-  //   // Combine non-recurring events and expanded recurring occurrences
-  //   const result = [...nonRecurringEvents, ...expandedOccurrences];
-const recurringEvents = events.recurringEvents; // already filtered for recurring in the DAO
-const nonRecurringEvents = events.nonRecurringEvents;
-
-// Fetch recurrence exceptions for all recurring events in bulk
-const recurringEventIds = recurringEvents.map(ev => ev.id);
-const exceptions = await calendarDao.getRecurrenceExceptionsForEvents(recurringEventIds);
-
-// Build a map of exceptions for quick lookup: eventId => Set of ISO date strings (for matching)
-const exceptionsMap = {};
-for (const exc of exceptions) {
-  if (!exceptionsMap[exc.eventId]) exceptionsMap[exc.eventId] = new Set();
-  // Store only date part if matching on day level; else include time as needed
-  exceptionsMap[exc.eventId].add(exc.occurrence_date.toISOString().split('T')[0]);
-}
-
-const expandedRecurringEvents = [];
-
-// For each recurring event, filter occurrences against exceptions and log first 5 occurrences
-for (const event of recurringEvents) {
-  const occurrences = event.occurrences || [];
-
-  // Filter out occurrences that fall on exception dates
-  const filteredOccurrences = occurrences.filter(occ => {
+    // Filter out occurrences that fall on exception dates
+    const filteredOccurrences = occurrences.filter(occ => {
     const occDateStr = occ.startTime.toISOString().split('T')[0]; // Compare date-only part
     return !(exceptionsMap[event.id] && exceptionsMap[event.id].has(occDateStr));
-  });
-
-  // Print/log the first 5 occurrences (for testing
-  console.log(`Event ID: ${event.id}, First 5 occurrences:`);
-  filteredOccurrences.slice(0, 5).forEach((occ, idx) => {
-    console.log(`  Occurrence ${idx + 1}: startTime=${occ.startTime.toISOString()}`);
   });
 
   // Push the event with filtered occurrences nested as a new property or overwrite existing occurrences
@@ -175,11 +105,11 @@ for (const event of recurringEvents) {
     ...event,
     occurrences: filteredOccurrences,
   });
-}
+  }
 
-// Combine non-recurring events with the recurring events with filtered occurrences
-const result = [...nonRecurringEvents, ...expandedRecurringEvents];
-console.log('Events returned:', result.length, result);
+  // Combine non-recurring events with the recurring events with filtered occurrences
+   const result = [...nonRecurringEvents, ...expandedRecurringEvents];
+   console.log('Events returned:', result.length, result);
 
     successResponse(req, res, result, 200, messages.EVENTS_FETCHED);
 
@@ -187,7 +117,7 @@ console.log('Events returned:', result.length, result);
       console.error(err);
       // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);    }
-  },
+ },
 
   async getEventById(req, res) {
     try {
@@ -199,7 +129,7 @@ console.log('Events returned:', result.length, result);
       console.error(err);
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
-}
+  }
   },
 
   async updateEvent(req, res) {
@@ -221,7 +151,7 @@ console.log('Events returned:', result.length, result);
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
-  },
+   },
 
   async deleteEvent(req, res) {
     try {
@@ -259,7 +189,7 @@ console.log('Events returned:', result.length, result);
     console.error('Error in getEventsByCourse:', err);
     errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
-},
+  },
 
   async createRecurringEvent(req, res) {
     try {
@@ -404,7 +334,7 @@ async  deleteRecurrenceException(req, res) {
       console.error(err);
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
-}
+  }
   },
 
   async updateEvent(req, res) {
@@ -464,7 +394,7 @@ async  deleteRecurrenceException(req, res) {
     console.error('Error in getEventsByCourse:', err);
     errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
-},
+  },
 
   async createRecurringEvent(req, res) {
     try {
@@ -576,7 +506,7 @@ async  deleteRecurrenceException(req, res) {
   } catch (err) {
     return errorResponse(req,res,500,messages.SERVER_ERROR);
   }
-},
+  },
 
 async  deleteRecurrenceException(req, res) {
   try {
@@ -598,6 +528,6 @@ async  deleteRecurrenceException(req, res) {
   } catch (err) {
         return errorResponse(req,res,500, messages.SERVER_ERROR);
   }
-}
+ }
 
-};
+ };

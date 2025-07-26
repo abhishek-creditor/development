@@ -1,39 +1,14 @@
 const prisma = require('../../config/prismaClient');
 const { generateOccurrencesForEvent } = require('../../routes/cron/scheduler'); 
-// Standalone function getAllEvents
-// async function getAllEvents(filters) {
-//   const events = await prisma.event.findMany({
-//     where: filters,
-//     include: {
-//       recurrenceRule: true,
-//     },
-//   });
 
-//   // If you want to fetch recurrence exceptions up-front for all events, do it here:
-//   // const exceptionsMap = await getRecurrenceExceptionsForEvents(events.map(e => e.id));
-
-//   return events.map(event => {
-//     if (event.recurrenceRule) {
-//       const occurrences = scheduler.generateOccurrences(
-//         event,
-//         new Date(),
-//         new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-//         // exceptionsMap?.[event.id] || [] // pass as 4th arg if needed
-//       );
-//       // Return new object, do not mutate
-//       return { ...event, occurrences };
-//     }
-//     return event;
-//   });
-// }
 async function getAllEvents(filters = {}, startDate = null, endDate = null) {
   const { groupId, userId, course_id } = filters;
 
-  // Set default range if no filters are provided
+  //  default range if no filters are provided
 const from = startDate || new Date('2025-07-01T00:00:00Z');  // July 1, 2025 start
-const to = endDate || new Date('2026-07-31T23:59:59Z');  
-  //  Fetch non-recurring events (filtered by date range)
-  const nonRecurringEvents = await prisma.event.findMany({
+const to = endDate || new Date('2026-07-31T23:59:59Z');  //july 31, 2026 end
+
+const nonRecurringEvents = await prisma.event.findMany({
     where: {
       isRecurring: false,
       ...(groupId && { groupId }),
@@ -43,7 +18,7 @@ const to = endDate || new Date('2026-07-31T23:59:59Z');
     },
   });
 
-  // 🔹 Fetch recurring events and their rules
+
   const recurringEvents = await prisma.event.findMany({
     where: {
       isRecurring: true,
@@ -58,7 +33,6 @@ const to = endDate || new Date('2026-07-31T23:59:59Z');
   //  Fetch all exceptions
   const exceptions = await prisma.recurrence_exception.findMany();
 
-  //  Map of { eventId: Set of 'YYYY-MM-DD' dates }
   const exceptionsMap = {};
   for (const ex of exceptions) {
     const dateStr = new Date(ex.occurrence_date).toISOString().split('T')[0];
@@ -165,7 +139,6 @@ module.exports = {
         new Date(),
         new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
       );
-      // Return new object, do not mutate
       return { ...event, occurrences };
     }
 
@@ -259,7 +232,6 @@ module.exports = {
       include: { recurrenceRule: true },
     });
 
-    // Update the recurrence rule if provided
     if (recurrenceRule) {
       await prisma.recurrence_rule.update({
         where: { eventId: eventId },
@@ -424,7 +396,7 @@ module.exports = {
     });
   },
 
-  // Standalone helpers
+ 
   listEvents,
   getAllEvents,
-};
+ };
