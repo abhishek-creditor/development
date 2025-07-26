@@ -68,7 +68,7 @@ const getModulesByCourseId = async (req, res) => {
     if (!courseid) {
       return errorResponse(req, res, 400, messages.COURSE_ID_REQUIRED);
     }
-    const modules = await modulesDao.fetchModulesByCourseId(courseid);
+    const modules = await modulesDao.fetchModulesWithResourceUrl(courseid);
     return successResponse(req, res, modules, 200, messages.FETCH_ALL_MODULES_SUCCESS);
   } catch (error) {
     console.error('Error fetching modules:', error);

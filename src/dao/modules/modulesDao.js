@@ -51,14 +51,30 @@ const fetchmodule  = async(moduleid)=>{
   })
 }
 
-const fetchModulesByCourseId = async (courseid) => {
-  return await prisma.modules.findMany({
+const fetchModulesWithResourceUrl = async (courseid) => {
+  const modules = await prisma.modules.findMany({
     where: { course_id: courseid },
     orderBy: { order: 'asc' },
   });
+
+  const result = [];
+
+  for (const module of modules) {
+    const resource = await prisma.resource.findFirst({
+      where: { module_id: module.id },
+      select: { url: true }
+    });
+
+    result.push({
+      ...module,
+      resource_url: resource?.url || null,
+    });
+  }
+
+  return result;
 };
 
 
 module.exports = {
-  fetchModulesByCourseId, createmodule, editModule , deleteModule, fetchmodule
+   fetchModulesWithResourceUrl, createmodule, editModule , deleteModule, fetchmodule
 };
