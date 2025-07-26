@@ -79,10 +79,10 @@ async function listEvents() {
 
   return events.map(event => {
     if (event.recurrenceRule) {
-      const occurrences = scheduler.generateOccurrences(
+      const occurrences = generateOccurrencesForEvent(
         event,
         new Date(),
-        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)//it is only calculating recurrences till next month
       );
       return { ...event, occurrences };
     }
@@ -134,7 +134,7 @@ module.exports = {
     });
 
     if (event && event.recurrenceRule) {
-      const occurrences = scheduler.generateOccurrences(
+      const occurrences = generateOccurrencesForEvent(
         event,
         new Date(),
         new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)

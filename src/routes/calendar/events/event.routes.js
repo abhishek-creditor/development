@@ -24,11 +24,12 @@ router.delete('/:id', accessTo('admin','instructor'),controller.deleteEvent);
 router.get('/groupevent/:groupId', accessTo('admin','instructor'),controller.getEventsByGroup);
 
 //get all events related to a particular course(to be used in the current draft of athena)
-router.get('/course-event/:id',accessTo('admin','instructor'), controller.getEventsByCourse);
+router.get('/course-event/:courseId',accessTo('admin','instructor'), controller.getEventsByCourse);
 
 //recurrence - exception(allows deleting any occurrence of recurring event)
 router.post('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.addRecurrenceException);
-router.delete('/:eventId/recurrence-exception/:occurrenceDate',accessTo('admin','instructor'),controller.deleteRecurrenceException);
+router.delete('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.deleteRecurrenceException);
+
 
 // routes for management of complex tasks - not to be used by users
 router.post('/recurring', accessTo('admin','instructor'),controller.createRecurringEvent);

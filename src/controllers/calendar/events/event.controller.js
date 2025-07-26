@@ -34,16 +34,14 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       const accessibleCourseIds = courseAccessList.map(ca => ca.course_id);
 
       if (roleNames.includes('user')) {
-        console.log("user block running");
       filters = {
         creatorId: userId,
         course_id: { in: accessibleCourseIds },
       };     
      } else if (roleNames.includes('admin') || roleNames.includes('instructor')) {
-              console.log("admin block running");
 
      filters = {
-     course_id: { not: null }, // ensures only course-assigned events
+     course_id: { not: null }, // ensures only course assigned events
       };    
         if (req.query.groupId) {
           filters.groupId = req.query.groupId; 
@@ -80,17 +78,15 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       const recurringEventIds = recurringEvents.map(ev => ev.id);
       const exceptions = await calendarDao.getRecurrenceExceptionsForEvents(recurringEventIds);
 
-     // Build a map of exceptions for quick lookup: eventId => Set of ISO date strings (for matching)
       const exceptionsMap = {};
      for (const exc of exceptions) {
      if (!exceptionsMap[exc.eventId]) exceptionsMap[exc.eventId] = new Set();
-     // Store only date part if matching on day level; else include time as needed
+     // Store only date part if matching on day level and also include time as needed
      exceptionsMap[exc.eventId].add(exc.occurrence_date.toISOString().split('T')[0]);
    }
 
      const expandedRecurringEvents = [];
 
-     // For each recurring event, filter occurrences against exceptions and log first 5 occurrences
     for (const event of recurringEvents) {
     const occurrences = event.occurrences || [];
 
@@ -100,22 +96,19 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
     return !(exceptionsMap[event.id] && exceptionsMap[event.id].has(occDateStr));
   });
 
-  // Push the event with filtered occurrences nested as a new property or overwrite existing occurrences
+  //  the event with filtered occurrences
   expandedRecurringEvents.push({
     ...event,
     occurrences: filteredOccurrences,
   });
   }
 
-  // Combine non-recurring events with the recurring events with filtered occurrences
+  // Combining non-recurring events with the recurring events 
    const result = [...nonRecurringEvents, ...expandedRecurringEvents];
-   console.log('Events returned:', result.length, result);
-
-    successResponse(req, res, result, 200, messages.EVENTS_FETCHED);
+   successResponse(req, res, result, 200, messages.EVENTS_FETCHED);
 
     } catch (err) {
       console.error(err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);    }
  },
 
@@ -132,34 +125,12 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
   }
   },
 
-  async updateEvent(req, res) {
-    try {
-    let data = { ...req.body };
-    if (data.courseName) {
-      const courseId = await calendarDao.getCourseIdByName(data.courseName);
-      if (!courseId) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
-      data.courseId = courseId;
-      delete data.courseName;
-    }
-      const updatedEvent = await calendarDao.updateEvent(req.params.id,data);
-      // res.status(200).json({ message: messages.RESOURCE_UPDATED, data: updatedEvent });
-      successResponse(req, res, updatedEvent, 200, messages.RESOURCE_UPDATED);
-
-    } catch (err) {
-      console.error(err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-    }
-   },
-
   async deleteEvent(req, res) {
     try {
       await calendarDao.deleteEvent(req.params.id);
       res.status(204).end();
     } catch (err) {
       console.error(err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
@@ -169,12 +140,10 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
     try {
       const { groupId } = req.params;
       const events = await calendarDao.getEventsByGroupId(groupId);
-      // res.status(200).json({ message: messages.EVENTS_FETCHED, data: events });
       successResponse(req, res, events, 200, messages.EVENTS_FETCHED);
 
     } catch (err) {
       console.error('Error in getEventsByGroup:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
@@ -202,12 +171,10 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       delete data.courseName;
     }
       const event = await calendarDao.createRecurringEvent(data);
-      // res.status(201).json({ message: messages.RESOURCE_CREATED, data: event });
       successResponse(req, res, event, 201, messages.RESOURCE_CREATED);
 
     } catch (err) {
       console.error('Error in createRecurringEvent:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
@@ -219,7 +186,6 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       res.status(204).end();
     } catch (err) {
       console.error('Error in deleteRecurringEvent:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
@@ -228,30 +194,15 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
   async getAllRecurringEvents(req, res) {
     try {
       const events = await calendarDao.getAllRecurringEvents();
-      // res.status(200).json({ message: messages.EVENTS_FETCHED, data: events });
       successResponse(req, res, events, 200, messages.EVENTS_FETCHED);
 
     } catch (err) {
       console.error('Error in getAllRecurringEvents:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
     }
   },
 
-  async getRecurrenceRule(req, res) {
-    try {
-      const rule = await calendarDao.getRecurrenceRule(req.params.id);
-      if (!rule) return errorResponse(req, res, 404, messages.RECURRENCE_NOT_FOUND);
-      // res.status(200).json({ message: messages.EVENTS_FETCHED, data: rule });
-      successResponse(req, res, rule, 200, messages.EVENTS_FETCHED);
 
-    } catch (err) {
-      console.error('Error in getRecurrenceRule:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-    }
-  },
 
   async updateRecurringEvent(req, res) {
     try {
@@ -263,49 +214,21 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       delete data.courseName;
     }
       const updated = await calendarDao.updateRecurringEvent(req.params.id, data);
-      // res.status(200).json({ message: messages.RESOURCE_UPDATED, data: updated });
        successResponse(req, res, updated, 200, messages.RESOURCE_UPDATED);
 
     } catch (err) {
       console.error('Error in updateRecurringEvent:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
   },
     
-  async addRecurrenceException(req, res) {
+  
+  async  deleteRecurrenceException(req, res) {
   try {
-    const { eventId } = req.params;
-    const { occurrenceDate } = req.body;
-    const userId = req.user.id;
 
-    if (!occurrenceDate) {
-      return errorResponse(req,res,400,messages.OCCURENCE_DATE_REQUIRED);
-    }
-
-    // Check if exception already exists
-    const existing = await calendarDao.findByEventAndDate(eventId, occurrenceDate);
-    if (existing) {
-      return errorResponse(req,res,409,messages.EXCEPTION_ALREADY_EXISTS);
-    }
-
-    // Create the exception
-    const exception = await calendarDao.create({
-      eventId,
-      occurrenceDate: new Date(occurrenceDate),
-      updated_by: userId,
-    });
-
-    return res.status(201).json({ data: exception });
-  } catch (err) {
-    return errorResponse(req,res,500,messages.SERVER_ERROR);
-  }
-},
-
-async  deleteRecurrenceException(req, res) {
-  try {
-    const { eventId, occurrenceDate } = req.params;
+    const {eventId} = req.params;
+    const {occurrenceDate} = req.body;
 
     if (!occurrenceDate) {
       return errorResponse(req,res,400,messages.OCCURENCE_DATE_REQUIRED);
@@ -316,26 +239,14 @@ async  deleteRecurrenceException(req, res) {
       return errorResponse(req,res,404,messages.EXCEPTION_NOT_FOUND);
     }
 
-    await calendarDao.deleteByEventAndDate(eventId, occurrenceDate);
+    await calendarDao.deleteByEventAndDate(eventId, occurrenceDate);   
+    return successResponse(req, res, {}, 200, messages.EXCEPTION_DELETED_SUCCESSFULLY);
 
-    // return res.status(200).json({ message: 'Exception deleted.' });
-    return successResponse(req,res, 200,messages.EXCEPTION_DELETED_SUCCESSFULLY); 
-  } catch (err) {
-        return errorResponse(req,res,500, messages.SERVER_ERROR);
+  } 
+  catch (err) {
+     return errorResponse(req,res,500, messages.SERVER_ERROR);
   }
 },
-  async getEventById(req, res) {
-    try {
-      const event = await calendarDao.getEventById(req.params.id);
-      if (!event) return errorResponse(req, res, 404, messages.EVENT_NOT_FOUND);
-      successResponse(req, res, event, 200, messages.EVENTS_FETCHED);
-
-    } catch (err) {
-      console.error(err);
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-  }
-  },
 
   async updateEvent(req, res) {
     try {
@@ -347,137 +258,29 @@ async  deleteRecurrenceException(req, res) {
       delete data.courseName;
     }
       const updatedEvent = await calendarDao.updateEvent(req.params.id,data);
-      // res.status(200).json({ message: messages.RESOURCE_UPDATED, data: updatedEvent });
       successResponse(req, res, updatedEvent, 200, messages.RESOURCE_UPDATED);
 
     } catch (err) {
       console.error(err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
   },
 
-  async deleteEvent(req, res) {
-    try {
-      await calendarDao.deleteEvent(req.params.id);
-      res.status(204).end();
-    } catch (err) {
-      console.error(err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-    }
-  },
-
-  async getEventsByGroup(req, res) {
-    try {
-      const { groupId } = req.params;
-      const events = await calendarDao.getEventsByGroupId(groupId);
-      // res.status(200).json({ message: messages.EVENTS_FETCHED, data: events });
-      successResponse(req, res, events, 200, messages.EVENTS_FETCHED);
-
-    } catch (err) {
-      console.error('Error in getEventsByGroup:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-    }
-  },
-  async getEventsByCourse (req, res) {
-  try {
-    const { courseId } = req.params;
-    const events = await calendarDao.getEventsByCourseId(courseId);
-
-    successResponse(req, res, events, 200, messages.EVENTS_FETCHED);
-  } catch (err) {
-    console.error('Error in getEventsByCourse:', err);
-    errorResponse(req, res, 500, messages.SERVER_ERROR);
-  }
-  },
-
-  async createRecurringEvent(req, res) {
-    try {
-    let data = { ...req.body };
-    data.creatorId = req.user.id;
-    if (data.courseName) {
-      const course_id = await calendarDao.getCourseIdByName(data.courseName);
-      if (!course_id) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
-      data.course_id = course_id;
-      delete data.courseName;
-    }
-      const event = await calendarDao.createRecurringEvent(data);
-      // res.status(201).json({ message: messages.RESOURCE_CREATED, data: event });
-      successResponse(req, res, event, 201, messages.RESOURCE_CREATED);
-
-    } catch (err) {
-      console.error('Error in createRecurringEvent:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-    }
-  },
-
-  async deleteRecurringEvent(req, res) {
-    try {
-      await calendarDao.deleteRecurringEvent(req.params.id);
-      res.status(204).end();
-    } catch (err) {
-      console.error('Error in deleteRecurringEvent:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-    }
-  },
-
-  async getAllRecurringEvents(req, res) {
-    try {
-      const events = await calendarDao.getAllRecurringEvents();
-      // res.status(200).json({ message: messages.EVENTS_FETCHED, data: events });
-      successResponse(req, res, events, 200, messages.EVENTS_FETCHED);
-
-    } catch (err) {
-      console.error('Error in getAllRecurringEvents:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-    }
-  },
 
   async getRecurrenceRule(req, res) {
     try {
       const rule = await calendarDao.getRecurrenceRule(req.params.id);
       if (!rule) return errorResponse(req, res, 404, messages.RECURRENCE_NOT_FOUND);
-      // res.status(200).json({ message: messages.EVENTS_FETCHED, data: rule });
       successResponse(req, res, rule, 200, messages.EVENTS_FETCHED);
 
     } catch (err) {
       console.error('Error in getRecurrenceRule:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
   },
 
-  async updateRecurringEvent(req, res) {
-    try {
-       let data = { ...req.body };
-    if (data.courseName) {
-      const courseId = await calendarDao.getCourseIdByName(data.courseName);
-      if (!courseId) return errorResponse(req, res, 400, messages.COURSE_NOT_FOUND);
-      data.courseId = courseId;
-      delete data.courseName;
-    }
-      const updated = await calendarDao.updateRecurringEvent(req.params.id, data);
-      // res.status(200).json({ message: messages.RESOURCE_UPDATED, data: updated });
-       successResponse(req, res, updated, 200, messages.RESOURCE_UPDATED);
-
-    } catch (err) {
-      console.error('Error in updateRecurringEvent:', err);
-      // res.status(500).json({ error: messages.SERVER_ERROR });
-      errorResponse(req, res, 500, messages.SERVER_ERROR);
-
-    }
-  },
     
   async addRecurrenceException(req, res) {
   try {
@@ -488,14 +291,12 @@ async  deleteRecurrenceException(req, res) {
     if (!occurrenceDate) {
       return errorResponse(req,res,400,messages.OCCURENCE_DATE_REQUIRED);
     }
-
-    // Check if exception already exists
+    
     const existing = await calendarDao.findByEventAndDate(eventId, occurrenceDate);
     if (existing) {
       return errorResponse(req,res,409,messages.EXCEPTION_ALREADY_EXISTS);
     }
 
-    // Create the exception
     const exception = await calendarDao.create({
       eventId,
       occurrenceDate: new Date(occurrenceDate),
@@ -507,27 +308,5 @@ async  deleteRecurrenceException(req, res) {
     return errorResponse(req,res,500,messages.SERVER_ERROR);
   }
   },
-
-async  deleteRecurrenceException(req, res) {
-  try {
-    const { eventId, occurrenceDate } = req.params;
-
-    if (!occurrenceDate) {
-      return errorResponse(req,res,400,messages.OCCURENCE_DATE_REQUIRED);
-    }
-
-    const existing = await calendarDao.findByEventAndDate(eventId, occurrenceDate);
-    if (!existing) {
-      return errorResponse(req,res,404,messages.EXCEPTION_NOT_FOUND);
-    }
-
-    await calendarDao.deleteByEventAndDate(eventId, occurrenceDate);
-
-    // return res.status(200).json({ message: 'Exception deleted.' });
-    return successResponse(req,res, 200,messages.EXCEPTION_DELETED_SUCCESSFULLY); 
-  } catch (err) {
-        return errorResponse(req,res,500, messages.SERVER_ERROR);
-  }
- }
 
  };
