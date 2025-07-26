@@ -98,7 +98,7 @@ module.exports = {
   RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
-
+  EXCEPTION_DELETED_SUCCESSFULLY: "Exception deleted successfully",
 
 
 
@@ -191,6 +191,9 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
  ADMIN_INSTRUCTOR_CANNOT_ACCESS :"Admins and instructors cannot view individual users' events.",
+ OCCURENCE_DATE_REQUIRED :"occurrenceDate is required",
+ EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
+ EXCEPTION_NOT_FOUND : "exception not found to delete",
  
   // Validation messages
   REQUIRED_FIELD: (field) => `${field} is required`,
