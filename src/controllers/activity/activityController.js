@@ -15,7 +15,6 @@ const activityController = {
     try {
       const { userId } = req.params;
       const result = await activityDao.deleteActivityByUser(userId);
-
     } catch (err) {
       console.error("Error deleting activity logs:", err);
       res.status(500)
