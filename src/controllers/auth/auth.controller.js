@@ -63,6 +63,23 @@ async function createUsersByAdmin(req, res) {
         });
 
         createdUsers.push(newUser);
+        const emailSubject = 'Welcome to LMS Portal';
+const emailBody = `
+Hi ${user.first_name || 'User'},
+
+Your LMS account has been created successfully.
+
+Email: ${user.email}
+Password: ${user.password}
+
+Please login and change your password after first login.
+
+Thanks,
+LMS Team
+`;
+
+await sendMail(user.email, emailSubject, emailBody);
+        
       } catch (err) {
         failedUsers.push({
           email: user?.email || 'unknown',
