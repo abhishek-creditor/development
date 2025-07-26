@@ -757,19 +757,19 @@ model engagement {
 }
 
 model event {
-  id           String       @id @default(cuid())
-  title        String
-  description  String?
-  startTime    DateTime
-  endTime      DateTime
-  location     String?
-  isRecurring  Boolean      @default(false)
-  calendarType CalendarType
-  visibility   Visibility   @default(PRIVATE)
+  id                     String                     @id @default(cuid())
+  title                  String
+  description            String?
+  startTime              DateTime
+  endTime                DateTime
+  location               String?
+  isRecurring            Boolean                    @default(false)
+  calendarType           CalendarType
+  visibility             Visibility                 @default(PRIVATE)
 
-  creatorId String
-  updatedBy String? @db.VarChar(150)
-  creator   users   @relation("EventCreator", fields: [creatorId], references: [id])
+  creatorId              String
+  updatedBy              String?                    @db.VarChar(150)
+  creator                users                      @relation("EventCreator", fields: [creatorId], references: [id])
 
   groupId                String?
   group                  groups?                    @relation(fields: [groupId], references: [id])
