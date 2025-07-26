@@ -1,3 +1,4 @@
+const { url } = require('../../config/cloudinaryConfig');
 const prisma = require('../../config/prismaClient');
 
 const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid)=>{
@@ -47,6 +48,13 @@ const fetchmodule  = async(moduleid)=>{
   return await prisma.modules.findUnique({
     where : {
       id : moduleid
+    },
+    include : {
+      resources : {
+        select : {
+          url : true
+        }
+    }
     }
   })
 }
