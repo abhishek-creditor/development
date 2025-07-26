@@ -308,7 +308,7 @@ const forgotPassword = async (req, res) => {
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req;
+    const { email } = req.body;
     const { password } = req.body;
 
     // Hash password
