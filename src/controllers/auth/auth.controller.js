@@ -72,6 +72,7 @@ Your LMS account has been created successfully.
 Email: ${user.email}
 Password: ${user.password}
 
+
 Please login and change your password after first login.
 
 Thanks,
@@ -311,10 +312,10 @@ const resetPassword = async (req, res) => {
     const { password } = req.body;
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    //const hashedPassword = await bcrypt.hash(password, 10);
 
     // Update password
-    const updatedUser = await updatePassword(email, hashedPassword);
+    const updatedUser = await updatePassword(email, password);
 
     if (!updatedUser) {
       return res.status(500).json({ message: "Error updating password" });
