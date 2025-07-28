@@ -13,6 +13,7 @@ const checkEmailOrPhone = async (email, phone) => {
 };
 
 
+
 const createUser = async ({
   first_name,
   last_name,
@@ -41,7 +42,7 @@ const createUser = async ({
           last_name,
           email,
           password,
-          phone,
+          phone:phone || '',
           gender,
           auth_provider,
           provider_id,
@@ -51,7 +52,9 @@ const createUser = async ({
         select: {
           id: true,
           first_name: true,
+          last_name: true,
           email: true,
+          phone:true,
           auth_provider: true,
           provider_id: true,
           created_at: true,
@@ -63,7 +66,7 @@ const createUser = async ({
       await tx.user_roles.create({
         data: {
           user_id: newUser.id,
-          role: "user" // Default role
+          role:'user',
         }
       });
 
@@ -88,7 +91,16 @@ const findUserById = async (id) => {
         id: true,
         first_name: true,
         last_name: true,
-        email: true, 
+        email: true,
+        phone: true,
+        gender: true,
+        last_login: true,
+        created_at: true,
+        updated_at: true,
+        image: true,
+        dob: true,
+        bio: true,
+        location: true,
         timezone: true,
         user_roles: {
           select: {role: true}

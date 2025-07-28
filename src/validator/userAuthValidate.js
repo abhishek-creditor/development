@@ -74,3 +74,23 @@ exports.updateProfileValidattion = {
     full_address: Joi.string(),
   })
 }
+
+const userObjectSchema = Joi.object({
+  email: Joi.string().email().required(),
+  first_name: Joi.string().min(2).required(),
+  last_name: Joi.string().min(2).required(),
+  phone: Joi.string().allow('', null),
+  password: Joi.string().min(6).required(),
+  gender: Joi.string().valid('male', 'female', 'other').optional(),
+  dob: Joi.date().iso().optional(),
+    role: Joi.string().valid('user', 'admin', 'instructor').default('learner')
+});
+
+const userUnifiedSchema = Joi.alternatives().try(
+  userObjectSchema,
+  Joi.array().items(userObjectSchema).min(1)
+);
+
+module.exports = {
+  userUnifiedSchema
+};
