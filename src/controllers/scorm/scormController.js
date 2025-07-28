@@ -10,7 +10,6 @@ async function createResourceController(req, res) {
         const { module_id, uploaded_by, description } = req.body;
 
        let scormPresent = await isScormExists(module_id);
-        console.log("scormPresent ", scormPresent);
         
         if(scormPresent){
             return errorResponse(req, res, 400, messages.SCORM_ALREADY_EXITS);
