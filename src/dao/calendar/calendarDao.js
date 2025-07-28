@@ -365,13 +365,23 @@ module.exports = {
   deleteByEventAndDate: async (eventId, occurrenceDate) => {
     return prisma.recurrence_exception.deleteMany({
       where: {
-       
           eventId,
           occurrence_date: new Date(occurrenceDate),
        
       },
     });
   },
+
+  
+//   deleteByEventAndDate: async (eventId, occurrenceDate) => {
+//   return prisma.recurrenceException.delete({
+//     where: {
+//       eventId_date: { eventId, 
+//                       occurrenceDate: new Date(occurrenceDate) 
+                    // }
+//     }
+//   });
+// }, 
 
   getRecurrenceExceptionsForEvents: async (eventIds) => {
     return prisma.recurrence_exception.findMany({

@@ -12,7 +12,14 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       data.course_id = courseId;
       delete data.courseName;
     }
-      const event = await calendarDao.createEvent(data);
+     const isRecurring = data.isRecurring || data.recurrenceRule;
+
+    let event;
+    if (isRecurring) {
+      event = await calendarDao.createRecurringEvent(data);
+    } else {
+      event = await calendarDao.createEvent(data);
+    }
       successResponse(req, res, event, 201, messages.RESOURCE_CREATED);
 
     } catch (err) {
