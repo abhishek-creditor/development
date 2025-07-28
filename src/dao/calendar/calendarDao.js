@@ -207,6 +207,15 @@ module.exports = {
     return prisma.event.delete({ where: { id: eventId } });
   },
 
+  getRecurrenceExceptionsByEventId: async (eventId) => {
+  return prisma.recurrence_exception.findMany({
+    where: { eventId },
+    include: {
+      event: true, 
+    },
+  });
+},
+
   getAllRecurringEvents: async () => {
     return prisma.event.findMany({
       where: {

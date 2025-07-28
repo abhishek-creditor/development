@@ -287,7 +287,22 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
 
     }
   },
+  
+  async getRecurrenceExceptionsByEventId(req, res) {
+  try {
+    const { eventId } = req.params;
 
+    const exceptions = await calendarDao.getRecurrenceExceptionsByEventId(eventId);
+    if (!exceptions || exceptions.length === 0) {
+      return errorResponse(req, res, 404, messages.RESOURCE_NOT_FOUND);
+    }
+
+    successResponse(req, res, exceptions, 200, messages.RESOURCE_FETCHED);
+  } catch (err) {
+    console.error('Error fetching recurrence exceptions:', err);
+    errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+},
     
   async addRecurrenceException(req, res) {
   try {

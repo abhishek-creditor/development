@@ -27,6 +27,7 @@ router.get('/groupevent/:groupId', accessTo('admin','instructor'),controller.get
 router.get('/course-event/:courseId',accessTo('admin','instructor'), controller.getEventsByCourse);
 
 //recurrence - exception(allows deleting any occurrence of recurring event)
+router.get('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.getRecurrenceExceptionsByEventId);
 router.post('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.addRecurrenceException);
 router.delete('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.deleteRecurrenceException);
 
