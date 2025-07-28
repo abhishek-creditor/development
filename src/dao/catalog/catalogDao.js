@@ -63,7 +63,8 @@ async function updateCatalog(catalogId, updateData) {
     data: {
       name: updateData.name,
       description: updateData.description,
-      updated_at: new Date()
+      updated_at: new Date(),
+      thumbnail : updateData.thumbnail
     }
   });
 }
