@@ -18,7 +18,7 @@ router.use(verifyToken);
 
 // Profile routes
 router.get('/getUserProfile', getUserProfile);
-router.patch('/updateUserProfile', updateUserProfile);
+router.put('/updateUserProfile', updateUserProfile);
 router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
 router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);

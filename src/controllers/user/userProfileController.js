@@ -25,7 +25,7 @@ const getUserProfile = async (req, res) => {
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { first_name, last_name, phone, location, bio } = req.body;
+    const { first_name, last_name, phone, location, bio, timezone } = req.body;
 
     // Check if user exists
     const userExist = await findUserById(userId);
@@ -40,6 +40,7 @@ const updateUserProfile = async (req, res) => {
     if (phone) updates.phone = phone;
     if (location) updates.location = location;
     if (bio) updates.bio = bio;
+    if (timezone) updates.timezone = timezone;
 
     // Check if any fields were provided for update
     if (Object.keys(updates).length === 0) {
