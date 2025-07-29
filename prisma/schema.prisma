@@ -764,7 +764,7 @@ model event {
   endTime                DateTime
   location               String?
   isRecurring            Boolean                    @default(false)
-  calendarType           CalendarType
+  calendarType           CalendarType?
   visibility             Visibility                 @default(PRIVATE)
 
   creatorId              String
@@ -1014,6 +1014,8 @@ model recurrence_exception{
  createdAt          DateTime      @default(now())
  UpdatedBy          String? 
  event              event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+ @@unique([eventId, occurrence_date])
  }
  
 
