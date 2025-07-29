@@ -268,6 +268,33 @@ const createModule = async (data) => {
   };
   
 
+const fetchAllUsersByCourseId = async(courseId) =>{
+  let fetchedusers = await prisma.user_course_access.findMany({
+    where : {
+      course_id : courseId
+    },
+    include : {
+      user : {
+        select : {
+          first_name: true,
+          last_name: true,
+          email: true,
+          image: true,
+          user_roles : {
+            select : {
+              role : true
+            }
+          }
+        },
+      }
+    }
+  })
+
+  return fetchedusers.map((userdata)=>{
+     return {user_id : userdata.user_id, user : userdata.user}
+  })
+}
+
 module.exports = {
   createCourse,
   editCourse,
@@ -278,5 +305,6 @@ module.exports = {
   getAllCourses,
   getUserCourses,
   getCourseById,
-  createModule
+  createModule,
+  fetchAllUsersByCourseId
 };

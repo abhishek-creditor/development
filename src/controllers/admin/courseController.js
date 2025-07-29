@@ -359,4 +359,21 @@ module.exports.createModule = async (req, res) => {
   };
 
 
+  module.exports.getAllUsersByCourse = async(req, res)=>{
+  try {
+    const { courseId } = req.params;
+
+    if (!courseId || typeof courseId !== 'string') {
+      return errorResponse(req, res, 400, 'Valid courseId is required');
+    }
+
+    let fetchedusers = await courseDAO.fetchAllUsersByCourseId(courseId);
+
+    return successResponse(req, res, fetchedusers , 200, messages.FETCHED_USERS);
+    } catch (error) {
+    console.error('Error getting users of the course:', error);
+    return errorResponse(req, res, 500, message.SERVER_ERROR);
+    }
+  }
+
   
