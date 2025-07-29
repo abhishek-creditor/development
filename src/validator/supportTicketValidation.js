@@ -1,13 +1,17 @@
 const Joi = require('joi');
-exports.createTicketValidation = Joi.object({
-  title: Joi.string().max(255).required(),
+
+const createTicketSchema = Joi.object({
+  subject: Joi.string().required(),
   description: Joi.string().required(),
-  student_id: Joi.string().uuid().required(),
-  status: Joi.string().valid('open', 'closed', 'pending').default('open'),
+  category: Joi.string().required(),
+  priority: Joi.string().valid("low", "medium", "high").optional()
 });
-exports.addReplyValidation = Joi.object({
-  ticket_id: Joi.string().uuid().required(),
+
+const addReplySchema = Joi.object({
   message: Joi.string().required(),
-  sender_id: Joi.string().uuid().required(),
-  sender_role: Joi.string().valid('student', 'admin', 'support').required(),
 });
+
+module.exports = {
+  createTicketSchema,
+  addReplySchema,
+};
