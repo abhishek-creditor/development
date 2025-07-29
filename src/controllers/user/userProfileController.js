@@ -21,6 +21,16 @@ const getUserProfile = async (req, res) => {
   }
 };
 
+// Get all users
+const getAllUsers = async (req, res) => {
+  try {
+    const users = await userProfileDao.getAllUsers();
+    return successResponse(req, res, users, 200, 'All users fetched successfully');
+  } catch (error) {
+    return errorResponse(req, res, 500, `Error fetching users: ${error.message}`);
+  }
+};
+
 // Update user profile
 const updateUserProfile = async (req, res) => {
   try {
@@ -156,6 +166,7 @@ const updateProfileImage = async (req, res) => {
 };
 
 module.exports = {
+  getAllUsers,
   getUserProfile,
   updateUserProfile,
   emailUpdate,
