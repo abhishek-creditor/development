@@ -358,6 +358,21 @@ module.exports.createModule = async (req, res) => {
     }
   };
 
+module.exports.deleteCourse = async (req, res)=>{
+    try {
+      const { courseId } = req.params;
+
+      if (!courseId || typeof courseId !== 'string') {
+        return errorResponse(req, res, 400, 'Valid courseId is required');
+      }
+
+      let deletedCourse = await courseDAO.deleteCourse(courseId);
+      return successResponse(req, res, deletedCourse , 200, messages.DELETED_COURSE);
+  } catch (error) {
+      console.error('Error deleting course:', error);
+      return errorResponse(req, res, 500, message.SERVER_ERROR);
+  }
+}
 
   module.exports.getAllUsersByCourse = async(req, res)=>{
   try {

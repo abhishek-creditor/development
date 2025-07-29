@@ -295,6 +295,15 @@ const fetchAllUsersByCourseId = async(courseId) =>{
   })
 }
 
+
+const deleteCourse = async(courseId)=>{
+  return await prisma.courses.delete({
+    where : {
+      id : courseId,
+    }
+  })
+}
+
 module.exports = {
   createCourse,
   editCourse,
@@ -307,4 +316,5 @@ module.exports = {
   getCourseById,
   createModule,
   fetchAllUsersByCourseId
+  ,deleteCourse
 };
