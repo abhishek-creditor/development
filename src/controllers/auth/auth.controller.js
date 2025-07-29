@@ -1,5 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const fs = require('fs');
+const xlsx = require('xlsx');
 const {
   generateToken,
   clearToken,
@@ -17,12 +19,97 @@ const {
 } = require("../../dao/auth/auth.js");
 const crypto = require("crypto");
 
+const { userUnifiedSchema} = require('../../validator/userAuthValidate.js')
+
 const { sendMail } = require('../../utils/mail.js');
+const activityDao = require('../../dao/activity/activityDao.js');
+
+// Create single or multiple users by admin
+async function createUsersByAdmin(req, res) {
+  try {
+    let users = [];
+    if (req.file) {
+      const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      users = xlsx.utils.sheet_to_json(sheet);
+      console.log(users);
+      
+    }
+    
+    else if (Array.isArray(req.body)) {
+      users = req.body;
+    } else if (typeof req.body === 'object') {
+      users = [req.body];
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid input format' });
+    }
+
+    const createdUsers = [];
+    const failedUsers = [];
+
+    for (const user of users) {
+      try {
+        const { error } = userUnifiedSchema.validate(user);
+        if (error) throw new Error(error.details[0].message);
+
+        const hashedPassword = await bcrypt.hash(user.password, 10);
+
+        const newUser = await createUser({
+          ...user,
+          password: hashedPassword,
+          auth_provider: 'local',
+          provider_id: null,
+          role: 'user', 
+        });
+
+        createdUsers.push(newUser);
+        const emailSubject = 'Welcome to LMS Portal';
+const emailBody = `
+Hi ${user.first_name || 'User'},
+
+Your LMS account has been created successfully.
+
+Email: ${user.email}
+Password: ${user.password}
+
+
+Please login and change your password after first login.
+
+Thanks,
+LMS Team
+`;
+
+await sendMail(user.email, emailSubject, emailBody);
+        
+      } catch (err) {
+        failedUsers.push({
+          email: user?.email || 'unknown',
+          error: err.message,
+        });
+      }
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Users created: ${createdUsers.length}, Failed: ${failedUsers.length}`,
+      data: createdUsers,
+      failed: failedUsers,
+    });
+
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: err.message,
+    });
+  }
+}
 
 
 const registerUser = async (req, res) => {
   try {
     const { email, phone } = req.body;
+    console.log(new Date().toLocaleTimeString());    
     // Check if email is provided
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
@@ -47,7 +134,7 @@ const registerUser = async (req, res) => {
 
     // Generate secure OTP
     const otp = crypto.randomInt(100000, 999999).toString();
-    await storeOTP(email, otp, 300); // 5 minutes TTL
+    storeOTP(email, otp, 300); // 5 minutes TTL
 
     // Send OTP
     await sendMail(email,`OTP Verification`, `Your OTP for email verification is ${otp}` );
@@ -129,39 +216,6 @@ const resendOtp = async (req, res) => {
   return res.status(201).json({ message: `otp sent at mail :- ${email}` });
 };
 
-// const loginUser = async (req, res) => {
-//   try {
-//     const { email, password } = req.body;
-
-//     const existingUser = await findByEmail(email);
-
-//     if (existingUser) {
-//       const isCorrectPssword = await bcrypt.compare(
-//         password,
-//         existingUser.password
-//       );
-//       if (isCorrectPssword) {
-//         const token = generateToken(res, existingUser);
-//         return res.status(200).json({
-//           success: true,
-//           token: token,
-//           message: "User logged in and token added !",
-//         });
-//       } else {
-//         return res.status(400).json({
-//           message: `login credentials does not match`,
-//         });
-//       }
-//     }
-//     return res.status(400).json({
-//       message: `User does not exists with email ${email}, please register`,
-//     });
-//   } catch (error) {
-//     console.log(`Error on registration: `, error);
-//     return res.status(500).json({ message: "Internal server error", error });
-//   }
-// };
-
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -194,6 +248,13 @@ const loginUser = async (req, res) => {
       last_name: existingUser.last_name,
       phone: existingUser.phone,
       gender: existingUser.gender,
+    });
+
+
+    await activityDao.logActivity({
+      userId: existingUser.id,
+      action: 'USER_LOGIN',
+      targetId: existingUser.id,
     });
 
     return res.status(200).json({
@@ -251,10 +312,10 @@ const resetPassword = async (req, res) => {
     const { password } = req.body;
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    //const hashedPassword = await bcrypt.hash(password, 10);
 
     // Update password
-    const updatedUser = await updatePassword(email, hashedPassword);
+    const updatedUser = await updatePassword(email, password);
 
     if (!updatedUser) {
       return res.status(500).json({ message: "Error updating password" });
@@ -277,4 +338,5 @@ module.exports = {
   resetPassword,
   verifyOtp,
   resendOtp,
+  createUsersByAdmin,
 };
