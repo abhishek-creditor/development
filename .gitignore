@@ -3,5 +3,3 @@ node_modules/
 tmp
 package-lock.json
 
-.git.sh
-.prisma.sh
