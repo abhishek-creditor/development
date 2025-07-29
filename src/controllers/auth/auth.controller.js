@@ -59,7 +59,7 @@ async function createUsersByAdmin(req, res) {
           password: hashedPassword,
           auth_provider: 'local',
           provider_id: null,
-          role: 'user', 
+          role: user.role || 'user', // Default to 'user' if not provided
         });
 
         createdUsers.push(newUser);
