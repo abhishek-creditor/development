@@ -351,15 +351,16 @@ module.exports = {
     return course ? course.id : null;
   },
 
-  findByEventAndDate: async (eventId, occurrenceDate) => {
-    return prisma.recurrence_exception.findFirst({
-      where: {
-          eventId,
-          occurrence_date: new Date(occurrenceDate),
-        
+ findByEventAndDate: async (eventId, occurrenceDate) => {
+  return prisma.recurrence_exception.findUnique({
+    where: {
+      eventId_occurrence_date: {
+        eventId,
+        occurrence_date: new Date(occurrenceDate),
       },
-    });
-  },
+    },
+  });
+},
 
   create: async ({ eventId, occurrenceDate, updated_by }) => {
     return prisma.recurrence_exception.create({
@@ -371,26 +372,27 @@ module.exports = {
     });
   },
 
-  deleteByEventAndDate: async (eventId, occurrenceDate) => {
-    return prisma.recurrence_exception.deleteMany({
-      where: {
-          eventId,
-          occurrence_date: new Date(occurrenceDate),
+  // deleteByEventAndDate: async (eventId, occurrenceDate) => {
+  //   return prisma.recurrence_exception.deleteMany({
+  //     where: {
+  //         eventId,
+  //         occurrence_date: new Date(occurrenceDate),
        
-      },
-    });
-  },
+  //     },
+  //   });
+  // },
 
   
-//   deleteByEventAndDate: async (eventId, occurrenceDate) => {
-//   return prisma.recurrenceException.delete({
-//     where: {
-//       eventId_date: { eventId, 
-//                       occurrenceDate: new Date(occurrenceDate) 
-                    // }
-//     }
-//   });
-// }, 
+ deleteByEventAndDate: async (eventId, occurrenceDate) => {
+  return prisma.recurrence_exception.delete({
+    where: {
+      eventId_occurrence_date: {
+        eventId,
+        occurrence_date: new Date(occurrenceDate),
+      }
+    }
+  });
+},
 
   getRecurrenceExceptionsForEvents: async (eventIds) => {
     return prisma.recurrence_exception.findMany({

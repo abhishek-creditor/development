@@ -129,6 +129,7 @@ module.exports = {
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
+  EXCEPTION_FETCHED_SUCCESSFULLY:"Exception fetched successfully",
   
 
 
@@ -263,7 +264,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  OCCURENCE_DATE_REQUIRED :"occurrenceDate is required",
  EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
  EXCEPTION_NOT_FOUND : "exception not found to delete",
- 
+ RESOURCE_NOT_FOUND: "Resouce not found",
 
 
   // Validation messages

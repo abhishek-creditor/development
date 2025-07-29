@@ -22,9 +22,9 @@ const { generateToken, verifyResetToken } = require("../../helpers/auth/auth.fun
 // router.post("/createUserByAdmin",createUsersByAdmin);
 router.post('/admin/create-users', upload.single('file'), createUsersByAdmin);
 
-// router.post("/registerUser", registerUser);
-// router.post("/verify-otp", verifyOtp);
-// router.post("/resend-otp", resendOtp);
+router.post("/registerUser", registerUser);
+router.post("/verify-otp", verifyOtp);
+router.post("/resend-otp", resendOtp);
 router.post("/login", loginUser);
 router.get("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
