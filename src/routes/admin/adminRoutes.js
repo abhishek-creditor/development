@@ -15,6 +15,7 @@ router.get('/getAllCourses', courseController.getAllCoursesController);
 router.get('/getCourseById/:id', courseController.getCourseByIdController);
 router.post('/addLearnerToCourse', courseController.addLearnerToCourse);
 router.get('/:courseId/getAllUsersByCourseId', courseController.getAllUsersByCourse);
+router.delete('/:courseId/delete', courseController.deleteCourse);
 
 
 

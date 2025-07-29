@@ -118,7 +118,7 @@ module.exports = {
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
   FETCHED_USERS: "All the users of course are fetched sucessfully",
-
+  DELETED_COURSE: "The course deleted successfully",
 
 
 
