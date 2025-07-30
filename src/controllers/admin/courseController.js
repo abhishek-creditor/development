@@ -323,23 +323,23 @@ module.exports.addAdminController = async (req, res) => {
 module.exports.getUserCoursesController = async (req, res) => {
   try {
     const userId = req.user.id;
-    const cacheKey = `user-courses:${userId}`;
+    // const cacheKey = `user-courses:${userId}`;
 
-    console.log('Redis status:', await redisClient.ping());
+    // console.log('Redis status:', await redisClient.ping());
 
-    const redisData = await redisClient.get(cacheKey);
+    // const redisData = await redisClient.get(cacheKey);
 
-    if (redisData) {
-      const courses = JSON.parse(redisData);
-      if (Array.isArray(courses) && courses.length > 0) {
-        console.log('Cache hit for user:', userId);
-        return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
-      } else {
-        console.log('Cached data invalid or empty:', courses);
-      }
-    } else {
-      console.log('Cache miss for user:', userId);
-    }
+    // if (redisData) {
+    //   const courses = JSON.parse(redisData);
+    //   if (Array.isArray(courses) && courses.length > 0) {
+    //     console.log('Cache hit for user:', userId);
+    //     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
+    //   } else {
+    //     console.log('Cached data invalid or empty:', courses);
+    //   }
+    // } else {
+    //   console.log('Cache miss for user:', userId);
+    // }
 
     if (!userId || typeof userId !== 'string') {
       return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
@@ -350,12 +350,12 @@ module.exports.getUserCoursesController = async (req, res) => {
 
     const courses = await courseDAO.getUserCourses(userId);
 
-    if (courses.length > 0) {
-      await redisClient.setEx(cacheKey, 3600, JSON.stringify(courses)); // 1-hour TTL
-      console.log(`Cache stored for ${cacheKey}`);
-    } else {
-      console.log('No courses to cache for user:', userId);
-    }
+    // if (courses.length > 0) {
+    //   await redisClient.setEx(cacheKey, 3600, JSON.stringify(courses)); // 1-hour TTL
+    //   console.log(`Cache stored for ${cacheKey}`);
+    // } else {
+    //   console.log('No courses to cache for user:', userId);
+    // }
 
     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
   } catch (error) {
