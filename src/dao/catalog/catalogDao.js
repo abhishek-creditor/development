@@ -21,10 +21,30 @@ async function getCoursesInCatalog(catalogId) {
   });
 }
 
+async function createCatalog({ name, description, thumbnail, courseIds }) {
+  return await prisma.$transaction(async (tx) => {
+    const catalog = await tx.catalogs.create({
+      data: {
+        name,
+        description,
+        thumbnail,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+    if (courseIds.length > 0) {
+      const links = courseIds.map((courseId) => ({
+        catalog_id: catalog.id,
+        course_id: courseId,
+        created_at: new Date(),
+      }));
 
-async function createCatalog(data) {
-  return await prisma.catalogs.create({
-    data,
+      await tx.catalog_courses.createMany({
+        data: links,
+        skipDuplicates: true, 
+      });
+    }
+    return catalog;
   });
 }
 

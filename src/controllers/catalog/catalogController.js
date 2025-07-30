@@ -91,7 +91,6 @@ async function removeCoursesFromCatalog(req, res) {
     if (!courseIds || !Array.isArray(courseIds) || courseIds.length === 0) {
       return errorResponse(req, res, 400, messages.COURSE_IDS_REQUIRED);
     }
-
     try {
       await catalogDao.removeCoursesFromCatalog(catalogId, courseIds);
       return successResponse(req, res, null, 200, messages.COURSES_REMOVED_FROM_CATALOG);
@@ -114,11 +113,13 @@ async function createCatalog(req, res) {
     if (error) {
       return errorResponse(req, res, 400, error.details[0].message);
     }
-
-    const { name, description, thumbnail  } = value;
-
-    const newCatalog = await catalogDao.createCatalog({ name, description, thumbnail });
-
+    const { name, description, thumbnail, courseIds = [] } = value;
+    const newCatalog = await catalogDao.createCatalog({
+      name,
+      description,
+      thumbnail,
+      courseIds,
+    });
     return successResponse(req, res, { catalog: newCatalog }, 201, messages.CATALOG_CREATED);
   } catch (err) {
     console.error(err);
