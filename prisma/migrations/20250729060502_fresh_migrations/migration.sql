@@ -466,7 +466,6 @@ CREATE TABLE "contactus" (
     "id" TEXT NOT NULL,
     "first_name" VARCHAR(50) NOT NULL,
     "last_name" VARCHAR(50) NOT NULL,
-    "phone" VARCHAR(20) NOT NULL,
     "email" VARCHAR(100) NOT NULL,
     "message" VARCHAR(300) NOT NULL,
     "created_at" TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP,
@@ -715,7 +714,7 @@ CREATE TABLE "event" (
     "endTime" TIMESTAMP(3) NOT NULL,
     "location" TEXT,
     "isRecurring" BOOLEAN NOT NULL DEFAULT false,
-    "calendarType" "CalendarType" NOT NULL,
+    "calendarType" "CalendarType",
     "visibility" "Visibility" NOT NULL DEFAULT 'PRIVATE',
     "creatorId" TEXT NOT NULL,
     "updatedBy" VARCHAR(150),
@@ -1210,6 +1209,9 @@ CREATE INDEX "user_course_progress_course_id_idx" ON "user_course_progress"("cou
 
 -- CreateIndex
 CREATE UNIQUE INDEX "user_course_progress_user_id_course_id_key" ON "user_course_progress"("user_id", "course_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "recurrence_exception_eventId_occurrence_date_key" ON "recurrence_exception"("eventId", "occurrence_date");
 
 -- AddForeignKey
 ALTER TABLE "user_roles" ADD CONSTRAINT "user_roles_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
