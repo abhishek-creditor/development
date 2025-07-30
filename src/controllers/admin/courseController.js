@@ -370,7 +370,7 @@ module.exports.deleteCourse = async (req, res)=>{
       return successResponse(req, res, deletedCourse , 200, messages.DELETED_COURSE);
   } catch (error) {
       console.error('Error deleting course:', error);
-      return errorResponse(req, res, 500, message.SERVER_ERROR);
+      return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
 
@@ -401,7 +401,7 @@ module.exports.unenrollUser = async(req, res)=>{
     
   }catch(error){
     console.error('Error in unenrolling the user:', error);
-    return errorResponse(req, res, 500, message.SERVER_ERROR);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
 
@@ -418,7 +418,7 @@ module.exports.unenrollUser = async(req, res)=>{
     return successResponse(req, res, fetchedusers , 200, messages.FETCHED_USERS);
     } catch (error) {
     console.error('Error getting users of the course:', error);
-    return errorResponse(req, res, 500, message.SERVER_ERROR);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
     }
   }
 
