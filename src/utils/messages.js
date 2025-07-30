@@ -117,6 +117,8 @@ module.exports = {
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
+  SCORM_UPDATED_SUCCESSFULLY:"Scorm update successfully",
+  SCORM_DELETED_SUCCESSFULLY:"Scorm deleted successfully",
   
 
 
@@ -230,6 +232,8 @@ module.exports = {
   ATTEMPT_NOT_FOUND: 'Attempt not found',
   COURSE_IDS_REQUIRED: 'Course IDs are required',
   CATALOG_ID_REQUIRED: 'Catalog ID is required',
+  FAILED_TO_DELETE_SCORM:'Failed to delete SCORM package',
+  INVALID_FILE:"Invalid file",
    
 
 

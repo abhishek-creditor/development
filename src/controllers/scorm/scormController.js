@@ -1,7 +1,9 @@
-const { createResource, updateResourceUrl } = require('../../dao/scorm/scormDao');
+const { createResource, updateResourceUrl,deleteResource } = require('../../dao/scorm/scormDao');
 const { extractScorm, getLaunchFile } = require('../../utils/scorm')
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
+const path = require('path');
+const fs = require('fs');
 
 //CREATE SCORM
 async function createResourceController(req, res) {
@@ -38,7 +40,29 @@ async function createResourceController(req, res) {
     }
 
 }
+
+const deleteScorm = async(req,res)=>{
+    try{
+        const{id}=req.params;
+      const scormPath = path.join('C:/scorm_uploads', id);
+      if (fs.existsSync(scormPath)) {
+      fs.rmSync(scormPath, { recursive: true, force: true });
+    }
+    await deleteResource(id);
+    return successResponse(req, res,{} ,200, messages.SCORM_DELETED_SUCCESSFULLY);
+}
+    catch(err){
+        console.error('Error deleting SCORM:', err.message);
+    return errorResponse(req, res, 500, messages.FAILED_TO_DELETE_SCORM);
+    }
+    
+}
+
+
+
+
 module.exports = {
     createResourceController,
+    deleteScorm,
 }
 

@@ -21,8 +21,15 @@ return await prisma.resource.update({
 })
 }
 
+async function deleteResource(id){
+    return await prisma.resource.delete({
+        where:{id},
+    })
+}
+
 
 module.exports = {
     createResource,
-    updateResourceUrl
+    updateResourceUrl,
+    deleteResource,
 }
