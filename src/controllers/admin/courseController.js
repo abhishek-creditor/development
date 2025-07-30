@@ -150,31 +150,94 @@ module.exports.editCourseController = async (req, res) => {
 
 
 
+// module.exports.addInstructorController = async (req, res) => {
+//   try {
+//     const { courseId } = req.params;
+//     const { instructorIds } = req.body;
+
+//     if (!courseId || typeof courseId !== 'string') {
+//       return errorResponse(req, res, 400, 'Valid courseId is required.');
+//     }
+
+//     const validInput =
+//       typeof instructorIds === 'string' ||
+//       (Array.isArray(instructorIds) && instructorIds.every(id => typeof id === 'string'));
+
+//     if (!validInput) {
+//       return errorResponse(req, res, 400, 'instructorIds must be a string or an array of strings.');
+//     }
+
+//     const result = await courseDAO.addInstructorsToCourse(courseId, instructorIds);
+//     return successResponse(req, res, { added: result.count }, 201, messages.INSTRUCTOR_ADDED_SUCCESSFULLY);
+//   } catch (error) {
+//     console.error('Controller Error - addInstructorController:', error);
+//     return errorResponse(req, res, 500, messages.SERVER_ERROR);
+//   }
+// };
+
+
 module.exports.addInstructorController = async (req, res) => {
   try {
-    const { courseId } = req.params;
-    const { instructorIds } = req.body;
+    const courseId = req.params.courseId;
+    const { instructorIds, isPrimary = false } = req.body;
 
-    if (!courseId || typeof courseId !== 'string') {
-      return errorResponse(req, res, 400, 'Valid courseId is required');
+    // Input validation
+    if (!courseId) {
+      return res.status(400).json({ error: 'Invalid course ID' });
     }
-    if (!instructorIds || (typeof instructorIds !== 'string' && !Array.isArray(instructorIds))) {
-      return errorResponse(req, res, 400, 'instructorIds must be a string or array');
+    if (!Array.isArray(instructorIds) || instructorIds.length === 0) {
+      return res.status(400).json({ error: 'instructorIds must be a non-empty array' });
     }
 
-    const result = await courseDAO.addInstructorsToCourse(courseId, instructorIds);
+    // Validate users and their roles
+    const users = await courseDAO.getValidInstructors(instructorIds);
+    if (users.length !== instructorIds.length) {
+      return res.status(400).json({ error: 'One or more user IDs are invalid' });
+    }
 
-    const instructorCount = result.count;
-    return successResponse(req, res, { count: instructorCount }, 201, messages.INSTRUCTOR_ADDED_SUCCESSFULLY);
+    for (const user of users) {
+      const isInstructor = user.user_roles.some((role) =>( role.role === 'instructor' || role.role === 'admin'));
+      if (!isInstructor) {
+        return res.status(400).json({ error: `User ${user.id} is not an instructor or admin` });
+      }
+    }
+
+    // Check for existing instructors
+    const existingInstructors = await courseDAO.getExistingInstructors(courseId, instructorIds);
+    if (existingInstructors.length > 0) {
+      const existingIds = existingInstructors.map((i) => i.user_id);
+      return res.status(409).json({
+        error: `Users ${existingIds.join(', ')} are already instructors for this course`,
+      });
+    }
+
+    // Check for existing admins
+    const existingAdmins = await courseDAO.getExistingAdmins(courseId, instructorIds);
+    if (existingAdmins.length > 0) {
+      const adminIds = existingAdmins.map((a) => a.user_id);
+      return res.status(409).json({
+        error: `Users ${adminIds.join(', ')} are already admins for this course`,
+      });
+    }
+
+    // Check for existing primary instructor if isPrimary is true
+    if (isPrimary) {
+      const primaryInstructor = await courseDAO.getPrimaryInstructor(courseId);
+      if (primaryInstructor) {
+        return res.status(409).json({ error: 'A primary instructor already exists for this course' });
+      }
+    }
+
+    // Add instructors
+    await courseDAO.addInstructorsToCourse(courseId, instructorIds, isPrimary);
+
+    return res.status(201).json({ message: 'Instructors added successfully' });
   } catch (error) {
-    console.error('Error adding instructors:', error);
-    const message =
-      process.env.NODE_ENV === 'development'
-        ? error.message
-        : messages.SERVER_ERROR;
-    return errorResponse(req, res, 500, message);
+    console.error(error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 };
+
 
 
 module.exports.addLearnerToCourse = async (req,res) => {
@@ -209,30 +272,52 @@ module.exports.addLearnerToCourse = async (req,res) => {
 
 module.exports.addAdminController = async (req, res) => {
   try {
-    const { courseId } = req.params;
+    const courseId = req.params.courseId;
     const { adminIds } = req.body;
 
-    if (!courseId || typeof courseId !== 'string') {
-      return errorResponse(req, res, 400, 'Valid courseId is required');
+    if (!courseId) {
+      return res.status(400).json({ error: 'Invalid course ID' });
     }
-    if (!adminIds || (typeof adminIds !== 'string' && !Array.isArray(adminIds))) {
-      return errorResponse(req, res, 400, 'admin must be a string or array');
+    if (!Array.isArray(adminIds) || adminIds.length === 0) {
+      return res.status(400).json({ error: 'adminIds must be a non-empty array' });
     }
 
-    const result = await courseDAO.addAdminToCourse(courseId, adminIds);
+    const users = await courseDAO.getValidAdmins(adminIds);
+    if (users.length !== adminIds.length) {
+      return res.status(400).json({ error: 'One or more user IDs are invalid' });
+    }
 
-    const AdminCount = result.count;
-    return successResponse(req, res, { count: AdminCount }, 201, messages.ADMIN_ADDED_SUCCESSFULLY);
+    for (const user of users) {
+      const isAdmin = user.user_roles.some((role) => (role.role === 'admin' || role.role === 'instructor'));
+      if (!isAdmin) {
+        return res.status(400).json({ error: `User ${user.id} is not an admin or instructor` });
+      }
+    }
+
+    const existingAdmins = await courseDAO.getExistingAdmins(courseId, adminIds);
+    if (existingAdmins.length > 0) {
+      const existingIds = existingAdmins.map((a) => a.user_id);
+      return res.status(409).json({
+        error: `Users ${existingIds.join(', ')} are already admins for this course`,
+      });
+    }
+
+    const existingInstructors = await courseDAO.getExistingInstructors(courseId, adminIds);
+    if (existingInstructors.length > 0) {
+      const instructorIds = existingInstructors.map((i) => i.user_id);
+      return res.status(409).json({
+        error: `Users ${instructorIds.join(', ')} are already instructors for this course`,
+      });
+    }
+
+    await courseDAO.addAdminsToCourse(courseId, adminIds);
+
+    return res.status(201).json({ message: 'Admins added successfully' });
   } catch (error) {
-    console.error('Error adding admin:', error);
-    const message =
-      process.env.NODE_ENV === 'development'
-        ? error.message
-        : messages.SERVER_ERROR;
-    return errorResponse(req, res, 500, message);
+    console.error(error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 };
-
 
 
 module.exports.getUserCoursesController = async (req, res) => {
@@ -358,4 +443,36 @@ module.exports.createModule = async (req, res) => {
     }
   };
 
+module.exports.deleteCourse = async (req, res)=>{
+    try {
+      const { courseId } = req.params;
+
+      if (!courseId || typeof courseId !== 'string') {
+        return errorResponse(req, res, 400, 'Valid courseId is required');
+      }
+
+      let deletedCourse = await courseDAO.deleteCourse(courseId);
+      return successResponse(req, res, deletedCourse , 200, messages.DELETED_COURSE);
+  } catch (error) {
+      console.error('Error deleting course:', error);
+      return errorResponse(req, res, 500, message.SERVER_ERROR);
+  }
+}
+
+  module.exports.getAllUsersByCourse = async(req, res)=>{
+  try {
+    const { courseId } = req.params;
+
+    if (!courseId || typeof courseId !== 'string') {
+      return errorResponse(req, res, 400, 'Valid courseId is required');
+    }
+
+    let fetchedusers = await courseDAO.fetchAllUsersByCourseId(courseId);
+
+    return successResponse(req, res, fetchedusers , 200, messages.FETCHED_USERS);
+    } catch (error) {
+    console.error('Error getting users of the course:', error);
+    return errorResponse(req, res, 500, message.SERVER_ERROR);
+    }
+  }
 
