@@ -374,6 +374,37 @@ module.exports.deleteCourse = async (req, res)=>{
   }
 }
 
+module.exports.unenrollUser = async(req, res)=>{
+  try{
+    const { courseId } = req.params;
+    const {userId } = req.body;
+
+    if (!courseId || typeof courseId !== 'string') {
+        return errorResponse(req, res, 400, 'Valid courseId is required');
+    }
+
+    if (!userId || typeof userId !== 'string') {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+    }
+
+    const checkUser = await courseDAO.userExist(userId);
+    if (!checkUser) return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+
+    let userRemoved = await courseDAO.unenrollUser(courseId, userId);
+
+    const cacheKey = `user-courses:${userId}`;
+    console.log('Redis status:', await redisClient.ping());
+    await redisClient.del(cacheKey);
+    console.log("Cache deleted for key: ", cacheKey);
+    
+    return successResponse(req, res, userRemoved, 200, messages.USER_UNENROLLED);
+    
+  }catch(error){
+    console.error('Error in unenrolling the user:', error);
+    return errorResponse(req, res, 500, message.SERVER_ERROR);
+  }
+}
+
   module.exports.getAllUsersByCourse = async(req, res)=>{
   try {
     const { courseId } = req.params;
@@ -391,4 +422,3 @@ module.exports.deleteCourse = async (req, res)=>{
     }
   }
 
-  

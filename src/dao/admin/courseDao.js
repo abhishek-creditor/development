@@ -304,6 +304,17 @@ const deleteCourse = async(courseId)=>{
   })
 }
 
+const unenrollUser = async(courseId, userId)=>{
+  return await prisma.user_course_access.delete({
+    where : {
+      user_id_course_id: {
+        user_id : userId,
+        course_id : courseId
+       }
+    }
+  })
+}
+
 module.exports = {
   createCourse,
   editCourse,
@@ -317,4 +328,5 @@ module.exports = {
   createModule,
   fetchAllUsersByCourseId
   ,deleteCourse
+  ,unenrollUser
 };
