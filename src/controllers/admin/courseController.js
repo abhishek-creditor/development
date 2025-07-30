@@ -455,7 +455,7 @@ module.exports.deleteCourse = async (req, res)=>{
       return successResponse(req, res, deletedCourse , 200, messages.DELETED_COURSE);
   } catch (error) {
       console.error('Error deleting course:', error);
-      return errorResponse(req, res, 500, message.SERVER_ERROR);
+      return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }
 }
 
