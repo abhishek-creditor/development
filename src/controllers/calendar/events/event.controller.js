@@ -331,5 +331,28 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
     return errorResponse(req,res,500,messages.SERVER_ERROR);
   }
   },
+ 
+  async getCancelledEventsForUser(req, res){
+  const userId = req.user?.id;
+  const { startTime, endTime } = req.query;
+  if (!startTime || !endTime) {
+    return errorResponse(req,res, 400, messages.START_AND_END_TIME_REQUIRED);
+  }
+
+  try {
+    const cancelledEvents = await calendarDao.getCancelledEventsForUser(
+      userId,
+      new Date(startTime),
+      new Date(endTime)
+    );
+
+   return successResponse(req,res, cancelledEvents ,200, messages.CANCELLED_EVENT_FETCHED);
+
+  } catch (err) {
+    console.error(' Error fetching cancelled events:', err);
+    return errorResponse(req,res, 500, messages.SERVER_ERROR);
+
+  }
+}
 
   };

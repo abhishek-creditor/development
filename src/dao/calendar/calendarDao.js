@@ -416,6 +416,42 @@ module.exports = {
       },
     });
   },
+  getCancelledEventsForUser: async (userId, startTime, endTime) => {
+  return prisma.recurrence_exception.findMany({
+    
+    where: {
+      occurrence_date: {
+     gte: startTime,   // only wrap once
+     lte: endTime,
+      },
+      event: {
+        course_id: { not: null },
+        course: {
+          user_course_access: {
+            some: {
+              user_id: userId,
+            },
+          },
+        },
+      },
+    },
+    include: {
+      event: {
+        select: {
+          id: true,
+          title: true,
+          startTime: true,
+          course: {
+            select: {
+              id: true,
+              title: true,
+            },
+          },
+        },
+      },
+    },
+  });
+  },
 
  
   listEvents,

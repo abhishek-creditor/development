@@ -11,8 +11,6 @@ router.post('/',accessTo('admin','instructor'),controller.createEvent);
 // Get Events (with optional filters)
 router.get('/', controller.getAllEvents); //accessTo('user','admin','instructor')
 
-// Get Event by ID
-router.get('/:id',accessTo('admin','instructor'), controller.getEventById);
 
 // Update Event
 router.patch('/:id',accessTo('admin','instructor'), controller.updateEvent);
@@ -31,6 +29,9 @@ router.get('/:eventId/recurrence-exception',accessTo('admin','instructor'),contr
 router.post('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.addRecurrenceException);
 router.delete('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.deleteRecurrenceException);
 
+router.get('/cancelledevents', controller.getCancelledEventsForUser);
+
+
 
 // routes for management of complex tasks - not to be used by users
 router.post('/recurring', accessTo('admin','instructor'),controller.createRecurringEvent);
@@ -38,6 +39,10 @@ router.delete('/recurring/:id', controller.deleteRecurringEvent);
 router.get('/recurring',accessTo('admin','instructor'), controller.getAllRecurringEvents);
 router.get('/:id/recurrence', accessTo('admin','instructor'),controller.getRecurrenceRule);
 router.patch('/recurring/:id', accessTo('admin','instructor'),controller.updateRecurringEvent);
+
+
+// Get Event by ID(dynamic route)
+router.get('/:id',accessTo('admin','instructor'), controller.getEventById);
 
 // Uncomment for export support(future scope)
 // router.get('/:id/export', controller.exportICalaccessTo('admin','instructor'));
