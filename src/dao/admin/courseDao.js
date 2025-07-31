@@ -216,6 +216,7 @@ const getUserCourses = async (userId) => {
               status: 'ACTIVE',
             }
           },
+          course_status : 'PUBLISHED',
         },
         // include: {
         //   user_course_access: true,
