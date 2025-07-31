@@ -64,11 +64,25 @@ const viewModule = async(req, res)=>{
 const getModulesByCourseId = async (req, res) => {
   try {
     const { courseid } = req.params;
-
+    const userId  = req.user.id;
+    
     if (!courseid) {
       return errorResponse(req, res, 400, messages.COURSE_ID_REQUIRED);
     }
-    const modules = await modulesDao.fetchModulesWithResourceUrl(courseid);
+
+    if (!userId || typeof userId !== 'string') {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+    }
+    
+    let modules;
+    const {role} = await modulesDao.getUserRole(userId);
+    
+    if (role == "user"){
+      modules = await modulesDao.fetchPublishedModules(courseid);
+    }else if(role ==  "instructor" || role ==  "admin" ){
+      modules = await modulesDao.fetchModulesWithResourceUrl(courseid);
+    }
+    
     return successResponse(req, res, modules, 200, messages.FETCH_ALL_MODULES_SUCCESS);
   } catch (error) {
     console.error('Error fetching modules:', error);

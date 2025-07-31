@@ -86,7 +86,45 @@ const fetchModulesWithResourceUrl = async (courseid) => {
   return result;
 };
 
+const fetchPublishedModules = async (courseid) => {
+  const modules = await prisma.modules.findMany({
+    where: { course_id: courseid, module_status : 'PUBLISHED' },
+    orderBy: { order: 'asc' },
+  });
+
+  const result = [];
+
+  for (const module of modules) {
+    const resource = await prisma.resource.findFirst({
+      where: { module_id: module.id },
+      select: { 
+        id : true,
+        url: true,
+       }
+    });
+
+    result.push({
+      ...module,
+      resource_id : resource?.id || null,
+      resource_url: resource?.url || null,
+    });
+  }
+
+  return result;
+};
+
+const getUserRole = async(userId)=>{
+    return await prisma.user_roles.findFirst({
+      where : {
+        user_id : userId
+      },
+      select : {
+        role : true,
+      }
+    })
+}
 
 module.exports = {
    fetchModulesWithResourceUrl, createmodule, editModule , deleteModule, fetchmodule
+   , fetchPublishedModules , getUserRole
 };
