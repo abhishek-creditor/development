@@ -179,9 +179,8 @@ module.exports.editCourseController = async (req, res) => {
 module.exports.addInstructorController = async (req, res) => {
   try {
     const courseId = req.params.courseId;
-    const { instructorIds, isPrimary = false } = req.body;
+    const { instructorIds } = req.body;
 
-    // Input validation
     if (!courseId) {
       return res.status(400).json({ error: 'Invalid course ID' });
     }
@@ -189,7 +188,6 @@ module.exports.addInstructorController = async (req, res) => {
       return res.status(400).json({ error: 'instructorIds must be a non-empty array' });
     }
 
-    // Validate users and their roles
     const users = await courseDAO.getValidInstructors(instructorIds);
     if (users.length !== instructorIds.length) {
       return res.status(400).json({ error: 'One or more user IDs are invalid' });
@@ -202,7 +200,6 @@ module.exports.addInstructorController = async (req, res) => {
       }
     }
 
-    // Check for existing instructors
     const existingInstructors = await courseDAO.getExistingInstructors(courseId, instructorIds);
     if (existingInstructors.length > 0) {
       const existingIds = existingInstructors.map((i) => i.user_id);
@@ -211,7 +208,6 @@ module.exports.addInstructorController = async (req, res) => {
       });
     }
 
-    // Check for existing admins
     const existingAdmins = await courseDAO.getExistingAdmins(courseId, instructorIds);
     if (existingAdmins.length > 0) {
       const adminIds = existingAdmins.map((a) => a.user_id);
@@ -220,16 +216,14 @@ module.exports.addInstructorController = async (req, res) => {
       });
     }
 
-    // Check for existing primary instructor if isPrimary is true
-    if (isPrimary) {
-      const primaryInstructor = await courseDAO.getPrimaryInstructor(courseId);
-      if (primaryInstructor) {
-        return res.status(409).json({ error: 'A primary instructor already exists for this course' });
-      }
-    }
+    // if (isPrimary) {
+    //   const primaryInstructor = await courseDAO.getPrimaryInstructor(courseId);
+    //   if (primaryInstructor) {
+    //     return res.status(409).json({ error: 'A primary instructor already exists for this course' });
+    //   }
+    // }
 
-    // Add instructors
-    await courseDAO.addInstructorsToCourse(courseId, instructorIds, isPrimary);
+    await courseDAO.addInstructorsToCourse(courseId, instructorIds);
 
     return res.status(201).json({ message: 'Instructors added successfully' });
   } catch (error) {
