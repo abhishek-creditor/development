@@ -352,14 +352,13 @@ const getPrimaryInstructor = async (courseId) => {
   });
 }
 
-const addInstructorsToCourse = async (courseId, userIds, isPrimary) => {
+const addInstructorsToCourse = async (courseId, userIds) => {
   return await prisma.$transaction(
     userIds.map((userId) =>
       prisma.course_instructors.create({
         data: {
           course_id: courseId,
           user_id: userId,
-          isPrimary: isPrimary && userIds.length === 1,
         },
       })
     )
