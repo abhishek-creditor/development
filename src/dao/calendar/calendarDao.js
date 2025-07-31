@@ -2,7 +2,7 @@ const prisma = require('../../config/prismaClient');
 const { generateOccurrencesForEvent } = require('../../routes/cron/scheduler'); 
 
 async function getAllEvents(filters = {}, startDate = null, endDate = null) {
-  const { groupId, userId, course_id } = filters;
+  const { groupId , course_id } = filters;
 
   //  default range if no filters are provided
 const from = startDate || new Date('2025-07-01T00:00:00Z');  // July 1, 2025 start
@@ -67,7 +67,7 @@ const nonRecurringEvents = await prisma.event.findMany({
     nonRecurringEvents,
     recurringEvents: expandedRecurringEvents,
   };
-}
+  }
 
 // Standalone function listEvents
 async function listEvents() {
@@ -214,7 +214,7 @@ module.exports = {
       event: true, 
     },
   });
-},
+  },
 
   getAllRecurringEvents: async () => {
     return prisma.event.findMany({
@@ -360,7 +360,7 @@ module.exports = {
       },
     },
   });
-},
+  },
 
   create: async ({ eventId, occurrenceDate, updated_by }) => {
     return prisma.recurrence_exception.create({
@@ -371,17 +371,6 @@ module.exports = {
       },
     });
   },
-
-  // deleteByEventAndDate: async (eventId, occurrenceDate) => {
-  //   return prisma.recurrence_exception.deleteMany({
-  //     where: {
-  //         eventId,
-  //         occurrence_date: new Date(occurrenceDate),
-       
-  //     },
-  //   });
-  // },
-
   
  deleteByEventAndDate: async (eventId, occurrenceDate) => {
   return prisma.recurrence_exception.delete({
@@ -392,7 +381,7 @@ module.exports = {
       }
     }
   });
-},
+  },
 
   getRecurrenceExceptionsForEvents: async (eventIds) => {
     return prisma.recurrence_exception.findMany({
@@ -421,7 +410,7 @@ module.exports = {
     
     where: {
       occurrence_date: {
-     gte: startTime,   // only wrap once
+     gte: startTime,   
      lte: endTime,
       },
       event: {
