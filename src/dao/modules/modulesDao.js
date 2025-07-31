@@ -70,11 +70,15 @@ const fetchModulesWithResourceUrl = async (courseid) => {
   for (const module of modules) {
     const resource = await prisma.resource.findFirst({
       where: { module_id: module.id },
-      select: { url: true }
+      select: { 
+        id : true,
+        url: true,
+       }
     });
 
     result.push({
       ...module,
+      resource_id : resource?.id || null,
       resource_url: resource?.url || null,
     });
   }
