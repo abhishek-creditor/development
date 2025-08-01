@@ -27,6 +27,7 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
+const modulesRoutes = require('./routes/modules/modulesRoutes')
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");

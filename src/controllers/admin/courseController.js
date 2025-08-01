@@ -481,9 +481,10 @@ module.exports.unenrollUser = async(req, res)=>{
   }catch(error){
     console.error('Error in unenrolling the user:', error);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
-}
+  }
+};
 
-  module.exports.getAllUsersByCourse = async(req, res)=>{
+module.exports.getAllUsersByCourse = async(req, res)=>{
   try {
     const { courseId } = req.params;
 
@@ -497,6 +498,5 @@ module.exports.unenrollUser = async(req, res)=>{
     } catch (error) {
     console.error('Error getting users of the course:', error);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
-    }
   }
-
+};
