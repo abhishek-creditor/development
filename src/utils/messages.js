@@ -125,6 +125,11 @@ module.exports = {
   RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
+  FETCH_ALL_MODULES_SUCCESS:"All modules fetched successfully",
+  MODULE_CREATED: "Module created in database successfully",
+  UPDATED_MODULE: "Module updated sucessfully",
+  MODULE_DELETED : "Module deleted succesfully",
+  MODULE_DATA:  "Module data sent sucessfully",
   EXCEPTION_DELETED_SUCCESSFULLY: "Exception deleted successfully",
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
@@ -263,6 +268,10 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  ENGAGEMENT_FAILED:"Result not found",
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
+ COURSE_ID_REQUIRED: "Course ID is required",
+
+
+
  ADMIN_INSTRUCTOR_CANNOT_ACCESS :"Admins and instructors cannot view individual users' events.",
  OCCURENCE_DATE_REQUIRED :"occurrenceDate is required",
  EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
