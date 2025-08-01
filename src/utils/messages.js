@@ -134,6 +134,8 @@ module.exports = {
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
+  SCORM_UPDATED_SUCCESSFULLY:"Scorm update successfully",
+  SCORM_DELETED_SUCCESSFULLY:"Scorm deleted successfully",
   EXCEPTION_FETCHED_SUCCESSFULLY:"Exception fetched successfully",
   CANCELLED_EVENT_FETCHED:"Cancelled events fetched successfully",
   FETCHED_USERS: "All the users of course are fetched sucessfully",
@@ -141,13 +143,8 @@ module.exports = {
   DELETED_COURSE: "The course deleted successfully",
 
 
-
   
 
-
-
-
-  
 
 
   // Error messages
@@ -251,7 +248,10 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   ATTEMPT_NOT_FOUND: 'Attempt not found',
   COURSE_IDS_REQUIRED: 'Course IDs are required',
   CATALOG_ID_REQUIRED: 'Catalog ID is required',
+  FAILED_TO_DELETE_SCORM:'Failed to delete SCORM package',
+  INVALID_FILE:"Invalid file",
   START_AND_END_TIME_REQUIRED : 'startTime and endTime are required as query parameters',
+
    
 
 
@@ -268,6 +268,8 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  ENGAGEMENT_FAILED:"Result not found",
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
+ SCORM_ALREADY_EXITS: "The scorm for this module already exits",
+
  COURSE_ID_REQUIRED: "Course ID is required",
 
 
