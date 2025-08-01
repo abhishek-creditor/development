@@ -131,8 +131,9 @@ module.exports = {
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
   EXCEPTION_FETCHED_SUCCESSFULLY:"Exception fetched successfully",
   CANCELLED_EVENT_FETCHED:"Cancelled events fetched successfully",
-  
-
+  FETCHED_USERS: "All the users of course are fetched sucessfully",
+  USER_UNENROLLED: "User unenrolled successfully",
+  DELETED_COURSE: "The course deleted successfully",
 
 
 
