@@ -483,7 +483,7 @@ module.exports.unenrollUser = async(req, res)=>{
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
 }
 
-  module.exports.getAllUsersByCourse = async(req, res)=>{
+ module.exports.getAllUsersByCourse = async(req, res)=>{
   try {
     const { courseId } = req.params;
 
@@ -499,4 +499,4 @@ module.exports.unenrollUser = async(req, res)=>{
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
     }
   }
-
+}

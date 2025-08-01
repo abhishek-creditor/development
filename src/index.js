@@ -18,7 +18,7 @@ const authRoutes = require("./routes/auth/auth.routes");
 const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
-const courseRoutes = require("./routes/admin/adminRoutes");
+// const courseRoutes = require("./routes/admin/adminRoutes");
 const quizzes = require("./routes/Quiz/QuizRoutes");
 const fileUpload = require("express-fileupload");
 const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
@@ -84,7 +84,7 @@ app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/debate",debateRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
-app.use("/api/courses", courseRoutes);
+//app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
 //assignment routes
