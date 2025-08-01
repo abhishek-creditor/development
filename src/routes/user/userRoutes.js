@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../../middleware/authMiddleware');
+const { getAllUsers } = require('../../controllers/user/userProfileController');
+
 
 const { 
   getUserProfile,
@@ -22,6 +24,7 @@ router.put('/updateUserProfile', updateUserProfile);
 router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
 router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
+router.get('/all', getAllUsers);
 
 // Course Routes
 router.get('/getMyCourses', getMyCourses);

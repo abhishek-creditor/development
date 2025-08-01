@@ -417,7 +417,7 @@ module.exports.createModule = async (req, res) => {
   
       // Basic manual validation (you can also use Joi or Zod)
       if (!course_id || !title || typeof order !== 'number') {
-        return res.status(400).json({ message: 'Missing required fields' });
+        return errorResponse(req, res, 400, messages.MISSING_REQUIRED_FIELDS);
       }
   
       const newModule = await createModule({
@@ -481,7 +481,6 @@ module.exports.unenrollUser = async(req, res)=>{
   }catch(error){
     console.error('Error in unenrolling the user:', error);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
-  }
 }
 
   module.exports.getAllUsersByCourse = async(req, res)=>{
