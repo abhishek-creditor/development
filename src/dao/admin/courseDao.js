@@ -216,6 +216,7 @@ const getUserCourses = async (userId) => {
               status: 'ACTIVE',
             }
           },
+          course_status : 'PUBLISHED',
         },
         // include: {
         //   user_course_access: true,
@@ -313,6 +314,17 @@ const deleteCourse = async(courseId)=>{
   })
 }
 
+const unenrollUser = async(courseId, userId)=>{
+  return await prisma.user_course_access.delete({
+    where : {
+      user_id_course_id: {
+        user_id : userId,
+        course_id : courseId
+       }
+    }
+  })
+}
+
 
 const getValidInstructors = async (userIds) => {
   const users = await prisma.users.findMany({
@@ -340,14 +352,13 @@ const getPrimaryInstructor = async (courseId) => {
   });
 }
 
-const addInstructorsToCourse = async (courseId, userIds, isPrimary) => {
+const addInstructorsToCourse = async (courseId, userIds) => {
   return await prisma.$transaction(
     userIds.map((userId) =>
       prisma.course_instructors.create({
         data: {
           course_id: courseId,
           user_id: userId,
-          isPrimary: isPrimary && userIds.length === 1,
         },
       })
     )
@@ -390,6 +401,9 @@ module.exports = {
   getUserCourses,
   getCourseById,
   createModule,
+  fetchAllUsersByCourseId
+  ,deleteCourse
+  ,unenrollUser,
   fetchAllUsersByCourseId,
   deleteCourse,
   getValidInstructors,

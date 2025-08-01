@@ -70,6 +70,17 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+  EVENTS_FETCHED: 'Event(s) fetched successfully.',
+  EVENT_NOT_FOUND: 'Event not found.',
+   PARTICIPANTS_FETCHED: 'Participant(s) fetched successfully.',
+  PARTICIPANT_ADDED: 'Participant added successfully.',
+  PARTICIPANT_REMOVED: 'Participant removed successfully.',
+   REMINDERS_FETCHED: 'Reminder(s) fetched successfully.',
+  REMINDER_CREATED: 'Reminder created successfully.',
+  REMINDER_DELETED: 'Reminder deleted successfully.',
+ RECURRENCE_FETCHED: 'Recurrence rule fetched successfully.',
+ 
+
   QUIZ_UPDATED: 'Quiz updated successfully',
   QUESTION_ADDED: 'Question added to quiz successfully.',
   QUESTION_UPDATED: 'Question and options updated successfully',
@@ -114,10 +125,14 @@ module.exports = {
   RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
+  EXCEPTION_DELETED_SUCCESSFULLY: "Exception deleted successfully",
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
+  EXCEPTION_FETCHED_SUCCESSFULLY:"Exception fetched successfully",
+  CANCELLED_EVENT_FETCHED:"Cancelled events fetched successfully",
   FETCHED_USERS: "All the users of course are fetched sucessfully",
+  USER_UNENROLLED: "User unenrolled successfully",
   DELETED_COURSE: "The course deleted successfully",
 
 
@@ -208,6 +223,7 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  INTERNAL_SERVER_ERROR: 'Internal server error',
  QUESTION_REQUIRED_FIELDS: 'Required fields: text, correctAnswer, question_type, and question_options array.',
  FAILED_TO_ADD_QUESTION: 'Failed to add question to quiz.',
@@ -230,6 +246,7 @@ module.exports = {
   ATTEMPT_NOT_FOUND: 'Attempt not found',
   COURSE_IDS_REQUIRED: 'Course IDs are required',
   CATALOG_ID_REQUIRED: 'Catalog ID is required',
+  START_AND_END_TIME_REQUIRED : 'startTime and endTime are required as query parameters',
    
 
 
@@ -246,7 +263,11 @@ module.exports = {
  ENGAGEMENT_FAILED:"Result not found",
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
- 
+ ADMIN_INSTRUCTOR_CANNOT_ACCESS :"Admins and instructors cannot view individual users' events.",
+ OCCURENCE_DATE_REQUIRED :"occurrenceDate is required",
+ EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
+ EXCEPTION_NOT_FOUND : "exception not found to delete",
+ RESOURCE_NOT_FOUND: "Resouce not found",
 
 
   // Validation messages

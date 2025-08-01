@@ -1154,6 +1154,7 @@ enum CalendarType {
   COURSE
 }
 
+
 enum Visibility {
   PRIVATE
   SHARED

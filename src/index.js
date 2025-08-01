@@ -27,6 +27,12 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
+
+// Calendar feature routes
+const eventRoutes = require("./routes/calendar/events/event.routes");
+const participantRoutes = require("./routes/calendar/participants/participants.routes");
+const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
+
 const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
 
@@ -41,11 +47,8 @@ const io = socketIo(server, {
   }
 })
 
-app.use(express.json());
 
-
-app.use(cookieParser());
-
+// this part was commented before that had to be changed for calendar functioning
 // app.use(
 //   cors({
 //     origin: "http://localhost:3000",
@@ -53,6 +56,8 @@ app.use(cookieParser());
 //     credentials: true,
 //   })
 // );
+app.use(express.json());
+app.use(cookieParser());
 
 app.use(
 
@@ -97,6 +102,12 @@ app.use(fileUpload());
 
 app.use("/api/scorm",scormRoutes);
 app.use('/uploads/scorm', express.static(path.join('C:/scorm_uploads')));
+
+// calendar routes
+app.use("/calendar/events", eventRoutes);
+app.use("/calendar/participants", participantRoutes);
+app.use("/calendar/reminders", reminderRoutes);
+
 
 (async function initialize() {
   try {

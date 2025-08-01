@@ -179,9 +179,8 @@ module.exports.editCourseController = async (req, res) => {
 module.exports.addInstructorController = async (req, res) => {
   try {
     const courseId = req.params.courseId;
-    const { instructorIds, isPrimary = false } = req.body;
+    const { instructorIds } = req.body;
 
-    // Input validation
     if (!courseId) {
       return res.status(400).json({ error: 'Invalid course ID' });
     }
@@ -189,7 +188,6 @@ module.exports.addInstructorController = async (req, res) => {
       return res.status(400).json({ error: 'instructorIds must be a non-empty array' });
     }
 
-    // Validate users and their roles
     const users = await courseDAO.getValidInstructors(instructorIds);
     if (users.length !== instructorIds.length) {
       return res.status(400).json({ error: 'One or more user IDs are invalid' });
@@ -202,7 +200,6 @@ module.exports.addInstructorController = async (req, res) => {
       }
     }
 
-    // Check for existing instructors
     const existingInstructors = await courseDAO.getExistingInstructors(courseId, instructorIds);
     if (existingInstructors.length > 0) {
       const existingIds = existingInstructors.map((i) => i.user_id);
@@ -211,7 +208,6 @@ module.exports.addInstructorController = async (req, res) => {
       });
     }
 
-    // Check for existing admins
     const existingAdmins = await courseDAO.getExistingAdmins(courseId, instructorIds);
     if (existingAdmins.length > 0) {
       const adminIds = existingAdmins.map((a) => a.user_id);
@@ -220,16 +216,14 @@ module.exports.addInstructorController = async (req, res) => {
       });
     }
 
-    // Check for existing primary instructor if isPrimary is true
-    if (isPrimary) {
-      const primaryInstructor = await courseDAO.getPrimaryInstructor(courseId);
-      if (primaryInstructor) {
-        return res.status(409).json({ error: 'A primary instructor already exists for this course' });
-      }
-    }
+    // if (isPrimary) {
+    //   const primaryInstructor = await courseDAO.getPrimaryInstructor(courseId);
+    //   if (primaryInstructor) {
+    //     return res.status(409).json({ error: 'A primary instructor already exists for this course' });
+    //   }
+    // }
 
-    // Add instructors
-    await courseDAO.addInstructorsToCourse(courseId, instructorIds, isPrimary);
+    await courseDAO.addInstructorsToCourse(courseId, instructorIds);
 
     return res.status(201).json({ message: 'Instructors added successfully' });
   } catch (error) {
@@ -323,23 +317,23 @@ module.exports.addAdminController = async (req, res) => {
 module.exports.getUserCoursesController = async (req, res) => {
   try {
     const userId = req.user.id;
-    const cacheKey = `user-courses:${userId}`;
+    // const cacheKey = `user-courses:${userId}`;
 
-    console.log('Redis status:', await redisClient.ping());
+    // console.log('Redis status:', await redisClient.ping());
 
-    const redisData = await redisClient.get(cacheKey);
+    // const redisData = await redisClient.get(cacheKey);
 
-    if (redisData) {
-      const courses = JSON.parse(redisData);
-      if (Array.isArray(courses) && courses.length > 0) {
-        console.log('Cache hit for user:', userId);
-        return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
-      } else {
-        console.log('Cached data invalid or empty:', courses);
-      }
-    } else {
-      console.log('Cache miss for user:', userId);
-    }
+    // if (redisData) {
+    //   const courses = JSON.parse(redisData);
+    //   if (Array.isArray(courses) && courses.length > 0) {
+    //     console.log('Cache hit for user:', userId);
+    //     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
+    //   } else {
+    //     console.log('Cached data invalid or empty:', courses);
+    //   }
+    // } else {
+    //   console.log('Cache miss for user:', userId);
+    // }
 
     if (!userId || typeof userId !== 'string') {
       return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
@@ -350,12 +344,12 @@ module.exports.getUserCoursesController = async (req, res) => {
 
     const courses = await courseDAO.getUserCourses(userId);
 
-    if (courses.length > 0) {
-      await redisClient.setEx(cacheKey, 3600, JSON.stringify(courses)); // 1-hour TTL
-      console.log(`Cache stored for ${cacheKey}`);
-    } else {
-      console.log('No courses to cache for user:', userId);
-    }
+    // if (courses.length > 0) {
+    //   await redisClient.setEx(cacheKey, 3600, JSON.stringify(courses)); // 1-hour TTL
+    //   console.log(`Cache stored for ${cacheKey}`);
+    // } else {
+    //   console.log('No courses to cache for user:', userId);
+    // }
 
     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
   } catch (error) {
@@ -459,6 +453,36 @@ module.exports.deleteCourse = async (req, res)=>{
   }
 }
 
+module.exports.unenrollUser = async(req, res)=>{
+  try{
+    const { courseId } = req.params;
+    const {userId } = req.body;
+
+    if (!courseId || typeof courseId !== 'string') {
+        return errorResponse(req, res, 400, 'Valid courseId is required');
+    }
+
+    if (!userId || typeof userId !== 'string') {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+    }
+
+    const checkUser = await courseDAO.userExist(userId);
+    if (!checkUser) return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+
+    let userRemoved = await courseDAO.unenrollUser(courseId, userId);
+
+    const cacheKey = `user-courses:${userId}`;
+    console.log('Redis status:', await redisClient.ping());
+    await redisClient.del(cacheKey);
+    console.log("Cache deleted for key: ", cacheKey);
+    
+    return successResponse(req, res, userRemoved, 200, messages.USER_UNENROLLED);
+    
+  }catch(error){
+    console.error('Error in unenrolling the user:', error);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+}
+
   module.exports.getAllUsersByCourse = async(req, res)=>{
   try {
     const { courseId } = req.params;
@@ -472,7 +496,7 @@ module.exports.deleteCourse = async (req, res)=>{
     return successResponse(req, res, fetchedusers , 200, messages.FETCHED_USERS);
     } catch (error) {
     console.error('Error getting users of the course:', error);
-    return errorResponse(req, res, 500, message.SERVER_ERROR);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
     }
   }
 
