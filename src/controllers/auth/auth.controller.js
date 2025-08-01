@@ -59,7 +59,7 @@ async function createUsersByAdmin(req, res) {
           password: hashedPassword,
           auth_provider: 'local',
           provider_id: null,
-          role: 'user', 
+          role: user.role || 'user', // Default to 'user' if not provided
         });
 
         createdUsers.push(newUser);
@@ -308,7 +308,7 @@ const forgotPassword = async (req, res) => {
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req;
+    const { email } = req.body;
     const { password } = req.body;
 
     // Hash password

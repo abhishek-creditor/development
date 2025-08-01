@@ -24,7 +24,8 @@ const createUser = async ({
   auth_provider = "local",
   provider_id = null,
   image = "",
-  dob = new Date()
+  dob = new Date(),
+  role = 'user', // Default role
 }) => {
   try {
     // Validate auth_provider and hash password for local auth
@@ -66,7 +67,7 @@ const createUser = async ({
       await tx.user_roles.create({
         data: {
           user_id: newUser.id,
-          role:'user',
+          role:role||'user',
         }
       });
 
