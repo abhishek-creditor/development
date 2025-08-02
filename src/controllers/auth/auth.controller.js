@@ -35,7 +35,6 @@ async function createUsersByAdmin(req, res) {
       console.log(users);
       
     }
-    
     else if (Array.isArray(req.body)) {
       users = req.body;
     } else if (typeof req.body === 'object') {
@@ -43,7 +42,6 @@ async function createUsersByAdmin(req, res) {
     } else {
       return res.status(400).json({ success: false, message: 'Invalid input format' });
     }
-
     const createdUsers = [];
     const failedUsers = [];
 

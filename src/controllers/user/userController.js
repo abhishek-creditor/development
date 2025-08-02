@@ -92,23 +92,9 @@ const deleteUser = async (req, res) => {
   const userId = req.params.id;
 
   try {
-    await prisma.activity_log.deleteMany({
-      where: {
-        userId: {
-          in: ids,
-        },
-      },
-    });
-    const result = await prisma.users.deleteMany({
-      where: {
-        id: {
-          in: ids,
-        },
-      },
-    });
-
-    if (result.count === 0) {
-      return errorResponse(req, res, 404, "No users found to delete.");
+    const user = await prisma.users.findUnique({ where: { id: userId } });
+    if (!user) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
     await prisma.activity_log.deleteMany({ where: { userId } });
@@ -117,7 +103,7 @@ const deleteUser = async (req, res) => {
 
     return successResponse(req, res, null, 200, messages.USER_DELETED);
   } catch (error) {
-    console.error("Bulk Delete Error:", error);
+    console.error('Delete User Error:', error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
