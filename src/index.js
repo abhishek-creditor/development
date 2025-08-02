@@ -34,27 +34,29 @@ const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
-const io = socketIo(server, {
-  cors: {
-    origin: [
-      "http://localhost:8080",
-      "http://localhost:3000",
-    ],
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    credentials: true,
-  }
-})
-app.use(express.json());
-app.use(cookieParser());
-// app.use(
-//   cors({
-//     origin: "http://localhost:3000",
+// const io = socketIo(server, {
+//   cors: {
+//     origin: [
+//       "http://localhost:8080",
+//       "http://localhost:3000",
+//     ],
 //     methods: ["GET", "POST", "PUT", "DELETE"],
 //     credentials: true,
-//   })
-// );
-app.use(
+//   }
+// })
+app.use(express.json());
+app.use(cookieParser());
 
+app.use(
+  cors({
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app"],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
+  })
+);
+
+
+app.use(
   session({
     secret: process.env.SESSION_SECRET,
     resave: false,
