@@ -70,6 +70,17 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+  EVENTS_FETCHED: 'Event(s) fetched successfully.',
+  EVENT_NOT_FOUND: 'Event not found.',
+   PARTICIPANTS_FETCHED: 'Participant(s) fetched successfully.',
+  PARTICIPANT_ADDED: 'Participant added successfully.',
+  PARTICIPANT_REMOVED: 'Participant removed successfully.',
+   REMINDERS_FETCHED: 'Reminder(s) fetched successfully.',
+  REMINDER_CREATED: 'Reminder created successfully.',
+  REMINDER_DELETED: 'Reminder deleted successfully.',
+ RECURRENCE_FETCHED: 'Recurrence rule fetched successfully.',
+ 
+
   QUIZ_UPDATED: 'Quiz updated successfully',
   QUESTION_ADDED: 'Question added to quiz successfully.',
   QUESTION_UPDATED: 'Question and options updated successfully',
@@ -114,20 +125,26 @@ module.exports = {
   RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
+  FETCH_ALL_MODULES_SUCCESS:"All modules fetched successfully",
+  MODULE_CREATED: "Module created in database successfully",
+  UPDATED_MODULE: "Module updated sucessfully",
+  MODULE_DELETED : "Module deleted succesfully",
+  MODULE_DATA:  "Module data sent sucessfully",
+  EXCEPTION_DELETED_SUCCESSFULLY: "Exception deleted successfully",
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
+  SCORM_UPDATED_SUCCESSFULLY:"Scorm update successfully",
+  SCORM_DELETED_SUCCESSFULLY:"Scorm deleted successfully",
+  EXCEPTION_FETCHED_SUCCESSFULLY:"Exception fetched successfully",
+  CANCELLED_EVENT_FETCHED:"Cancelled events fetched successfully",
+  FETCHED_USERS: "All the users of course are fetched sucessfully",
+  USER_UNENROLLED: "User unenrolled successfully",
+  DELETED_COURSE: "The course deleted successfully",
+
+
   
 
-
-
-
-  
-
-
-
-
-  
 
 
   // Error messages
@@ -216,6 +233,62 @@ module.exports = {
   ALL_TICKETS_FAILED: 'Failed to fetch all tickets',
   REPLY_ADDED_SUCCESS: 'Reply added successfully',
   REPLY_ADD_FAILED: 'Failed to add reply',
+RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
+ INTERNAL_SERVER_ERROR: 'Internal server error',
+ QUESTION_REQUIRED_FIELDS: 'Required fields: text, correctAnswer, question_type, and question_options array.',
+ FAILED_TO_ADD_QUESTION: 'Failed to add question to quiz.',
+ FAILED_TO_DELETE_QUIZ: 'Failed to delete quiz.',
+ MISSING_REQUIRED_FIELDS: 'Missing required fields: module_id, title, type',
+ INVALID_MIN_SCORE: 'Minimum score must be between 0 and 100',
+ MIN_ATTEMPTS_REQUIRED: 'Max attempts must be at least 3',
+ MIN_SCORE_GREATER_THAN_MAX: 'Minimum score cannot be greater than maximum score',
+  INVALID_TIME_ESTIMATE: 'Time estimate must be a positive number',
+  QUIZ_NOT_FOUND: 'Quiz not found',
+  MISSING_QUESTION_FIELDS: 'Required fields: text, correctAnswer, and question_options array.',
+  QUESTION_OPTIONS_REQUIRED: 'question_options array is required and cannot be empty.',
+  QUESTION_OPTION_TEXT_REQUIRED: 'All question_options must have non-empty text.',
+  FIELDS_MUST_BE_ARRAYS: 'All fields must be arrays.',
+  ARRAYS_MUST_BE_EQUAL_LENGTH: 'All arrays must be of equal length.',
+  MISSING_OR_INVALID_QUESTION_OPTIONS: 'Missing required fields or invalid question options',
+  NO_PENDING_ATTEMPT: 'No pending attempt found to submit',
+  MAX_ATTEMPTS_REACHED_OR_QUIZ_NOT_FOUND: 'Maximum attempts reached or quiz not found',
+  NO_QUESTION_RESPONSES_FOUND: 'No question responses found for this attempt',
+  ATTEMPT_NOT_FOUND: 'Attempt not found',
+  COURSE_IDS_REQUIRED: 'Course IDs are required',
+  CATALOG_ID_REQUIRED: 'Catalog ID is required',
+  FAILED_TO_DELETE_SCORM:'Failed to delete SCORM package',
+  INVALID_FILE:"Invalid file",
+  START_AND_END_TIME_REQUIRED : 'startTime and endTime are required as query parameters',
+
+   
+
+
+
+
+ DEBATE_ID_REQUIRED:"Debate id required",
+ VALID_STATEMENT_CONTENT_REQUIRED:"Valid statement content is required",
+ VALID_MARKS_REQUIRED:"Valid marks are required",
+ STATEMENT_ID_REQUIRED:"Statement id is required",
+ STATEMENT_NOT_FOUND:"Statement not found",
+ PARTICIPANT_NOT_FOUND:"Participant not found",
+ DEBATE_ALREADY_SUBMITTED:"Debate already submitted",
+ RESPONSE_NOT_FOUND:"Response not found",
+ ENGAGEMENT_FAILED:"Result not found",
+ DEBATE_NOT_FOUND:"Debate not found",
+ NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
+ SCORM_ALREADY_EXITS: "The scorm for this module already exits",
+
+ COURSE_ID_REQUIRED: "Course ID is required",
+
+
+
+ ADMIN_INSTRUCTOR_CANNOT_ACCESS :"Admins and instructors cannot view individual users' events.",
+ OCCURENCE_DATE_REQUIRED :"occurrenceDate is required",
+ EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
+ EXCEPTION_NOT_FOUND : "exception not found to delete",
+ RESOURCE_NOT_FOUND: "Resouce not found",
+
+
   // Validation messages
 
   REQUIRED_FIELD: (field) => `${field} is required`,
