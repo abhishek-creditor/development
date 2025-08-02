@@ -18,7 +18,7 @@ const authRoutes = require("./routes/auth/auth.routes");
 const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
-// const courseRoutes = require("./routes/admin/adminRoutes");
+//const courseRoutes = require("./routes/admin/adminRoutes");
 const quizzes = require("./routes/Quiz/QuizRoutes");
 const fileUpload = require("express-fileupload");
 const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
@@ -27,7 +27,7 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
-
+const modulesRoutes = require("./routes/modules/modulesRoutes");
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
