@@ -28,6 +28,7 @@ const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
+const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -109,6 +110,8 @@ app.use('/uploads/scorm', express.static(path.join('C:/scorm_uploads')));
 app.use("/calendar/events", eventRoutes);
 app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
+
+app.use('/api/pg_backup', pgbackupRoutes);
 
 
 (async function initialize() {
