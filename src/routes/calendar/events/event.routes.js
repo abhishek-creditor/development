@@ -24,6 +24,9 @@ router.get('/groupevent/:groupId', accessTo('admin','instructor'),controller.get
 //get all events related to a particular course(to be used in the current draft of athena)
 router.get('/course-event/:courseId',accessTo('admin','instructor'), controller.getEventsByCourse);
 
+//get all events for a specific date
+router.get('/date/:date', controller.getEventsByDate);
+
 //recurrence - exception(allows deleting any occurrence of recurring event)
 router.get('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.getRecurrenceExceptionsByEventId);
 router.post('/:eventId/recurrence-exception',accessTo('admin','instructor'),controller.addRecurrenceException);
