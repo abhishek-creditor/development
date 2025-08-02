@@ -58,6 +58,69 @@ const updatePassword = async (req, res, next) => {
         next(error); // Global error handler will use ApiError
     }
 };
+const updateUsersToInstructor = async (req, res) => {
+  try {
+    const { user_ids } = req.body;
 
-module.exports = { updatePassword };
+    if (!Array.isArray(user_ids) || user_ids.length === 0) {
+      return successResponse(req, res, null, 400, messages.MISSING_USER_IDS);
+    }
+
+
+
+      const updateUsers = await prisma.user_roles.updateMany({
+      where: {
+      user_id : { in: user_ids },
+      },
+      data: {
+      role: 'instructor',
+      },
+      })
+
+    return res.status(200).json({
+      success: true,
+      message: messages.USERS_UPDATED_TO_INSTRUCTOR(updateUsers),
+    });
+
+  } catch (error) {
+    console.error("Error updating user roles to instructor:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+const deleteUser = async (req, res) => {
+  const userId = req.params.id;
+
+  try {
+    await prisma.activity_log.deleteMany({
+      where: {
+        userId: {
+          in: ids,
+        },
+      },
+    });
+    const result = await prisma.users.deleteMany({
+      where: {
+        id: {
+          in: ids,
+        },
+      },
+    });
+
+    if (result.count === 0) {
+      return errorResponse(req, res, 404, "No users found to delete.");
+    }
+
+    await prisma.activity_log.deleteMany({ where: { userId } });
+
+    await prisma.users.delete({ where: { id: userId } });
+
+    return successResponse(req, res, null, 200, messages.USER_DELETED);
+  } catch (error) {
+    console.error("Bulk Delete Error:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+module.exports = { updatePassword,updateUsersToInstructor, deleteUser };
 
