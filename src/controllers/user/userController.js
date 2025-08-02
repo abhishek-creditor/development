@@ -2,6 +2,7 @@
 // src/controllers/User/UserController.js
 
 const bcryptjs = require('bcryptjs');
+const prisma = require('../../config/prismaClient');
 const { updateUserPassword, getUserById } = require('../../dao/user/userDao');
 
 // Utility imports
