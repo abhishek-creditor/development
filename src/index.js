@@ -65,7 +65,7 @@ app.use(
 );
 app.use(passport.initialize());
 app.use(passport.session());
-setupSockets(io);
+// setupSockets(io);
 
 require("./config/passport")(passport);
 
