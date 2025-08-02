@@ -92,8 +92,6 @@ const findUserById = async (id) => {
         id: true,
         first_name: true,
         last_name: true,
-<<<<<<< HEAD
-=======
         email: true,
         phone: true,
         gender: true,
@@ -104,7 +102,6 @@ const findUserById = async (id) => {
         dob: true,
         bio: true,
         location: true,
->>>>>>> 8c0a9cc8b289e1ef5065e67d3f7db77c37f24ea8
         timezone: true,
         user_roles: {
           select: {role: true}
