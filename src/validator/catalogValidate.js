@@ -2,7 +2,9 @@ const Joi = require("joi");
 
 const catalogSchema = Joi.object({
   name: Joi.string().trim().required(),
-  description: Joi.string().allow('').optional()
+  description: Joi.string().allow('').optional(),
+  thumbnail: Joi.string().uri().optional(),
+  courseIds: Joi.array().items(Joi.string()).optional()
 });
 
 

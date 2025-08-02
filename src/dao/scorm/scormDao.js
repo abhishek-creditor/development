@@ -1,5 +1,13 @@
 const prisma = require('../../config/prismaClient')
 
+let isScormExists = async(module_id)=>{
+    return scormResource = await prisma.resource.findFirst({
+        where : {
+            module_id : module_id 
+        }
+    })
+}
+
 async function createResource({ module_id, uploaded_by, description, file_size }) {
     return await prisma.resource.create({
         data: {
@@ -21,8 +29,16 @@ return await prisma.resource.update({
 })
 }
 
+async function deleteResource(id){
+    return await prisma.resource.delete({
+        where:{id},
+    })
+}
+
 
 module.exports = {
     createResource,
-    updateResourceUrl
+    updateResourceUrl,
+    deleteResource,
+    isScormExists
 }
