@@ -1,28 +1,24 @@
 const activityDao = require('../../dao/activity/activityDao');
-
+const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const messages = require('../../utils/messages');
 const activityController = {
-  // Get all activity logs for a user
   getUserActivity: async (req, res) => {
     try {
       const userId = req.params.userId;
       const logs = await activityDao.getActivityByUser(userId);
-      res.json({ success: true, data: logs });
+      return successResponse(req, res, logs, messages.ACTIVITY_FETCHED);
     } catch (err) {
-      res.status(500).json({ success: false, message: 'Server error' });
+      return errorResponse(req, res, 500, messages.SERVER_ERROR);
     }
   },
-
-  // Delete all activity logs for a user
   deleteUserActivity: async (req, res) => {
     try {
       const { userId } = req.params;
       const result = await activityDao.deleteActivityByUser(userId);
-      res.json({ success: true, deletedCount: result.count, message: "Activity logs deleted" });
     } catch (err) {
       console.error("Error deleting activity logs:", err);
-      res.status(500).json({ success: false, message: "Server error" });
+      res.status(500)
     }
   }
 };
-
 module.exports = activityController;

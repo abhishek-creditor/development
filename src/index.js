@@ -2,18 +2,15 @@ const express = require("express");
 const app = express();
 const cors = require("cors");
 const path = require('path');
-
 const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
-
 require("dotenv").config();
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
 const passport = require("passport");
 const prisma = require('./config/prismaClient')
-
 const authRoutes = require("./routes/auth/auth.routes");
 const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
@@ -37,7 +34,6 @@ const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
-
 const io = socketIo(server, {
   cors: {
     origin: [
@@ -48,9 +44,8 @@ const io = socketIo(server, {
     credentials: true,
   }
 })
-
-
-// this part was commented before that had to be changed for calendar functioning
+app.use(express.json());
+app.use(cookieParser());
 // app.use(
 //   cors({
 //     origin: "http://localhost:3000",
@@ -58,9 +53,6 @@ const io = socketIo(server, {
 //     credentials: true,
 //   })
 // );
-app.use(express.json());
-app.use(cookieParser());
-
 app.use(
 
   session({
@@ -69,7 +61,6 @@ app.use(
     saveUninitialized: true,
   })
 );
-
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
@@ -122,11 +113,10 @@ app.use('/api/pg_backup', pgbackupRoutes);
     // app.listen(PORT, () => {
     //   console.log(`Server is running on port ${PORT}`);
     // });
-
+  
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
 });
-
   } catch (error) {
     console.error('Error connecting to the database:', error.message);
     process.exit(1);
