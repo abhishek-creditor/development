@@ -1,7 +1,6 @@
 const { fetchAllEssay, fetchEssay, fetchEssayTopic , storeEssaySubmission} = require('../../dao/essay/userEssayDao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const { essay_submissionSchema } = require('../../validator/essayValidate');
-
 const getAllEssays = async(req, res)=>{
     try{
         let moduleid = req.params.moduleid;
@@ -13,8 +12,6 @@ const getAllEssays = async(req, res)=>{
         return errorResponse(req, res, 500, messages.SERVER_ERROR);
     }
 }
-
-
 const ShowIndividualEssay = async(req, res)=>{
     try{
         let essayid = req.params.essayid;
@@ -26,8 +23,6 @@ const ShowIndividualEssay = async(req, res)=>{
         return errorResponse(req, res, 500, messages.SERVER_ERROR)
     }
 }
-
-
 const showEssayTopic = async (req, res)=>{
     try{
         let essayid = req.params.essayid;
@@ -39,7 +34,6 @@ const showEssayTopic = async (req, res)=>{
         return errorResponse(req, res, 500, messages.SERVER_ERROR)
     }
 }
-
 const submitEssay = async (req, res)=>{
     try{
         let essayid = req.params.essayid;
@@ -57,5 +51,4 @@ const submitEssay = async (req, res)=>{
         errorResponse(req, res, 500, "server error");
      }
 }
-
 module.exports  = {getAllEssays, ShowIndividualEssay, showEssayTopic, submitEssay };
