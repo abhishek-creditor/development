@@ -34,23 +34,24 @@ const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
-// const io = socketIo(server, {
-//   cors: {
-//     origin: [
-//       "http://localhost:8080",
-//       "http://localhost:3000",
-//     ],
-//     methods: ["GET", "POST", "PUT", "DELETE"],
-//     credentials: true,
-//   }
-// })
+const io = socketIo(server, {
+  cors: {
+    origin: [
+      "http://localhost:8080",
+      "http://localhost:3000",
+      "https://lmsathena.com/"
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
+  }
+})
 app.use(express.json());
 app.use(cookieParser());
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app"],
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
 );
@@ -65,7 +66,7 @@ app.use(
 );
 app.use(passport.initialize());
 app.use(passport.session());
-// setupSockets(io);
+setupSockets(io);
 
 require("./config/passport")(passport);
 
