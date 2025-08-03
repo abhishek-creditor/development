@@ -1,47 +1,36 @@
 const prisma = require('../../config/prismaClient')
-
-
 async function createPayment(data){
 return await prisma.payment.create({data})
 }
-
 async function getPaymentByOrderId(order_id) {
   return await prisma.payments.findUnique({
     where: { order_id }
   });
 }
-
 async function updatePaymentByOrderId(order_id, updateData){
     return await prisma.payment.update({
         where: {order_id},
         data: updateData
     });
 }
-
 async function getPaymentByTransactionId(transaction_id){
     return await prisma.payment.findFirst({
         where: {transaction_id}
     })
 }
-
 async function listPaymentByUser(user_id){
     return await prisma.payment.findMany({
         where:{user_id},
         orderBy: {created_at: 'desc'}
     })
-
 }
-
-
 module.exports = {
     createPayment,
     getPaymentByOrderId,
     updatePaymentByOrderId,
     getPaymentByTransactionId,
     listPaymentByUser
-
 }
-
 
 
 
