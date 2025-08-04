@@ -23,74 +23,44 @@ function getContentType(filename) {
   return 'application/octet-stream';
 }
 
-// Add this at the top of the file to test AWS connection
-async function testAWSConnection() {
-  try {
-    console.log('Testing AWS connection...');
-    console.log('AWS Region:', process.env.AWS_REGION);
-    console.log('S3 Bucket:', process.env.S3_BUCKET_NAME);
-    console.log('AWS Access Key ID exists:', !!process.env.AWS_ACCESS_KEY_ID);
-    console.log('AWS Secret Access Key exists:', !!process.env.AWS_SECRET_ACCESS_KEY);
-    
-    // Test S3 connection by listing buckets
-    const buckets = await s3.listBuckets().promise();
-    console.log('AWS connection successful, buckets:', buckets.Buckets.map(b => b.Name));
-    
-    // Test if our specific bucket exists
-    const bucketExists = buckets.Buckets.some(b => b.Name === bucketName);
-    console.log('Target bucket exists:', bucketExists);
-    
-    return bucketExists;
-  } catch (error) {
-    console.error('AWS connection test failed:', error.message);
-    return false;
-  }
-}
-
 // Modify the extractScormToS3 function to test AWS first
 async function extractScormToS3(file, uuid) {
   console.log('extractScormToS3: Starting extraction for UUID:', uuid);
-  console.log('extractScormToS3: File object keys:', Object.keys(file));
   
   const zipBuffer = file.buffer || file.data;
-  console.log('extractScormToS3: Buffer size:', zipBuffer?.length);
-  
-  console.log('extractScormToS3: Opening ZIP file...');
   const directory = await unzipper.Open.buffer(zipBuffer);
-  console.log('extractScormToS3: ZIP opened, files count:', directory.files.length);
-  
+
   const fileList = [];
-  let processedCount = 0;
 
-  for (const entry of directory.files) {
-    if (entry.type === 'File') {
-      processedCount++;
-      console.log(`extractScormToS3: Processing file ${processedCount}/${directory.files.length}:`, entry.path);
-      
-      const s3Key = `scorm/${uuid}/${entry.path}`;
-      console.log('extractScormToS3: Getting buffer for:', entry.path);
-      const content = await entry.buffer();
-      console.log('extractScormToS3: Buffer obtained, size:', content.length);
+  // ✅ Get total number of files to be uploaded
+  const filesToUpload = directory.files.filter(f => f.type === 'File');
+  const totalFiles = filesToUpload.length;
 
-      console.log('extractScormToS3: Uploading to S3:', s3Key);
-      try {
-        await s3.upload({
-          Bucket: bucketName,
-          Key: s3Key,
-          Body: content,
-          ContentType: getContentType(entry.path),
-        }).promise();
-        console.log('extractScormToS3: S3 upload completed for:', s3Key);
-      } catch (error) {
-        console.error('extractScormToS3: S3 upload failed for:', s3Key, error.message);
-        throw error;
-      }
+  let uploadedCount = 0;
 
-      fileList.push({ key: s3Key, path: entry.path });
+  for (const entry of filesToUpload) {
+    const s3Key = `scorm/${uuid}/${entry.path}`;
+    const content = await entry.buffer();
+
+    try {
+      await s3.upload({
+        Bucket: bucketName,
+        Key: s3Key,
+        Body: content,
+        ContentType: getContentType(entry.path),
+      }).promise();
+
+      uploadedCount++;
+      console.log(`Uploaded ${uploadedCount}/${totalFiles}: ${entry.path}`);
+    } catch (error) {
+      console.error(` Failed to upload ${entry.path}:`, error.message);
+      throw error;
     }
+
+    fileList.push({ key: s3Key, path: entry.path });
   }
 
-  console.log('extractScormToS3: Extraction completed, total files:', fileList.length);
+  console.log(`SCORM extraction completed. Total uploaded: ${uploadedCount}/${totalFiles}`);
   return fileList;
 }
 

@@ -98,6 +98,7 @@ app.use("/api/chatbot",  chatbotRoutes);
 // app.use(fileUpload());
 
 app.use("/api/scorm",scormRoutes);
+app.use('/scorm', scormRoutes);
 
 
 // calendar routes
