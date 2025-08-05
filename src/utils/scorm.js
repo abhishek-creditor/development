@@ -32,7 +32,7 @@ async function extractScormToS3(file, uuid) {
 
   const fileList = [];
 
-  // ✅ Get total number of files to be uploaded
+  //  Get total number of files to be uploaded
   const filesToUpload = directory.files.filter(f => f.type === 'File');
   const totalFiles = filesToUpload.length;
 
