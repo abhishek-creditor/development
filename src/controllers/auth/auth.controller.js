@@ -1,5 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const fs = require('fs');
+const xlsx = require('xlsx');
 const {
   generateToken,
   clearToken,
@@ -17,9 +19,91 @@ const {
 } = require("../../dao/auth/auth.js");
 const crypto = require("crypto");
 
+const { userUnifiedSchema} = require('../../validator/userAuthValidate.js')
+
 const { sendMail } = require('../../utils/mail.js');
 const activityDao = require('../../dao/activity/activityDao.js');
 
+// Create single or multiple users by admin
+async function createUsersByAdmin(req, res) {
+  try {
+    let users = [];
+    if (req.file) {
+      const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      users = xlsx.utils.sheet_to_json(sheet);
+      console.log(users);
+      
+    }
+    else if (Array.isArray(req.body)) {
+      users = req.body;
+    } else if (typeof req.body === 'object') {
+      users = [req.body];
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid input format' });
+    }
+    const createdUsers = [];
+    const failedUsers = [];
+
+    for (const user of users) {
+      try {
+        const { error } = userUnifiedSchema.validate(user);
+        if (error) throw new Error(error.details[0].message);
+
+        const hashedPassword = await bcrypt.hash(user.password, 10);
+
+        const newUser = await createUser({
+          ...user,
+          password: hashedPassword,
+          auth_provider: 'local',
+          provider_id: null,
+          role: user.role || 'user', // Default to 'user' if not provided
+        });
+
+        createdUsers.push(newUser);
+        const emailSubject = 'Welcome to LMS Portal';
+const emailBody = `
+Hi ${user.first_name || 'User'},
+
+Your LMS account has been created successfully.
+
+Email: ${user.email}
+Password: ${user.password}
+
+
+Please login using the link below.
+
+https://lmsathena.com/login
+
+Thanks,
+Team Athena
+`;
+
+await sendMail(user.email, emailSubject, emailBody);
+        
+      } catch (err) {
+        failedUsers.push({
+          email: user?.email || 'unknown',
+          error: err.message,
+        });
+      }
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Users created: ${createdUsers.length}, Failed: ${failedUsers.length}`,
+      data: createdUsers,
+      failed: failedUsers,
+    });
+
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: err.message,
+    });
+  }
+}
 
 
 const registerUser = async (req, res) => {
@@ -30,8 +114,6 @@ const registerUser = async (req, res) => {
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
     }
-
-
     // Check if user already exists
     const checkUser = await checkEmailOrPhone(email, phone);
     if (checkUser) {
@@ -39,7 +121,6 @@ const registerUser = async (req, res) => {
         message: `User already exists with email ${email} or phone ${phone}`,
       });
     }
-
     // Check if OTP already sent
     const storedOtp = await getOTP(email);
     if (storedOtp) {
@@ -110,10 +191,6 @@ const verifyOtp = async (req, res) => {
     return res.status(500).json({ message: `Error on verifying OTP: ${err.message}` });
   }
 };
-
-
-
-
 const resendOtp = async (req, res) => {
   const { email } = req.body;
 
@@ -224,14 +301,14 @@ const forgotPassword = async (req, res) => {
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req;
+    const { email } = req.body;
     const { password } = req.body;
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    //const hashedPassword = await bcrypt.hash(password, 10);
 
     // Update password
-    const updatedUser = await updatePassword(email, hashedPassword);
+    const updatedUser = await updatePassword(email, password);
 
     if (!updatedUser) {
       return res.status(500).json({ message: "Error updating password" });
@@ -254,4 +331,5 @@ module.exports = {
   resetPassword,
   verifyOtp,
   resendOtp,
+  createUsersByAdmin,
 };

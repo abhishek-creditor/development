@@ -1,6 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../config/prismaClient')
 
 // Basic authentication middleware
 exports.auth = async (req, res, next) => {
@@ -10,7 +9,6 @@ exports.auth = async (req, res, next) => {
         if (!token) {
             return res.status(401).json({ message: 'Authentication required' });
         }
-
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const user = await prisma.users.findUnique({
             where: { id: decoded.userId }
