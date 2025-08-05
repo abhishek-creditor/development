@@ -71,10 +71,10 @@ Email: ${user.email}
 Password: ${user.password}
 
 
-Please login and change your password after first login.
+You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-LMS Team
+Athena LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
