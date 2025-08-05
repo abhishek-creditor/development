@@ -71,7 +71,10 @@ Email: ${user.email}
 Password: ${user.password}
 
 
-Please login and change your password after first login.
+Please login using the link below.
+
+https://lmsathena.com/login
+
 
 Thanks,
 LMS Team
