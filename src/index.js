@@ -97,10 +97,11 @@ app.use("/api/chatbot",  chatbotRoutes);
 
 // app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
 
-app.use(fileUpload());
+// app.use(fileUpload());
 
 app.use("/api/scorm",scormRoutes);
-app.use('/uploads/scorm', express.static(path.join('C:/scorm_uploads')));
+app.use('/scorm', scormRoutes);
+
 
 // calendar routes
 app.use("/calendar/events", eventRoutes);

@@ -71,12 +71,10 @@ Email: ${user.email}
 Password: ${user.password}
 
 
-Please login using the link below.
-
-https://lmsathena.com/login
+You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-Team Athena
+Athena LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
