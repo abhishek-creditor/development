@@ -49,7 +49,7 @@ const generateToken = (res, body) => {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production' ? true : false,
     expires: expiresAt,
-    sameSite: true,
+    sameSite: process.env.NODE_ENV === "production" ? "None" : "Lax",
   });
   return token;
 };
