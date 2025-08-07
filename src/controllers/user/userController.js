@@ -3,7 +3,7 @@
 
 const bcryptjs = require('bcryptjs');
 const prisma = require('../../config/prismaClient');
-const { updateUserPassword, getUserById } = require('../../dao/user/userDao');
+const { updateUserPassword, getUserById, convertUsersOrInstructorsToAdmin } = require('../../dao/user/userDao');
 
 // Utility imports
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
@@ -107,5 +107,24 @@ const deleteUser = async (req, res) => {
   }
 };
 
-module.exports = { updatePassword,updateUsersToInstructor, deleteUser };
+
+const convertToAdmin = async (req, res) => {
+  try {
+    const { user_ids } = req.body;
+    if (!Array.isArray(user_ids) || user_ids.length === 0) {
+      return errorResponse(req, res, 400, messages.MISSING_USER_IDS);
+    }
+    const { count, messages: statusMessages, allAlreadyAdmins } = await convertUsersOrInstructorsToAdmin(user_ids);
+    if (allAlreadyAdmins) {
+      return successResponse(req, res, { count, statusMessages }, 200, messages.USER_ALREADY_ADMIN);
+    }
+    return successResponse(req, res, { count, statusMessages }, 200, messages.USERS_UPDATED_TO_ADMIN);
+  } catch (error) {
+    console.error("Error converting to admin:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+
+module.exports = { updatePassword,updateUsersToInstructor, deleteUser, convertToAdmin  };
 
