@@ -279,8 +279,13 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  SCORM_ALREADY_EXITS: "The scorm for this module already exits",
 
  COURSE_ID_REQUIRED: "Course ID is required",
+   
 
-
+ USER_DELETED: 'User deleted successfully',
+  INTERNAL_SERVER_ERROR: 'Internal server error',
+  MISSING_USER_IDS: 'Please provide an array of user IDs.',
+  USERS_UPDATED_TO_INSTRUCTOR: (count) => `${count} user(s) updated to instructor role.`,
+  ALREADY_INSTRUCTOR: 'User is already an instructor.',
 
  ADMIN_INSTRUCTOR_CANNOT_ACCESS :"Admins and instructors cannot view individual users' events.",
  OCCURENCE_DATE_REQUIRED :"occurrenceDate is required",
