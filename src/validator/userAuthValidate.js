@@ -74,7 +74,7 @@ exports.updateProfileValidattion = {
 const userObjectSchema = Joi.object({
   email: Joi.string().email().required(),
   first_name: Joi.string().min(1).required(),
-  last_name: Joi.string().min(2).required(),
+  last_name: Joi.string().min(1).required(),
   phone: Joi.string().allow('', null),
   password: Joi.string().min(6).required(),
   gender: Joi.string().valid('male', 'female', 'other').optional(),
