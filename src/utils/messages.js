@@ -225,6 +225,14 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+  TICKET_CREATED_SUCCESS: 'Support ticket created successfully',
+  TICKET_CREATION_FAILED: 'Failed to create support ticket',
+  TICKET_FETCHED_SUCCESS: 'Fetched student tickets',
+  TICKET_FETCH_FAILED: 'Failed to fetch student tickets',
+  ALL_TICKETS_FETCHED: 'Fetched all tickets',
+  ALL_TICKETS_FAILED: 'Failed to fetch all tickets',
+  REPLY_ADDED_SUCCESS: 'Reply added successfully',
+  REPLY_ADD_FAILED: 'Failed to add reply',
 RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  INTERNAL_SERVER_ERROR: 'Internal server error',
  QUESTION_REQUIRED_FIELDS: 'Required fields: text, correctAnswer, question_type, and question_options array.',
@@ -287,6 +295,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
 
 
   // Validation messages
+
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,
   CMS_NOT_FOUND: (type) => `No CMS entry found for type '${type}'`,
