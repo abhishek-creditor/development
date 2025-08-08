@@ -26,3 +26,9 @@ exports.getAllTickets = () => {
 exports.addReply = (data) => {
   return prisma.ticket_reply.create({ data });
 };
+exports.updateTicketStatus = (ticketId, status) => {
+  return prisma.support_ticket.update({
+    where: { id: ticketId },
+    data: { status }
+  });
+};
