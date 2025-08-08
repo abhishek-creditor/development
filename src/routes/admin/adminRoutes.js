@@ -22,6 +22,7 @@ router.post('/:courseId/unenrollUser', courseController.unenrollUser);
 //User's/Learner's Routes 
 
 router.get('/getCourses', courseController.getUserCoursesController)
+router.get('/getUserCoursesByUserId', courseController.getUserCoursesByUserId );
 
 //Modules Routes
 router.post('/modules', courseController.createModule);

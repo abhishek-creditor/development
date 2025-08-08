@@ -23,20 +23,18 @@ const createQuiz = async (quizData) => {
 
 const getAllQuizzes = async () => {
   return await prisma.quizzes.findMany({
-    include: {
-      module: true,         
-      questions: true       
-    }
   });
 };
-
 
 const getQuizById = async (quizId) => {
   return await prisma.quizzes.findUnique({
     where: { id: quizId },
     include: {
-      module: true,
-      questions: true,
+      questions: {
+        include: {
+          question_options: true,
+        },
+      },
     },
   });
 };
