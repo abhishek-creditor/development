@@ -501,3 +501,23 @@ module.exports.unenrollUser = async(req, res)=>{
     }
   }
 
+
+module.exports.getUserCoursesByUserId = async(req, res)=>{
+  try {
+    const { userId } = req.body;
+
+     if (!userId || typeof userId !== 'string') {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+    }
+
+    const checkUser = await courseDAO.userExist(userId);
+    if (!checkUser) return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+
+    let fetchedCourses= await courseDAO.getUserCourses(userId);
+
+    return successResponse(req, res, fetchedCourses , 200, messages.FETCHED_USERS_COURSE);
+    } catch (error) {
+    console.error('Error getting courses of the user:', error);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+} 
