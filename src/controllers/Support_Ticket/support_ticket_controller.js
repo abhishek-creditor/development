@@ -75,3 +75,21 @@ exports.addReply = async (req, res) => {
     return errorResponse(req, res, 500, messages.REPLY_ADD_FAILED);
   }
 };
+exports.updateTicketStatus = async (req, res) => {
+  try {
+    const { ticket_id } = req.params;
+    const { status } = req.body;
+
+    const allowedStatuses = ['open', 'in-progress', 'resolved', 'closed'];
+    if (!allowedStatuses.includes(status)) {
+      return errorResponse(req, res, 400, messages.INVALID_TICKET_STATUS);
+    }
+
+    const updatedTicket = await dao.updateTicketStatus(ticket_id, status);
+    return successResponse(req, res, updatedTicket, 200, messages.TICKET_STATUS_UPDATED);
+
+  } catch (err) {
+    console.error('Update Ticket Status Error:', err);
+    return errorResponse(req, res, 500, messages.TICKET_STATUS_UPDATE_FAILED);
+  }
+};
