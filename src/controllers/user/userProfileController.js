@@ -165,11 +165,79 @@ const updateProfileImage = async (req, res) => {
   }
 };
 
+// Update profile avatar by URL
+const updateProfileAvatar = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { imageUrl } = req.body;
+
+    // Validate input
+    if (!imageUrl) {
+      return errorResponse(req, res, 400, 'Image URL is required');
+    }
+
+    // Validate URL format
+    try {
+      new URL(imageUrl);
+    } catch (error) {
+      return errorResponse(req, res, 400, 'Invalid URL format');
+    }
+
+    // Check if user exists
+    const userExist = await findUserById(userId);
+    if (!userExist) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    // Delete old image if exists (only if it's a Cloudinary URL)
+    if (userExist.image && userExist.image.includes('cloudinary.com')) {
+      try {
+        const publicId = userExist.image.split('/').pop().split('.')[0];
+        await cloudinary.uploader.destroy(publicId);
+      } catch (cloudinaryError) {
+        console.log('Cloudinary deletion failed:', cloudinaryError.message);
+        // Continue with update even if deletion fails
+      }
+    }
+
+    // Update user's image with new avatar URL
+    const updatedUser = await userProfileDao.updateProfileImage(userId, imageUrl);
+    return successResponse(req, res, updatedUser, 200, 'Profile avatar updated successfully');
+
+  } catch (error) {
+    return errorResponse(req, res, 500, `Error updating profile avatar: ${error.message}`);
+  }
+};
+
+// Get profile avatar/image link
+const getProfileAvatar = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // Check if user exists
+    const userExist = await findUserById(userId);
+    if (!userExist) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    // Return the image/avatar link
+    return successResponse(req, res, { 
+      imageUrl: userExist.image || null,
+      hasAvatar: !!userExist.image 
+    }, 200, 'Profile avatar retrieved successfully');
+
+  } catch (error) {
+    return errorResponse(req, res, 500, `Error retrieving profile avatar: ${error.message}`);
+  }
+};
+
 module.exports = {
   getAllUsers,
   getUserProfile,
   updateUserProfile,
   emailUpdate,
   verifyEmail,
-  updateProfileImage
+  updateProfileImage,
+  updateProfileAvatar,
+  getProfileAvatar
 };
