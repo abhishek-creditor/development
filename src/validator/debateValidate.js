@@ -1,5 +1,4 @@
 const Joi = require('joi');
-
 const debateSchema = Joi.object({
   module_id: Joi.string().required(),
   title: Joi.string().min(3).max(255).required(),
@@ -9,15 +8,12 @@ const debateSchema = Joi.object({
   start_date: Joi.date().iso().optional(),
   end_date: Joi.date().iso().optional(),
   instruction: Joi.array().items(Joi.string()).optional(),
-
 });
-
 const addParticipantSchema = Joi.object({
   debate_id: Joi.string().required(),
   user_id: Joi.string().required(),
   group: Joi.string().valid('FOR', 'AGAINST').required(),
 });
-
 const responseSchema = Joi.object({
   debate_id: Joi.string().required(),
   user_id: Joi.string().required(),
@@ -34,13 +30,11 @@ const responseSchema = Joi.object({
       return value;
     }, 'Word Count Validation')
 });
-
 const giveMarksSchema = Joi.object({
   response_id: Joi.string().required(),
   marks: Joi.number().min(0).required(),
   feedback: Joi.string().allow('').optional()
 });
-
 const engagementSchema = Joi.object({
   response_id: Joi.string().required(),
   user_id: Joi.string().required(),

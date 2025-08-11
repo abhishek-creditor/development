@@ -29,8 +29,8 @@ const sendOTP = async (email, otp, subject, text) => {
 const clearToken = (res) => {
     res.clearCookie("token", {
       httpOnly: true,
-      secure: false, //will be changed to true in production with https
-      sameSite: "Lax",
+      secure: true, 
+      sameSite: "None",
     });
 };
 
@@ -47,9 +47,9 @@ const generateToken = (res, body) => {
 
   res.cookie("token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === 'production' ? true : false,
     expires: expiresAt,
-    sameSite: "Lax",
+    sameSite: "None",
   });
   return token;
 };

@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { verifyToken } = require('../../middleware/authMiddleware');
+const { verifyToken,accessTo } = require('../../middleware/authMiddleware');
+const { getAllUsers } = require('../../controllers/user/userProfileController');
+const { updateUsersToInstructor,deleteUser} = require("../../controllers/user/userController");
 
 const { 
   getUserProfile,
@@ -22,10 +24,16 @@ router.put('/updateUserProfile', updateUserProfile);
 router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
 router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
+router.get('/all', getAllUsers);
 
 // Course Routes
 router.get('/getMyCourses', getMyCourses);
 router.get('/getMyCourseById', getMyCourseById)
+
+
+// make instructo
+router.post("/make-instructors",accessTo("admin"),updateUsersToInstructor);
+router.delete('/:id',accessTo("admin"),deleteUser);
 
 
 module.exports = router;
