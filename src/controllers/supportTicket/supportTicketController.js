@@ -1,11 +1,11 @@
-const dao = require('../../dao/support/support_ticket._Dao');
-const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const dao = require('../../dao/support/supportTicketDao.js');
+const { successResponse, errorResponse } = require('../../utils/apiResponse.js');
 const { sendMail } = require('../../utils/mail.js');
-const messages = require('../../utils/messages');
+const messages = require('../../utils/messages.js');
 const {
   createTicketSchema,
   addReplySchema,
-} = require('../../validator/supportTicketValidation');
+} = require('../../validator/supportTicketValidation.js');
 exports.createTicket = async (req, res) => {
   try {
     const student_id = req.user.id;
@@ -21,6 +21,24 @@ exports.createTicket = async (req, res) => {
       ...value,
       attachments: JSON.stringify(attachmentUrls),
     });
+    const ticketWithStudent = await dao.getTicketById(ticket.id);
+
+if (ticketWithStudent?.student?.email) {
+  const emailSubject = `Ticket Registered – ID: ${ticketWithStudent.id}`;
+  const emailBody = `
+Hello ${ticketWithStudent.student.first_name || 'Customer'},
+
+Your support ticket has been successfully registered.
+Ticket ID: ${ticketWithStudent.id}
+Our support team will review your request and get back to you shortly.
+
+Thank you for reaching out to us.
+
+Best regards,
+Creditor Academy Support Team
+`;
+  await sendMail(ticketWithStudent.student.email, emailSubject, emailBody);
+}
 
     return successResponse(req, res, ticket, 201, messages.TICKET_CREATED_SUCCESS);
   } catch (error) {
@@ -70,24 +88,25 @@ exports.addReply = async (req, res) => {
       ...value,
     });
     
-      const ticket = await dao.getTicketById(ticket_id);
-    if (ticket?.student?.email) {
-      const emailSubject = `Reply to Your Support Ticket #${ticket_id}`;
-      const emailBody = `
-Hi ${ticket.student.first_name || 'User'},
+    const ticket = await dao.getTicketById(ticket_id);
+if (ticket?.student?.email) {
+  const emailSubject = `Ticket Resolved – ID: ${ticket_id}`;
+  const emailBody = `
+Hello ${ticket.student.first_name || 'Customer'},
 
-Our admin has replied to your support ticket.
+We’re pleased to inform you that your ticket has been resolved.
+Ticket ID: ${ticket_id}
 
-Reply:
-${value.message}
+You can view the resolution details here: https://lmsathena.com
 
-You can check your ticket here: https://lmsathena.com/login
+If you have any further concerns, please feel free to reply to this message.
 
-Thanks,
-Creditor Academy Team
+Best regards,
+Creditor Academy Support Team
 `;
-      await sendMail(ticket.student.email, emailSubject, emailBody);
-    }
+  await sendMail(ticket.student.email, emailSubject, emailBody);
+}
+
 
     return successResponse(req, res, reply, 200, messages.REPLY_ADDED_SUCCESS);
   } catch (err) {

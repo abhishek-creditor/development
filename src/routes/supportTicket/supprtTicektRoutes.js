@@ -1,14 +1,12 @@
 const express = require('express');
 const router = express.Router();
-
 const {
   createTicket,
   getTicketsByStudent,
   getAllTickets,
   addReply,
   updateTicketStatus
-} = require('../../controllers/Support_Ticket/support_ticket_controller');
- 
+} = require('../../controllers/supportTicket/supportTicketController');
 const { ticketUpload } = require('../../middleware/uploadMiddleware');
 const{verifyToken,accessTo}=require('../../middleware/authMiddleware');
  router.use(verifyToken);
