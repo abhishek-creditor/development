@@ -400,20 +400,35 @@ const getQuizScores = async (req, res) => {
   try {
     const { quizId } = req.params;
     const results = await QuizDao.getQuizScores(quizId);
-    const scores = results.map(r => ({
-      userId: r.user_id,
-      userName: `${r.user.first_name} ${r.user.last_name}`,
-      email: r.user.email,
-      score: r.score,
-      passed: r.passed,
-      attemptDate: r.attempt_date
-    }));
-    return successResponse(req, res, { quizId, scores }, 200, messages.QUIZ_SCORES_FETCHED);
+    const grouped = {};
+    results.forEach((r) => {
+      if (!grouped[r.user_id]) {
+        grouped[r.user_id] = {
+          userId: r.user_id,
+          name: `${r.user.first_name} ${r.user.last_name}`,
+          email: r.user.email,
+          totalAttempts: 0,
+          attempts: []
+        };
+      }
+
+      grouped[r.user_id].totalAttempts += 1;
+      grouped[r.user_id].attempts.push({
+        attemptId: r.id,
+        score: r.score,
+        passed: r.passed,
+        attemptNumber: grouped[r.user_id].totalAttempts,
+        attemptDate: r.attempt_date
+      });
+    });
+
+    return successResponse(req,res,Object.values(grouped),200,messages.QUIZ_SCORES_FETCHED);
   } catch (error) {
     console.error('Error fetching quiz scores:', error);
-    return errorResponse(req, res, 500, error.message || messages.INTERNAL_SERVER_ERROR);
+    return errorResponse(req,res,500,error.message || messages.INTERNAL_SERVER_ERROR);
   }
 };
+
 
 // All for User side:
 const startQuizAttempt = async (req, res) => {
@@ -550,6 +565,22 @@ const getAllQuizzesForUser = async (req, res) => {
   }
 };
 
+const getUserQuizzesForModule = async (req, res) => {
+  try {
+    const { moduleId } = req.params;
+    const quizzes = await QuizDao.getQuizzesByModule(moduleId);
+    const data = quizzes.map(quiz => ({
+      quizId: quiz.id,
+      title: quiz.title,
+      time_estimate : quiz.time_estimate,
+    }));
+
+    return successResponse(req, res, data, 200, messages.QUIZZES_FOR_MODULE_FETCHED);
+  } catch (error) {
+    console.error('Error fetching quizzes:', error);
+    return errorResponse(req, res, 500, error.message || messages.INTERNAL_SERVER_ERROR);
+  }
+};
 
 module.exports = {
   createQuiz,
@@ -578,4 +609,5 @@ module.exports = {
   getAttemptSummary,
   getRemainingAttempts,
   getAllQuizzesForUser,
+  getUserQuizzesForModule
 };

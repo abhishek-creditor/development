@@ -415,6 +415,7 @@ const getQuizScores = async (quizId) => {
       status: 'COMPLETED'
     },
     select: {
+      id: true, 
       user_id: true,
       score: true,
       passed: true,
@@ -428,10 +429,11 @@ const getQuizScores = async (quizId) => {
       }
     },
     orderBy: {
-      attempt_date: 'desc'
+      attempt_date: 'asc'
     }
   });
 };
+
 
 
 // All for users side:
@@ -585,6 +587,18 @@ const getAllQuizzesForUser = async (userId) => {
 };
 
 
+const getQuizzesByModule = async (moduleId) => {
+  return await prisma.quizzes.findMany({
+    where: { module_id: moduleId },
+    select: {
+      id: true,
+      title: true,
+      time_estimate : true,
+    }
+  });
+};
+
+
 module.exports = {
   createQuiz,
   getAllQuizzes,
@@ -617,5 +631,6 @@ module.exports = {
   getQuizMaxAttempts,
   getUserAttemptCount,
   getAllQuizzesForUser,
+  getQuizzesByModule
 };
 

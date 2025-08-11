@@ -34,5 +34,6 @@ router.get('/user/:userId/quizzes/:quizId/status', QuizController.getQuizStatus)
 router.get('/user/quiz/attempts/:attemptId', QuizController.getAttemptSummary);
 router.get('/user/:userId/quizzes/:quizId/remaining-attempts', QuizController.getRemainingAttempts);
 router.get('/user/:userId/quizzes', QuizController.getAllQuizzesForUser)
+router.get('/modules/:moduleId/quizzes',QuizController.getUserQuizzesForModule);
 
 module.exports = router;
