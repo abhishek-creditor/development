@@ -84,7 +84,7 @@ ${value.message}
 You can check your ticket here: https://lmsathena.com/login
 
 Thanks,
-Athena LMS Team
+Creditor Academy Team
 `;
       await sendMail(ticket.student.email, emailSubject, emailBody);
     }
