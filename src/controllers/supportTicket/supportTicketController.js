@@ -1,4 +1,4 @@
-const dao = require('../../dao/support/supportTicket.Dao.js');
+const dao = require('../../dao/support/supportTicketDao.js');
 const { successResponse, errorResponse } = require('../../utils/apiResponse.js');
 const { sendMail } = require('../../utils/mail.js');
 const messages = require('../../utils/messages.js');
