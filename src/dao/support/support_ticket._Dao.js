@@ -32,3 +32,11 @@ exports.updateTicketStatus = (ticketId, status) => {
     data: { status }
   });
 };
+exports.getTicketById = (ticketId) => {
+  return prisma.support_ticket.findUnique({
+    where: { id: ticketId },
+    include: {
+      student: true
+    }
+  });
+};
