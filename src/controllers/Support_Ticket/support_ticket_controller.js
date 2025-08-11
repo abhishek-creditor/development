@@ -1,5 +1,6 @@
 const dao = require('../../dao/support/support_ticket._Dao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const { sendMail } = require('../../utils/mail.js');
 const messages = require('../../utils/messages');
 const {
   createTicketSchema,
@@ -68,6 +69,25 @@ exports.addReply = async (req, res) => {
       sender_id,
       ...value,
     });
+    
+        const ticket = await dao.getTicketById(ticket_id);
+    if (ticket?.student?.email) {
+      const emailSubject = `Reply to Your Support Ticket #${ticket_id}`;
+      const emailBody = `
+Hi ${ticket.student.first_name || 'User'},
+
+Our admin has replied to your support ticket.
+
+Reply:
+${value.message}
+
+You can check your ticket here: https://lmsathena.com/login
+
+Thanks,
+Athena LMS Team
+`;
+      await sendMail(ticket.student.email, emailSubject, emailBody);
+    }
 
     return successResponse(req, res, reply, 200, messages.REPLY_ADDED_SUCCESS);
   } catch (err) {
