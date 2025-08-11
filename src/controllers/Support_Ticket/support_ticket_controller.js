@@ -70,7 +70,7 @@ exports.addReply = async (req, res) => {
       ...value,
     });
     
-        const ticket = await dao.getTicketById(ticket_id);
+      const ticket = await dao.getTicketById(ticket_id);
     if (ticket?.student?.email) {
       const emailSubject = `Reply to Your Support Ticket #${ticket_id}`;
       const emailBody = `
