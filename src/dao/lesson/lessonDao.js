@@ -107,6 +107,14 @@ const updateLessonBlock = async(lessonblockid, custom_data, order)=>{
       })
 }
 
+const deleteLessonBlock = async (lessonblockid)=>{
+      return await prisma.lesson_block.delete({
+            where:{
+                  id: lessonblockid
+            }
+      })
+}
+
 const submitlesson = async(lessonid)=>{
       return await prisma.lessons.update({
             where : {
@@ -127,4 +135,4 @@ const fetchAllLessonTemplates = async()=>{
 module.exports = {fetchAllLessons, fetchLesson , updateLesson, 
       deleteLesson,fetchLessonContent, createlesson, 
       fetchBlockTypes, fetchBlockTemplates, fetchIndividualTemplate, 
-      createLessonBlock, updateLessonBlock, submitlesson, fetchAllLessonTemplates};
+      createLessonBlock, updateLessonBlock,deleteLessonBlock, submitlesson, fetchAllLessonTemplates};

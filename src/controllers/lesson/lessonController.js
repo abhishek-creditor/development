@@ -3,7 +3,7 @@ const messages = require('../../utils/messages');
 const {fetchAllLessons, fetchLesson , updateLesson, 
       deleteLesson,fetchLessonContent, createlesson, 
       fetchBlockTypes, fetchBlockTemplates, fetchIndividualTemplate, 
-      createLessonBlock, updateLessonBlock, submitlesson, fetchAllLessonTemplates} = require('../../dao/lesson/lessonDao');
+      createLessonBlock, updateLessonBlock,deleteLessonBlock, submitlesson, fetchAllLessonTemplates} = require('../../dao/lesson/lessonDao');
 
 const getAllLessons = async(req, res)=>{
     try{
@@ -140,6 +140,17 @@ const addLessonBlock = async(req, res)=>{
         return errorResponse(req, res, 500, messages.SERVER_ERROR);        
       }
   } 
+
+  const deleteEachLessonBlock = async (req,res)=>{
+    try{
+      let lessonblockid = req.params.lessonblockid;
+      let deleteBlock = await deleteLessonBlock(lessonblockid);
+      return successResponse(req,res,deleteBlock,200,"lesson block deleted")
+    }
+    catch(err){
+      return errorResponse(req,res,500,messages.SERVER_ERROR)
+    }
+  }
   
   
 const publishLesson = async(req, res)=>{
@@ -174,4 +185,4 @@ const getLessonTemplate = async(req, res)=>{
 
 
 module.exports = {getAllLessons, viewLesson, updatelesson, deletelesson,
-viewInImmersiveReader, createLesson, getBlockTypes, getIndividualBlockTypeTemplates, addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates, getLessonTemplate};
+viewInImmersiveReader, createLesson, getBlockTypes,deleteEachLessonBlock, getIndividualBlockTypeTemplates, addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates, getLessonTemplate};
