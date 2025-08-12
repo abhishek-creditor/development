@@ -433,20 +433,26 @@ const getQuizScores = async (req, res) => {
 // All for User side:
 const startQuizAttempt = async (req, res) => {
   try {
-    const userId = req.user.id;  // Get userId from auth middleware
+    const userId = req.user.id;
     const { quizId } = req.params;
 
-    const attempt = await QuizDao.startOrResumeAttempt(userId, quizId);
-    if (!attempt) {
-      return errorResponse(req, res, 403, messages.MAX_ATTEMPTS_REACHED_OR_QUIZ_NOT_FOUND);
+    const data = await QuizDao.startOrResumeAttempt(userId, quizId);
+
+    if (!data) {
+      return errorResponse(
+        req,
+        res,
+        403,
+        messages.MAX_ATTEMPTS_REACHED_OR_QUIZ_NOT_FOUND
+      );
     }
-    return successResponse(req, res, attempt, 200, messages.QUIZ_ATTEMPT_STARTED);
+
+    return successResponse(req, res, data, 200, messages.QUIZ_ATTEMPT_STARTED);
   } catch (error) {
-    console.error('Error starting/resuming quiz:', error);
+    console.error("Error starting/resuming quiz:", error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
-
 const submitQuiz = async (req, res) => {
   try {
     const userId = req.user.id;          

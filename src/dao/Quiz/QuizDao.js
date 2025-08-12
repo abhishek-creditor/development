@@ -449,14 +449,17 @@ const startOrResumeAttempt = async (userId, quizId) => {
       }
     }
   });
+
   if (!quiz) return null;
+
+  // Check max attempts
   const maxAttempts = quiz.maxAttempts;
   if (maxAttempts !== null && maxAttempts !== undefined) {
     const completedAttemptsCount = await prisma.user_quiz_attempts.count({
       where: {
         user_id: userId,
         quiz_id: quizId,
-        status: 'COMPLETED'
+        status: "COMPLETED"
       }
     });
 
@@ -464,26 +467,53 @@ const startOrResumeAttempt = async (userId, quizId) => {
       return null;
     }
   }
-  const existingAttempt = await prisma.user_quiz_attempts.findFirst({
+
+  // Resume existing pending attempt if found
+  let attempt = await prisma.user_quiz_attempts.findFirst({
     where: {
       user_id: userId,
       quiz_id: quizId,
-      status: 'PENDING'
+      status: "PENDING"
     }
   });
-  if (existingAttempt) {
-    return existingAttempt;
+
+  if (!attempt) {
+    // Create new attempt
+    attempt = await prisma.user_quiz_attempts.create({
+      data: {
+        user_id: userId,
+        quiz_id: quizId,
+        score: 0,
+        passed: false,
+        status: "PENDING"
+      }
+    });
   }
-  const newAttempt = await prisma.user_quiz_attempts.create({
-    data: {
-      user_id: userId,
-      quiz_id: quizId,
-      score: 0,
-      passed: false,
-      status: 'PENDING'
-    }
-  });
-  return newAttempt;
+
+  // Prepare the response format
+  return {
+    attempt: {
+      id: attempt.id,
+      quiz_id: attempt.quiz_id,
+      status: attempt.status,
+      started_at: attempt.attempt_date
+    },
+    quiz: {
+      title: quiz.title,
+      max_score: quiz.max_score,
+      min_score: quiz.min_score,
+      time_limit: quiz.time_estimate,
+      maxAttempts: quiz.maxAttempts
+    },
+    questions: quiz.questions.map(q => ({
+      id: q.id,
+      text: q.question,
+      options: q.question_options.map(opt => ({
+        id: opt.id,
+        text: opt.text
+      }))
+    }))
+  };
 };
 
 
