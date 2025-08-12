@@ -27,6 +27,8 @@ const debateRoutes = require("./routes/debate/debateRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 
+const paymentRoutes = require('./routes/payment/orderRoutes');
+
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
@@ -82,6 +84,8 @@ app.use("/api/debate",debateRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
+
+app.use("/api/payment",paymentRoutes);
 
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);

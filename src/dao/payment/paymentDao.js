@@ -1,180 +1,102 @@
-const prisma = require('../../config/prismaClient')
-async function createPayment(data){
-return await prisma.payment.create({data})
-}
-async function getPaymentByOrderId(order_id) {
-  return await prisma.payments.findUnique({
-    where: { order_id }
+const prisma = require('../../config/prismaClient');
+
+// Fetch all order statuses for a user
+const getOrderStatusesByUserId = async ({ userId, status, startDate, endDate }) => {
+   const whereClause = {
+    user_id: userId,
+    order_date: {
+      gte: startDate,
+      lte: endDate
+    }
+  };
+
+   if (status && status.trim() !== "") {
+    whereClause.order_status = status;
+  }
+  return await prisma.orders.findMany({
+    where: { ...whereClause },
+    select: {
+      id: true,
+      order_status: true,
+      order_date: true,
+      total_amount: true
+    },
+    orderBy: {
+      order_date: 'desc'
+    }
   });
-}
-async function updatePaymentByOrderId(order_id, updateData){
-    return await prisma.payment.update({
-        where: {order_id},
-        data: updateData
-    });
-}
-async function getPaymentByTransactionId(transaction_id){
-    return await prisma.payment.findFirst({
-        where: {transaction_id}
-    })
-}
-async function listPaymentByUser(user_id){
-    return await prisma.payment.findMany({
-        where:{user_id},
-        orderBy: {created_at: 'desc'}
-    })
-}
-module.exports = {
-    createPayment,
-    getPaymentByOrderId,
-    updatePaymentByOrderId,
-    getPaymentByTransactionId,
-    listPaymentByUser
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// creditor_backend/src/controllers/paymentController.js
-
-const paymentDao = require('../dao/transactionDao');
-const orderDao = require('../dao/orderDao');
-const { createPayment } = require('../services/westCoastService');
-const { isValidWebhook } = require('../utils/webhookValidator');
-const { successResponse, errorResponse } = require('../utils/apiResponse');
-const messages = require('../utils/messages');
-
-// Initiate Payment
-async function initiatePayment(req, res) {
-  try {
-    const { order_id } = req.params;
-    const { method, ...paymentDetails } = req.body;
-
-    if (!['card', 'upi', 'netbanking', 'wallet'].includes(method)) {
-      return errorResponse(req, res, 400, 'Invalid payment method');
-    }
-
-    const order = await orderDao.findOrderById(order_id);
-    if (!order) return errorResponse(req, res, 404, messages.ORDER_NOT_FOUND);
-
-    const existingPayment = await paymentDao.getPaymentByOrderId(order_id);
-    if (existingPayment && existingPayment.status === 'SUCCESS') {
-      return errorResponse(req, res, 400, messages.PAYMENT_ALREADY_PAID);
-    }
-
-    const callback_url = process.env.PAYMENT_CALLBACK_URL;
-    const paymentRes = await createPayment({
-      amount: order.total_amount,
-      method,
-      reference: order_id,
-      callback_url,
-      ...paymentDetails,
-    });
-
-    const payment = await paymentDao.createPayment({
-      order_id,
-      amount: order.total_amount,
-      status: 'PENDING',
-      transaction_id: paymentRes.transaction_id,
-      payment_method: method,
-      payment_url: paymentRes.payment_url,
-      gateway_response: paymentRes,
-    });
-
-    return successResponse(
-      req,
-      res,
-      {
-        transaction_id: paymentRes.transaction_id,
-        payment_url: paymentRes.payment_url,
-      },
-      201,
-      messages.PAYMENT_INITIATED
-    );
-  } catch (err) {
-    console.error('Payment initiation error:', err);
-    return errorResponse(req, res, 500, messages.SERVER_ERROR);
-  }
-}
-
-// Webhook Handler
-async function handleWebhook(req, res) {
-  try {
-    const signature = req.headers['x-webhook-signature'];
-    const rawBody = req.body; // Should be Buffer if using express.raw
-
-    if (!isValidWebhook(rawBody, signature)) {
-      return res.status(401).send('Invalid webhook signature');
-    }
-
-    const payload = JSON.parse(rawBody.toString('utf8'));
-    const { transaction_id, status, order_id } = payload;
-
-    await paymentDao.updatePaymentByOrderId(order_id, {
-      status: status.toUpperCase(),
-      gateway_response: payload,
-    });
-
-    if (status.toUpperCase() === 'SUCCESS') {
-      await orderDao.markOrderPaid(order_id);
-    }
-
-    return res.status(200).send('Webhook processed');
-  } catch (err) {
-    console.error('Webhook error:', err);
-    return res.status(500).send(messages.SERVER_ERROR);
-  }
-}
-
-// Get Payment Status
-async function getStatus(req, res) {
-  try {
-    const { id } = req.params;
-    let payment = await paymentDao.getPaymentByOrderId(id);
-    if (!payment) {
-      payment = await paymentDao.getPaymentByTransactionId(id);
-    }
-    if (!payment) {
-      return errorResponse(req, res, 404, 'Payment not found');
-    }
-    return successResponse(
-      req,
-      res,
-      {
-        order_id: payment.order_id,
-        transaction_id: payment.transaction_id,
-        status: payment.status,
-        amount: payment.amount,
-        payment_method: payment.payment_method,
-        payment_url: payment.payment_url,
-        created_at: payment.created_at,
-        updated_at: payment.updated_at,
-      },
-      200,
-      messages.PAYMENT_STATUS
-    );
-  } catch (err) {
-    console.error('Get payment status error:', err);
-    return errorResponse(req, res, 500, messages.SERVER_ERROR);
-  }
-}
-
-module.exports = {
-  initiatePayment,
-  handleWebhook,
-  getStatus,
 };
 
+// Create a paid order with items & grant access
+const createPaidOrder = async (userId, items, paymentMethod, transactionId, paymentUrl,status) => {
+  const totalAmount = items.reduce((sum, item) => sum + parseFloat(item.price), 0);
+
+  // Step 1: Create order
+  const order = await prisma.orders.create({
+    data: {
+      user_id: userId,
+      total_amount: totalAmount,
+      order_status: status === 'SUCCESS' ? 'COMPLETED' : 'PENDING',
+      payment_method: paymentMethod
+    }
+  });
+
+  // Step 2: Create order items
+  await prisma.order_items.createMany({
+    data: items.map(item => ({
+      order_id: order.id,
+      price: item.price,
+      catalog_id: item.catalogId || null,
+      course_id: item.courseId || null
+    }))
+  });
+
+  // Step 3: Create payment record
+  await prisma.payments.create({
+    data: {
+      order_id: order.id,
+      amount: totalAmount,
+      status: status,
+      transaction_id: transactionId || null,
+      payment_method: paymentMethod,
+      payment_url: paymentUrl || null
+    }
+  });
+
+  // Step 4: Grant access
+  for (const item of items) {
+    if (item.courseId) {
+      await prisma.user_course_access.create({
+        data: {
+          user_id: userId,
+          course_id: item.courseId
+        }
+      }).catch(err => {
+        // Ignore duplicate key errors
+        if (err.code !== 'P2002') throw err;
+      });
+    }
+    if (item.catalogId) {
+      const catalogCourses = await prisma.catalog_courses.findMany({
+        where: { catalog_id: item.catalogId },
+        select: { course_id: true }
+      });
+      if (catalogCourses.length) {
+        await prisma.user_course_access.createMany({
+          data: catalogCourses.map(c => ({
+            user_id: userId,
+            course_id: c.course_id
+          })),
+          skipDuplicates: true
+        });
+      }
+    }
+  }
+
+  return order;
+};
+
+module.exports = {
+  getOrderStatusesByUserId,
+  createPaidOrder
+};
