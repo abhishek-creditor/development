@@ -35,7 +35,6 @@ async function createUsersByAdmin(req, res) {
       console.log(users);
       
     }
-    
     else if (Array.isArray(req.body)) {
       users = req.body;
     } else if (typeof req.body === 'object') {
@@ -43,7 +42,6 @@ async function createUsersByAdmin(req, res) {
     } else {
       return res.status(400).json({ success: false, message: 'Invalid input format' });
     }
-
     const createdUsers = [];
     const failedUsers = [];
 
@@ -59,7 +57,7 @@ async function createUsersByAdmin(req, res) {
           password: hashedPassword,
           auth_provider: 'local',
           provider_id: null,
-          role: 'user', 
+          role: user.role || 'user', // Default to 'user' if not provided
         });
 
         createdUsers.push(newUser);
@@ -73,10 +71,10 @@ Email: ${user.email}
 Password: ${user.password}
 
 
-Please login and change your password after first login.
+You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-LMS Team
+Athena LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
@@ -114,8 +112,6 @@ const registerUser = async (req, res) => {
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
     }
-
-
     // Check if user already exists
     const checkUser = await checkEmailOrPhone(email, phone);
     if (checkUser) {
@@ -123,7 +119,6 @@ const registerUser = async (req, res) => {
         message: `User already exists with email ${email} or phone ${phone}`,
       });
     }
-
     // Check if OTP already sent
     const storedOtp = await getOTP(email);
     if (storedOtp) {
@@ -194,10 +189,6 @@ const verifyOtp = async (req, res) => {
     return res.status(500).json({ message: `Error on verifying OTP: ${err.message}` });
   }
 };
-
-
-
-
 const resendOtp = async (req, res) => {
   const { email } = req.body;
 
@@ -308,7 +299,7 @@ const forgotPassword = async (req, res) => {
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req;
+    const { email } = req.body;
     const { password } = req.body;
 
     // Hash password

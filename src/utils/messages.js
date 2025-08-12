@@ -70,6 +70,17 @@ module.exports = {
   COURSES_RETRIEVED_SUCCESSFULLY:"Enrolled courses retrieved successfully",
   CATALOG_UPDATED_SUCCESSFULLY:"Catalog updated successfully",
   CATALOG_DELETED_SUCCESSFULLY:"Catalog deleted successfully",
+  EVENTS_FETCHED: 'Event(s) fetched successfully.',
+  EVENT_NOT_FOUND: 'Event not found.',
+   PARTICIPANTS_FETCHED: 'Participant(s) fetched successfully.',
+  PARTICIPANT_ADDED: 'Participant added successfully.',
+  PARTICIPANT_REMOVED: 'Participant removed successfully.',
+   REMINDERS_FETCHED: 'Reminder(s) fetched successfully.',
+  REMINDER_CREATED: 'Reminder created successfully.',
+  REMINDER_DELETED: 'Reminder deleted successfully.',
+ RECURRENCE_FETCHED: 'Recurrence rule fetched successfully.',
+ 
+
   QUIZ_UPDATED: 'Quiz updated successfully',
   QUESTION_ADDED: 'Question added to quiz successfully.',
   QUESTION_UPDATED: 'Question and options updated successfully',
@@ -114,9 +125,24 @@ module.exports = {
   RESPONSE_DELETED_SUCCESSFULLY:"Response deleted successfully",
   ENGAGEMENT_SUCCESSFUL:"Engagemnt added successfully",
   RESPONSE_FETCHED_SUCCESSFULLY:"Response fetched successfully",
+  FETCH_ALL_MODULES_SUCCESS:"All modules fetched successfully",
+  MODULE_CREATED: "Module created in database successfully",
+  UPDATED_MODULE: "Module updated sucessfully",
+  MODULE_DELETED : "Module deleted succesfully",
+  MODULE_DATA:  "Module data sent sucessfully",
+  EXCEPTION_DELETED_SUCCESSFULLY: "Exception deleted successfully",
   CATALOGS_FETCHED_SUCCESSFULLY: "Catalogs fetched successfully.",
   COURSES_FETCHED_FROM_CATALOG: "Courses fetched from catalog successfully.",
   COURSES_REMOVED_FROM_CATALOG: "Courses removed from catalog successfully.",
+  SCORM_UPDATED_SUCCESSFULLY:"Scorm update successfully",
+  SCORM_DELETED_SUCCESSFULLY:"Scorm deleted successfully",
+  EXCEPTION_FETCHED_SUCCESSFULLY:"Exception fetched successfully",
+  CANCELLED_EVENT_FETCHED:"Cancelled events fetched successfully",
+  FETCHED_USERS: "All the users of course are fetched sucessfully",
+  USER_UNENROLLED: "User unenrolled successfully",
+  DELETED_COURSE: "The course deleted successfully",
+  USERS_UPDATED_TO_ADMIN: "Users updated to admin successfully.",
+  FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
   QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
 
 
@@ -124,10 +150,6 @@ module.exports = {
 
   
 
-
-
-
-  
 
 
   // Error messages
@@ -208,6 +230,18 @@ module.exports = {
  REMOVE_COURSES_ERROR:'Can only remove courses from catalogs containing courses all in DRAFT or all in PUBLISHED status',
  DELETE_COURSES_ERROR:'Can only delete catalogs containing courses all in DRAFT or all in PUBLISHED status',
  CATALOG_NAME_ALREADY_EXISTS:'A catalog with this name already exists',
+  TICKET_CREATED_SUCCESS: 'Support ticket created successfully',
+  TICKET_CREATION_FAILED: 'Failed to create support ticket',
+  TICKET_FETCHED_SUCCESS: 'Fetched student tickets',
+  TICKET_FETCH_FAILED: 'Failed to fetch student tickets',
+  ALL_TICKETS_FETCHED: 'Fetched all tickets',
+  ALL_TICKETS_FAILED: 'Failed to fetch all tickets',
+  REPLY_ADDED_SUCCESS: 'Reply added successfully',
+  REPLY_ADD_FAILED: 'Failed to add reply',
+  TICKET_STATUS_UPDATED: 'Ticket status updated successfully',
+TICKET_STATUS_UPDATE_FAILED: 'Failed to update ticket status',
+INVALID_TICKET_STATUS: 'Invalid status. Allowed values: open, in-progress, resolved, closed',
+RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  INTERNAL_SERVER_ERROR: 'Internal server error',
  QUESTION_REQUIRED_FIELDS: 'Required fields: text, correctAnswer, question_type, and question_options array.',
  FAILED_TO_ADD_QUESTION: 'Failed to add question to quiz.',
@@ -230,6 +264,10 @@ module.exports = {
   ATTEMPT_NOT_FOUND: 'Attempt not found',
   COURSE_IDS_REQUIRED: 'Course IDs are required',
   CATALOG_ID_REQUIRED: 'Catalog ID is required',
+  FAILED_TO_DELETE_SCORM:'Failed to delete SCORM package',
+  INVALID_FILE:"Invalid file",
+  START_AND_END_TIME_REQUIRED : 'startTime and endTime are required as query parameters',
+
    
 
 
@@ -246,10 +284,27 @@ module.exports = {
  ENGAGEMENT_FAILED:"Result not found",
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
- 
+ SCORM_ALREADY_EXITS: "The scorm for this module already exits",
+
+ COURSE_ID_REQUIRED: "Course ID is required",
+   
+
+ USER_DELETED: 'User deleted successfully',
+  INTERNAL_SERVER_ERROR: 'Internal server error',
+  MISSING_USER_IDS: 'Please provide an array of user IDs.',
+  USERS_UPDATED_TO_INSTRUCTOR: (count) => `${count} user(s) updated to instructor role.`,
+  ALREADY_INSTRUCTOR: 'User is already an instructor.',
+
+ ADMIN_INSTRUCTOR_CANNOT_ACCESS :"Admins and instructors cannot view individual users' events.",
+ OCCURENCE_DATE_REQUIRED :"occurrenceDate is required",
+ EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
+ EXCEPTION_NOT_FOUND : "exception not found to delete",
+ RESOURCE_NOT_FOUND: "Resouce not found",
+  USER_ALREADY_ADMIN: "All users are already admins.",
 
 
   // Validation messages
+
   REQUIRED_FIELD: (field) => `${field} is required`,
   INVALID_FIELD: (field) => `${field} is invalid`,
   CMS_NOT_FOUND: (type) => `No CMS entry found for type '${type}'`,

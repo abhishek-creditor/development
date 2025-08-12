@@ -1,13 +1,17 @@
 const express = require('express');
 const router = express.Router();
-const { verifyToken } = require('../../middleware/authMiddleware');
+const { verifyToken,accessTo } = require('../../middleware/authMiddleware');
+const { getAllUsers } = require('../../controllers/user/userProfileController');
+const { updateUsersToInstructor,deleteUser, convertToAdmin} = require("../../controllers/user/userController");
 
 const { 
   getUserProfile,
   updateUserProfile, 
   emailUpdate, 
   verifyEmail, 
-  updateProfileImage 
+  updateProfileImage,
+  updateProfileAvatar,
+  getProfileAvatar
 } = require('../../controllers/user/userProfileController');
 const { uploadMiddleware } = require('../../middleware/uploadMiddleware');
 const { getMyCourses, getMyCourseById } = require('../../controllers/user/userCourseController');
@@ -18,14 +22,22 @@ router.use(verifyToken);
 
 // Profile routes
 router.get('/getUserProfile', getUserProfile);
+router.get('/getProfileAvatar', getProfileAvatar);
 router.put('/updateUserProfile', updateUserProfile);
 router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
 router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
+router.post('/updateProfileAvatar', updateProfileAvatar);
+router.get('/all', getAllUsers);
 
 // Course Routes
 router.get('/getMyCourses', getMyCourses);
 router.get('/getMyCourseById', getMyCourseById)
 
+
+// make instructo
+router.post("/make-instructors",accessTo("admin"),updateUsersToInstructor);
+router.delete('/:id',accessTo("admin"),deleteUser);
+router.put('/convert-to-admin', convertToAdmin);
 
 module.exports = router;
