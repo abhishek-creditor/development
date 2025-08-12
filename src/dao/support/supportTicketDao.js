@@ -26,3 +26,17 @@ exports.getAllTickets = () => {
 exports.addReply = (data) => {
   return prisma.ticket_reply.create({ data });
 };
+exports.updateTicketStatus = (ticketId, status) => {
+  return prisma.support_ticket.update({
+    where: { id: ticketId },
+    data: { status }
+  });
+};
+exports.getTicketById = (ticketId) => {
+  return prisma.support_ticket.findUnique({
+    where: { id: ticketId },
+    include: {
+      student: true
+    }
+  });
+};
