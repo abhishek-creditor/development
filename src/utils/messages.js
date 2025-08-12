@@ -143,6 +143,10 @@ module.exports = {
   DELETED_COURSE: "The course deleted successfully",
   USERS_UPDATED_TO_ADMIN: "Users updated to admin successfully.",
   FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
+  QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
+
+
+
 
   
 
