@@ -576,18 +576,6 @@ const getUserAttemptCount = async (userId, quizId) => {
 };
 
 
-const getAllQuizzesForUser = async (userId) => {
-  return await prisma.quizzes.findMany({
-    include: {
-      user_attempts: {
-        where: { user_id: userId },
-        orderBy: { attempt_date: 'desc' },
-        take: 1
-      }
-    }
-  });
-};
-
 
 const getQuizzesByModule = async (moduleId) => {
   return await prisma.quizzes.findMany({
@@ -632,7 +620,6 @@ module.exports = {
   getQuizAttemptSummary,
   getQuizMaxAttempts,
   getUserAttemptCount,
-  getAllQuizzesForUser,
   getQuizzesByModule
 };
 
