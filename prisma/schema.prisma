@@ -28,7 +28,7 @@ model users {
   createdBy              String?                 @db.VarChar(150)
   updatedBy              String?                 @db.VarChar(150)
   timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
-  social_handles         Json?
+  social_handles         Json?                   @db.Json
 
   receiver               chat_message[]          @relation("receiver_messages")
   sender                 chat_message[]          @relation("sender_messages")
