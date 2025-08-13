@@ -16,6 +16,7 @@ const {
     createUsersByAdmin,
 } = require("../../controllers/auth/auth.controller");
 const { generateToken, verifyResetToken } = require("../../helpers/auth/auth.function");
+const { refreshTokenHandler } = require('../../controllers/auth/refresh.controller')
 
 
 
@@ -29,6 +30,7 @@ router.post("/login", loginUser);
 router.get("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
+router.get("/refresh", refreshTokenHandler)
 
 
 // Google OAuth routes

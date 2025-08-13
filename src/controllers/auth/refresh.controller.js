@@ -1,42 +1,22 @@
-// routes: POST /api/auth/refresh
-const express = require('express');
-const router = express.Router();
-const {
-  findRefreshToken,
-  createRefreshToken,
-  revokeTokenById,
-  generateAccessToken
-} = require('../../helpers/auth/auth.function');
+// controllers/authRefresh.controller.js
+const { generateAccessToken, verifyAndRotateRefreshToken } = require('../../helpers/auth/auth.function.js');
+const prisma = require('../../config/prismaClient');
 
-router.post('/refresh', async (req, res) => {
+async function refreshTokenHandler(req, res) {
   try {
-    const raw = req.cookies['refresh_token'];
-    if (!raw) return res.status(401).json({ message: 'No refresh token' });
+    const { newRaw, userId } = await verifyAndRotateRefreshToken(req, res);
 
-    const dbToken = await findRefreshToken(raw);
-    if (!dbToken) {
-      // token invalid or revoked
-      return res.status(401).json({ message: 'Invalid refresh token' });
-    }
+    const user = await prisma.users.findUnique({ where: { id: userId }, select: { id: true, email: true, first_name: true, last_name: true } });
+    if (!user) return res.status(401).json({ message: 'User not found' });
 
-    // rotate: revoke old, create new
-    await revokeTokenById(dbToken.id);
-    const { token: newRefreshRaw } = await createRefreshToken(dbToken.userId);
+    const payload = { id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name };
+    const accessToken = await generateAccessToken(payload);
 
-    const user = { id: dbToken.userId, email: '' };
-    const newAccess = generateAccessToken(user);
-
-    const accessExpiresMs = 1000 * 60 * parseInt(process.env.JWT_ACCESS_SECRET || '15');
-    const refreshExpiresMs = 1000 * 60 * 60 * 24 * parseInt(process.env.JWT_REFRESH_SECRET || '30');
-
-    res.cookie('access_token', newAccess, ACCESS_COOKIE_OPTS(accessExpiresMs));
-    res.cookie('refresh_token', newRefreshRaw, REFRESH_COOKIE_OPTS(refreshExpiresMs));
-
-    return res.json({ success: true, message: 'Tokens rotated' });
+    return res.status(200).json({ accessToken });
   } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: 'Internal server error' });
+    console.error('Refresh token error:', err.message);
+    return res.status(401).json({ message: 'Could not refresh token', error: err.message });
   }
-});
+}
 
-module.exports = router;
+module.exports = { refreshTokenHandler };
