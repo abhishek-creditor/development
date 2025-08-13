@@ -4,10 +4,11 @@ const AWS = require('aws-sdk');
 const s3 = new AWS.S3({
   accessKeyId: process.env.AWS_ACCESS_KEY_ID,
   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  region: process.env.AWS_REGION,
+  region: process.env.AWS_PROFILE_REGION,
 });
 
-const bucketName = process.env.S3_BUCKET_NAME;
+const bucketName = process.env.S3_PROFILE_BUCKET_NAME;
+const profileFolder = process.env.AWS_PROFILE_PICTURE_FOLDER || '';
 
 /**
  * Upload file to S3
@@ -20,10 +21,10 @@ const bucketName = process.env.S3_BUCKET_NAME;
 const uploadToS3 = async (fileBuffer, fileName, contentType, metadata = {}) => {
   const uploadParams = {
     Bucket: bucketName,
-    Key: fileName,
+    Key: `${profileFolder}${fileName}`,
     Body: fileBuffer,
     ContentType: contentType,
-    ACL: 'public-read',
+    // ACL: 'public-read',
     Metadata: metadata
   };
 
