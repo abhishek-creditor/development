@@ -74,7 +74,7 @@ Password: ${user.password}
 You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-Athena LMS Team
+creditor LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
@@ -311,7 +311,28 @@ const resetPassword = async (req, res) => {
     if (!updatedUser) {
       return res.status(500).json({ message: "Error updating password" });
     }
+    
+    // Get full user details (important for email)
+    
 
+    // Prepare email
+    const emailSubject = 'Password Reset - Athena LMS';
+    const emailBody = `
+Hi ${updatedUser.first_name || 'User'},
+
+Your LMS account password has been reset successfully.
+
+Email: ${updatedUser.email}
+Password: ${password}
+
+You can log in here: https://www.creditoracademy.com/
+
+Thanks,
+creditor LMS Team
+`;
+
+    // Send email
+    await sendMail(updatedUser.email, emailSubject, emailBody);
     res.json({ message: "Password updated successfully" });
   } catch (error) {
     res
@@ -319,6 +340,7 @@ const resetPassword = async (req, res) => {
       .json({ message: "Error updating password", error: error.message });
   }
 };
+
 
 
 module.exports = {
