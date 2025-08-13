@@ -11,9 +11,11 @@ const {
   verifyEmail, 
   updateProfileImage,
   updateProfileAvatar,
-  getProfileAvatar
+  getProfileAvatar,
+  updateProfilePictureS3
 } = require('../../controllers/user/userProfileController');
 const { uploadMiddleware } = require('../../middleware/uploadMiddleware');
+const { profilePictureUploadMiddleware } = require('../../middleware/profilePictureUpload');
 const { getMyCourses, getMyCourseById } = require('../../controllers/user/userCourseController');
 
 
@@ -28,6 +30,7 @@ router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);
 router.post('/updateProfileImage', uploadMiddleware, updateProfileImage);
 router.post('/updateProfileAvatar', updateProfileAvatar);
+router.post('/updateProfilePictureS3', profilePictureUploadMiddleware, updateProfilePictureS3);
 router.get('/all', getAllUsers);
 
 // Course Routes

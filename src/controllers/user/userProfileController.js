@@ -231,6 +231,68 @@ const getProfileAvatar = async (req, res) => {
   }
 };
 
+// Update profile picture using AWS S3
+const updateProfilePictureS3 = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const file = req.file;
+
+    // Check if user exists
+    const userExist = await findUserById(userId);
+    if (!userExist) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    // Import S3 utilities
+    const { 
+      uploadToS3, 
+      deleteFromS3, 
+      extractS3KeyFromUrl, 
+      generateProfilePictureFileName 
+    } = require('../../utils/s3Utils');
+
+    // Generate unique filename
+    const fileName = generateProfilePictureFileName(userId, file.originalname);
+
+    // Upload to S3
+    const uploadResult = await uploadToS3(
+      file.buffer,
+      fileName,
+      file.mimetype,
+      {
+        'original-name': file.originalname,
+        'uploaded-by': userId,
+        'upload-date': new Date().toISOString()
+      }
+    );
+    
+    // Delete old profile picture from S3 if it exists
+    if (userExist.image) {
+      const oldKey = extractS3KeyFromUrl(userExist.image);
+      if (oldKey) {
+        try {
+          await deleteFromS3(oldKey);
+        } catch (deleteError) {
+          console.log('Failed to delete old profile picture:', deleteError.message);
+          // Continue with update even if deletion fails
+        }
+      }
+    }
+
+    // Update user's image URL in database
+    const updatedUser = await userProfileDao.updateProfileImage(userId, uploadResult.Location);
+    
+    return successResponse(req, res, {
+      user: updatedUser,
+      imageUrl: uploadResult.Location
+    }, 200, 'Profile picture updated successfully');
+
+  } catch (error) {
+    console.error('Profile picture upload error:', error);
+    return errorResponse(req, res, 500, `Error uploading profile picture: ${error.message}`);
+  }
+};
+
 module.exports = {
   getAllUsers,
   getUserProfile,
@@ -239,5 +301,6 @@ module.exports = {
   verifyEmail,
   updateProfileImage,
   updateProfileAvatar,
-  getProfileAvatar
+  getProfileAvatar,
+  updateProfilePictureS3
 };
