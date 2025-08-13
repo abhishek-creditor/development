@@ -316,7 +316,7 @@ const resetPassword = async (req, res) => {
     
 
     // Prepare email
-    const emailSubject = 'Password Reset - Athena LMS';
+    const emailSubject = 'Password Reset';
     const emailBody = `
 Hi ${updatedUser.first_name || 'User'},
 
