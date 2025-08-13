@@ -26,6 +26,7 @@ const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
+const instructorRoutes = require('./routes/instructor/instructorRoutes');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -106,6 +107,7 @@ app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
 
+app.use('/api/instructor', instructorRoutes);
 
 (async function initialize() {
   try {
