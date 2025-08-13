@@ -35,23 +35,24 @@ const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
-// const io = socketIo(server, {
-//   cors: {
-//     origin: [
-//       "http://localhost:8080",
-//       "http://localhost:3000",
-//     ],
-//     methods: ["GET", "POST", "PUT", "DELETE"],
-//     credentials: true,
-//   }
-// })
+const io = socketIo(server, {
+  cors: {
+    origin: [
+      "http://localhost:8080",
+      "http://localhost:3000",
+      "https://lmsathena.com"
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true,
+  }
+})
 app.use(express.json());
 app.use(cookieParser());
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app"],
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
 );
@@ -66,7 +67,7 @@ app.use(
 );
 app.use(passport.initialize());
 app.use(passport.session());
-// setupSockets(io);
+setupSockets(io);
 
 require("./config/passport")(passport);
 
@@ -95,10 +96,11 @@ app.use("/api/chatbot",  chatbotRoutes);
 
 // app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
 
-app.use(fileUpload());
+// app.use(fileUpload());
 
 app.use("/api/scorm",scormRoutes);
-app.use('/uploads/scorm', express.static(path.join('C:/scorm_uploads')));
+app.use('/scorm', scormRoutes);
+
 
 // calendar routes
 app.use("/calendar/events", eventRoutes);
@@ -108,6 +110,7 @@ app.use("/calendar/reminders", reminderRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);
 
 app.use('/api/instructor', instructorRoutes);
+require('./cron/jobs/refreshCron');
 
 (async function initialize() {
   try {
@@ -117,6 +120,8 @@ app.use('/api/instructor', instructorRoutes);
     // app.listen(PORT, () => {
     //   console.log(`Server is running on port ${PORT}`);
     // });
+
+
   
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');

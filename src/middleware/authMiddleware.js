@@ -2,27 +2,78 @@ const jwt = require("jsonwebtoken");
 const { findUserRoles } = require("../dao/auth/auth");
 const redisClient = require("../config/redis");
 
-// Midedleware to vaerify access token at the time of login
 const verifyToken = async (req, res, next) => {
-    const token = req.cookies?.token; // Fetch token from cookies
+  try {
+      let accessToken = req.cookies?.accessToken;
 
-    if (!token) {
-        return res.status(401).json({ message: "Access Denied! No token provided." });
-    }
+      // console.log('ACCESS TOKEN', accessToken)
+      if (!accessToken && req.headers.authorization?.startsWith("Bearer ")) {
+          accessToken = req.headers.authorization.split(" ")[1];
+      }
 
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        console.log("Decoded token:", decoded);
-        req.user = decoded;
-        next();
-    } catch (error) {
-        if (error.name === "TokenExpiredError") {
-            return res.status(403).json({ message: "Session expired. Please log in again." });
-        }
-        return res.status(403).json({ message: "Invalid token." });
-    }
+      if (!accessToken) {
+          return res.status(401).json({ message: "Access token missing" });
+      }
+
+      try {
+          const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
+          req.user = decoded;
+          return next();
+      } catch (err) {
+          if (err.name !== "TokenExpiredError") {
+              return res.status(403).json({ message: "Invalid access token" });
+          }
+      }
+
+      // ✅ If access token expired, check refresh token
+      let refreshToken = req.cookies?.refreshToken;
+      if (!refreshToken && req.headers["x-refresh-token"]) {
+          refreshToken = req.headers["x-refresh-token"];
+      }
+
+      if (!refreshToken) {
+          return res.status(401).json({ message: "Refresh token missing, please log in again" });
+      }
+
+      // Verify refresh token
+      const decodedRefresh = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+
+      // Check refresh token in DB
+      const storedToken = await prisma.refreshToken.findFirst({
+          where: {
+              tokenHash: refreshToken,
+              userId: decodedRefresh.id,
+              revoked: false,
+              expiresAt: { gt: new Date() }
+          }
+      });
+
+      if (!storedToken) {
+          return res.status(403).json({ message: "Refresh token invalid or expired" });
+      }
+
+      // ✅ Generate new access token
+      const newAccessToken = jwt.sign(
+          { id: decodedRefresh.id, email: decodedRefresh.email },
+          process.env.JWT_ACCESS_SECRET,
+          { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
+      );
+
+      // Send new token in cookies
+      res.cookie("accessToken", newAccessToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "strict",
+      });
+
+      req.user = decodedRefresh;
+      next();
+
+  } catch (error) {
+      console.error("Token verification error:", error);
+      return res.status(500).json({ message: "Internal server error" });
+  }
 };
-
 
 const accessTo = (...allowedRoles) => {
   return async (req, res, next) => {
