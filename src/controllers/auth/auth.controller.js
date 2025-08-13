@@ -293,6 +293,24 @@ const forgotPassword = async (req, res) => {
   const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
     expiresIn: "5m",
   });
+  const resetLink = `http://localhost:3000/reset-password?token=${resetToken}`;
+    const emailSubject = "Password Reset - Athena LMS";
+    const emailBody = `
+Hi ${user.first_name || 'User'},
+
+We received a request to reset your password.
+
+Click the link below to reset your password (valid for 5 minutes):
+${resetLink}
+
+If you did not request this, please ignore this email.
+
+Thanks,
+creditor LMS Team
+`;
+
+    // 5. Send the email
+    await sendMail(user.email, emailSubject, emailBody);
 
   res.json({ message: "Reset token generated", token: resetToken });
 };
@@ -313,9 +331,6 @@ const resetPassword = async (req, res) => {
     }
     
     // Get full user details (important for email)
-    
-
-    // Prepare email
     const emailSubject = 'Password Reset';
     const emailBody = `
 Hi ${updatedUser.first_name || 'User'},
