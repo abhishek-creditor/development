@@ -5,6 +5,6 @@ const {getUserAllData} = require('../../controllers/instructor/instructorControl
 
 router.use(verifyToken);
 
-router.post('/getUserAllData', getUserAllData); //accessTo('admin', 'instructor') ,
+router.post('/getUserAllData',accessTo('admin', 'instructor') , getUserAllData); 
 
 module.exports = router;
