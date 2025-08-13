@@ -107,7 +107,7 @@ app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
-
+require('./cron/jobs/refreshCron');
 
 (async function initialize() {
   try {
@@ -117,6 +117,8 @@ app.use('/api/pg_backup', pgbackupRoutes);
     // app.listen(PORT, () => {
     //   console.log(`Server is running on port ${PORT}`);
     // });
+
+
   
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
