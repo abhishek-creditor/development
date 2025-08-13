@@ -517,39 +517,42 @@ const startOrResumeAttempt = async (userId, quizId) => {
 };
 
 
-const getPendingAttemptWithQuiz = async (userId, quizId) => {
-  return await prisma.user_quiz_attempts.findFirst({
-    where: {
-      user_id: userId,
-      quiz_id: quizId,
-      status: 'PENDING',
-    },
+const getQuizQuestionsWithOptions = async (quizId) => {
+  return await prisma.quizzes.findUnique({
+    where: { id: quizId },
     include: {
-      attempts: true, 
-      quiz: {
-        select: {
-          max_score: true,
-          min_score: true,
-          actions: true,
-        },
-      },
-    },
-  });
-};
-
-const markAttemptCompleted = async (attemptId, finalScore, passed, remarks) => {
-  return await prisma.user_quiz_attempts.update({
-    where: { id: attemptId },
-    data: {
-      score: finalScore,
-      passed,
-      status: 'COMPLETED',
-      remarks,
-      submitted_at: new Date() 
+      questions: {
+        include: { question_options: true }
+      }
     }
   });
 };
 
+const saveUserQuizAttempt = async (data) => {
+  return await prisma.user_quiz_attempts.create({
+    data: {
+      quiz_id: data.quiz_id,
+      user_id: data.user_id,
+      score: data.score,
+      submitted_at: data.submitted_at,
+      status: data.status,
+      passed : data.passed,
+    }
+  });
+};
+
+const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
+  const responses = evaluatedAnswers.map(ans => ({
+    attemptId,
+    questionId: ans.questionId,
+    selected: ans.selected,
+    isCorrect: ans.isCorrect
+  }));
+
+  await prisma.quiz_question_responses.createMany({
+    data: responses
+  });
+};
 
 const getQuizStatus = async (userId, quizId) => {
   const attempt = await prisma.user_quiz_attempts.findFirst({
@@ -641,8 +644,9 @@ module.exports = {
   getRawSubmissionsByQuizId,
   getQuizMeta,
   startOrResumeAttempt,
-  getPendingAttemptWithQuiz,
-  markAttemptCompleted,
+  getQuizQuestionsWithOptions,
+  saveUserQuizAttempt,
+  saveQuizQuestionResponses,
   getQuizStatus,
   getQuizScores,
   getQuizAttemptSummary,

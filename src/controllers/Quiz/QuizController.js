@@ -453,47 +453,110 @@ const startQuizAttempt = async (req, res) => {
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
+
 const submitQuiz = async (req, res) => {
   try {
-    const userId = req.user.id;          
-    const { quizId } = req.params;
+    const { quizId } = req.params; // quiz ID from URL
+    const userId = req.user.id; // logged-in user ID
+    const { answers } = req.body; // [{ questionId, selectedOptionId, answer }, ...]
 
-    const attempt = await QuizDao.getPendingAttemptWithQuiz(userId, quizId);
-    if (!attempt) {
-      return errorResponse(req, res, 404, messages.NO_PENDING_ATTEMPT);
-    }
-    if (!Array.isArray(attempt.attempts)) {
-      return errorResponse(req, res, 400, messages.NO_QUESTION_RESPONSES_FOUND);
+    if (!answers || !Array.isArray(answers) || answers.length === 0) {
+      return errorResponse(req, res, 400, "Answers are required");
     }
 
-    const totalQuestions = attempt.attempts.length;
-    const correctAnswers = attempt.attempts.filter(q => q.isCorrect).length;
-    const maxScore = attempt.quiz.max_score || 100;
-    const minScore = attempt.quiz.min_score || 30;
+    // Fetch quiz data with questions & options
+    const quizData = await QuizDao.getQuizQuestionsWithOptions(quizId);
+    if (!quizData || quizData.questions.length === 0) {
+      return errorResponse(req, res, 404, messages.QUIZ_NOT_FOUND);
+    }
 
-    const finalScore = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * maxScore) : 0;
-    const passed = finalScore >= minScore;
-    const remarks = passed ? 'Well done!' : 'Needs improvement';
+    let totalScore = 0;
 
-    let grade = 'D';
-    if (finalScore >= 90) grade = 'A';
-    else if (finalScore >= 75) grade = 'B';
-    else if (finalScore >= 50) grade = 'C';
+    // Evaluate answers
+    const evaluatedAnswers = answers.map(userAns => {
+      const question = quizData.questions.find(q => q.id === userAns.questionId);
+      if (!question) {
+        return { ...userAns, isCorrect: false };
+      }
 
-    const updated = await QuizDao.markAttemptCompleted(attempt.id, finalScore, passed, remarks);
+      let isCorrect = false;
 
-    return successResponse(req, res, {
-      ...updated,
-      score: `${finalScore} (${grade})`,
-      remarks,
-      passed
-    }, 200, messages.QUIZ_SUBMITTED);
+      switch (question.question_type) {
+        case "TRUE_FALSE":
+        case "MCQ":
+        case "SCQ":
+        case "ONE_WORD":
+          isCorrect =
+            question.correct_answer.toLowerCase().trim() ===
+            String(userAns.answer).toLowerCase().trim();
+          break;
+
+        case "FILL_UPS":
+          isCorrect =
+            Array.isArray(userAns.answer) &&
+            Array.isArray(question.correct_answer) &&
+            question.correct_answer.every(
+              (blank, idx) =>
+                blank.toLowerCase().trim() ===
+                (userAns.answer[idx] || "").toLowerCase().trim()
+            );
+          break;
+
+        case "MATCHING":
+          isCorrect = JSON.stringify(userAns.answer) === JSON.stringify(question.correct_answer);
+          break;
+      }
+
+      if (isCorrect) totalScore += question.question_score || 1;
+
+      return {
+        questionId: userAns.questionId,
+        selected: userAns.selectedOptionId || userAns.answer,
+        isCorrect
+      };
+    });
+
+    // Determine pass/fail (using min_score from quiz)
+    const totalQuestions = quizData.questions.length;
+    const marksPerQuestion = 3; 
+    const maxScore = totalQuestions * marksPerQuestion; 
+    totalScore = evaluatedAnswers.filter(ans => ans.isCorrect).length * marksPerQuestion; 
+    const isPassed = totalScore >= maxScore / 2; 
+
+
+    // Save quiz attempt in user_quiz_attempts
+    const savedAttempt = await QuizDao.saveUserQuizAttempt({
+      quiz_id: quizId,
+      user_id: userId,
+      score: totalScore,
+      submitted_at: new Date(),
+      status: "COMPLETED", // Assuming AssessmentStatus enum
+      passed: isPassed
+    });
+
+    //  Save each question response in quiz_question_responses
+    await QuizDao.saveQuizQuestionResponses(savedAttempt.id, evaluatedAnswers);
+
+    //  Return response
+   return successResponse(
+  req,
+  res,
+  {
+    attempt_id: savedAttempt.id,
+    score: totalScore,
+    total_questions: quizData.questions.length,
+    answers: evaluatedAnswers
+  },
+  200,
+  'Quiz submitted successfully'
+);
 
   } catch (error) {
-    console.error('Error submitting quiz:', error);
+    console.error("Submit Quiz Error:", error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
+
 
 const getQuizStatus = async (req, res) => {
   const userId = req.user.id;  
