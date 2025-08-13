@@ -1,5 +1,6 @@
 const ordersDao = require('../../dao/payment/paymentDao');
 const messages = require('../../utils/messages');
+const {successResponse,errorResponse} = require('../../utils/apiResponse');
 
 // GET /orders/status/:userId
 const getOrderStatuses = async (req, res) => {
@@ -9,8 +10,7 @@ const getOrderStatuses = async (req, res) => {
       const parsedEndDate = endDate ? new Date(endDate) : new Date();
 
     if (isNaN(parsedEndDate)) {
-      return res.status(400).json({ message: "Invalid endDate format" });
-    }
+     return errorResponse(req,res, 400, messages.INVALID_DATE_FORMAT);    }
     
      const startDate = new Date(parsedEndDate);
     startDate.setDate(startDate.getDate() - 29);
@@ -24,13 +24,13 @@ const getOrderStatuses = async (req, res) => {
 
 
     if (!orders.length) {
-      return res.status(404).json({ message: "no order found"});
+     return errorResponse(req,res,404, messages.NO_ORDER_FOUND);
     }
 
-    res.json({ message: "data fetched successfully", data: orders });
+    return successResponse(req,res, orders,200,messages.DATA_FETCHED_SUCCESSFULLY);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: messages.SERVER_ERROR });
+    return errorResponse(req,res,500, messages.SERVER_ERROR);
   }
 };
 
@@ -41,7 +41,7 @@ const createPaidOrder = async (req, res) => {
     const { userId, items, paymentMethod, transactionId, paymentUrl,status } = req.body;
 
     if (!userId || !items || items.length === 0) {
-      return res.status(400).json({ message:"some fields not provided or no courses are purchased" });
+    return errorResponse(req,res,400, messages.MISSING_REQUIRED_FIELDS);
     }
 
     const order = await ordersDao.createPaidOrder(
@@ -53,13 +53,11 @@ const createPaidOrder = async (req, res) => {
       status
     );
 
-    res.status(201).json({
-      message:"payment status posted successfully",
-      data: order
-    });
+  return successResponse(req,res, order, 201, messages.PAYMENT_STATUS_POSTED);
+
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: messages.SERVER_ERROR });
+    return errorResponse(req,res, 500,messages.SERVER_ERROR);
   }
 };
 

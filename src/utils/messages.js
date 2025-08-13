@@ -141,7 +141,8 @@ module.exports = {
   FETCHED_USERS: "All the users of course are fetched sucessfully",
   USER_UNENROLLED: "User unenrolled successfully",
   DELETED_COURSE: "The course deleted successfully",
-
+  DATA_FETCHED_SUCCESSFULLY:"Data fetched successfully",
+  PAYMENT_STATUS_POSTED:"Payment status posted successfully",
 
   
 
@@ -284,6 +285,9 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
  EXCEPTION_NOT_FOUND : "exception not found to delete",
  RESOURCE_NOT_FOUND: "Resouce not found",
+ INVALID_DATE_FORMAT:"Invalid endDate format",
+ NO_ORDER_FOUND:"No order found",
+ 
 
 
   // Validation messages
