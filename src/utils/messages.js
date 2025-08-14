@@ -141,6 +141,11 @@ module.exports = {
   FETCHED_USERS: "All the users of course are fetched sucessfully",
   USER_UNENROLLED: "User unenrolled successfully",
   DELETED_COURSE: "The course deleted successfully",
+  USERS_UPDATED_TO_ADMIN: "Users updated to admin successfully.",
+  FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
+  QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
+
+
 
 
   
@@ -295,6 +300,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
  EXCEPTION_NOT_FOUND : "exception not found to delete",
  RESOURCE_NOT_FOUND: "Resouce not found",
+  USER_ALREADY_ADMIN: "All users are already admins.",
 
 
   // Validation messages

@@ -23,20 +23,18 @@ const createQuiz = async (quizData) => {
 
 const getAllQuizzes = async () => {
   return await prisma.quizzes.findMany({
-    include: {
-      module: true,         
-      questions: true       
-    }
   });
 };
-
 
 const getQuizById = async (quizId) => {
   return await prisma.quizzes.findUnique({
     where: { id: quizId },
     include: {
-      module: true,
-      questions: true,
+      questions: {
+        include: {
+          question_options: true,
+        },
+      },
     },
   });
 };
@@ -417,6 +415,7 @@ const getQuizScores = async (quizId) => {
       status: 'COMPLETED'
     },
     select: {
+      id: true, 
       user_id: true,
       score: true,
       passed: true,
@@ -430,10 +429,11 @@ const getQuizScores = async (quizId) => {
       }
     },
     orderBy: {
-      attempt_date: 'desc'
+      attempt_date: 'asc'
     }
   });
 };
+
 
 
 // All for users side:
@@ -449,14 +449,17 @@ const startOrResumeAttempt = async (userId, quizId) => {
       }
     }
   });
+
   if (!quiz) return null;
+
+  // Check max attempts
   const maxAttempts = quiz.maxAttempts;
   if (maxAttempts !== null && maxAttempts !== undefined) {
     const completedAttemptsCount = await prisma.user_quiz_attempts.count({
       where: {
         user_id: userId,
         quiz_id: quizId,
-        status: 'COMPLETED'
+        status: "COMPLETED"
       }
     });
 
@@ -464,62 +467,92 @@ const startOrResumeAttempt = async (userId, quizId) => {
       return null;
     }
   }
-  const existingAttempt = await prisma.user_quiz_attempts.findFirst({
+
+  // Resume existing pending attempt if found
+  let attempt = await prisma.user_quiz_attempts.findFirst({
     where: {
       user_id: userId,
       quiz_id: quizId,
-      status: 'PENDING'
+      status: "PENDING"
     }
   });
-  if (existingAttempt) {
-    return existingAttempt;
+
+  if (!attempt) {
+    // Create new attempt
+    attempt = await prisma.user_quiz_attempts.create({
+      data: {
+        user_id: userId,
+        quiz_id: quizId,
+        score: 0,
+        passed: false,
+        status: "PENDING"
+      }
+    });
   }
-  const newAttempt = await prisma.user_quiz_attempts.create({
-    data: {
-      user_id: userId,
-      quiz_id: quizId,
-      score: 0,
-      passed: false,
-      status: 'PENDING'
-    }
-  });
-  return newAttempt;
+
+  // Prepare the response format
+  return {
+    attempt: {
+      id: attempt.id,
+      quiz_id: attempt.quiz_id,
+      status: attempt.status,
+      started_at: attempt.attempt_date
+    },
+    quiz: {
+      title: quiz.title,
+      max_score: quiz.max_score,
+      min_score: quiz.min_score,
+      time_limit: quiz.time_estimate,
+      maxAttempts: quiz.maxAttempts
+    },
+    questions: quiz.questions.map(q => ({
+      id: q.id,
+      text: q.question,
+      options: q.question_options.map(opt => ({
+        id: opt.id,
+        text: opt.text
+      }))
+    }))
+  };
 };
 
 
-const getPendingAttemptWithQuiz = async (userId, quizId) => {
-  return await prisma.user_quiz_attempts.findFirst({
-    where: {
-      user_id: userId,
-      quiz_id: quizId,
-      status: 'PENDING',
-    },
+const getQuizQuestionsWithOptions = async (quizId) => {
+  return await prisma.quizzes.findUnique({
+    where: { id: quizId },
     include: {
-      attempts: true, 
-      quiz: {
-        select: {
-          max_score: true,
-          min_score: true,
-          actions: true,
-        },
-      },
-    },
-  });
-};
-
-const markAttemptCompleted = async (attemptId, finalScore, passed, remarks) => {
-  return await prisma.user_quiz_attempts.update({
-    where: { id: attemptId },
-    data: {
-      score: finalScore,
-      passed,
-      status: 'COMPLETED',
-      remarks,
-      submitted_at: new Date() 
+      questions: {
+        include: { question_options: true }
+      }
     }
   });
 };
 
+const saveUserQuizAttempt = async (data) => {
+  return await prisma.user_quiz_attempts.create({
+    data: {
+      quiz_id: data.quiz_id,
+      user_id: data.user_id,
+      score: data.score,
+      submitted_at: data.submitted_at,
+      status: data.status,
+      passed : data.passed,
+    }
+  });
+};
+
+const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
+  const responses = evaluatedAnswers.map(ans => ({
+    attemptId,
+    questionId: ans.questionId,
+    selected: ans.selected,
+    isCorrect: ans.isCorrect
+  }));
+
+  await prisma.quiz_question_responses.createMany({
+    data: responses
+  });
+};
 
 const getQuizStatus = async (userId, quizId) => {
   const attempt = await prisma.user_quiz_attempts.findFirst({
@@ -574,14 +607,14 @@ const getUserAttemptCount = async (userId, quizId) => {
 };
 
 
-const getAllQuizzesForUser = async (userId) => {
+
+const getQuizzesByModule = async (moduleId) => {
   return await prisma.quizzes.findMany({
-    include: {
-      user_attempts: {
-        where: { user_id: userId },
-        orderBy: { attempt_date: 'desc' },
-        take: 1
-      }
+    where: { module_id: moduleId },
+    select: {
+      id: true,
+      title: true,
+      time_estimate : true,
     }
   });
 };
@@ -611,13 +644,14 @@ module.exports = {
   getRawSubmissionsByQuizId,
   getQuizMeta,
   startOrResumeAttempt,
-  getPendingAttemptWithQuiz,
-  markAttemptCompleted,
+  getQuizQuestionsWithOptions,
+  saveUserQuizAttempt,
+  saveQuizQuestionResponses,
   getQuizStatus,
   getQuizScores,
   getQuizAttemptSummary,
   getQuizMaxAttempts,
   getUserAttemptCount,
-  getAllQuizzesForUser,
+  getQuizzesByModule
 };
 

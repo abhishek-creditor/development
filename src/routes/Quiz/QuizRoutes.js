@@ -28,11 +28,11 @@ router.get('/admin/quizzes/:quizId/scores',accessTo('admin','instructor'), QuizC
 
 
 // Routes of the quiz (User side)
-router.post('/user/:userId/quizzes/:quizId/start', QuizController.startQuizAttempt);
-router.post('/user/:userId/quizzes/:quizId/submit', QuizController.submitQuiz);
-router.get('/user/:userId/quizzes/:quizId/status', QuizController.getQuizStatus);
+router.post('/quizzes/:quizId/start', QuizController.startQuizAttempt);
+router.post('/quizzes/:quizId/submit', QuizController.submitQuiz);
+router.get('/user/quizzes/:quizId/status', QuizController.getQuizStatus);
 router.get('/user/quiz/attempts/:attemptId', QuizController.getAttemptSummary);
-router.get('/user/:userId/quizzes/:quizId/remaining-attempts', QuizController.getRemainingAttempts);
-router.get('/user/:userId/quizzes', QuizController.getAllQuizzesForUser)
+router.get('/user/quizzes/:quizId/remaining-attempts', QuizController.getRemainingAttempts);
+router.get('/modules/:moduleId/quizzes',QuizController.getUserQuizzesForModule);
 
 module.exports = router;

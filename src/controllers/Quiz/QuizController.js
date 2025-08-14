@@ -400,70 +400,158 @@ const getQuizScores = async (req, res) => {
   try {
     const { quizId } = req.params;
     const results = await QuizDao.getQuizScores(quizId);
-    const scores = results.map(r => ({
-      userId: r.user_id,
-      userName: `${r.user.first_name} ${r.user.last_name}`,
-      email: r.user.email,
-      score: r.score,
-      passed: r.passed,
-      attemptDate: r.attempt_date
-    }));
-    return successResponse(req, res, { quizId, scores }, 200, messages.QUIZ_SCORES_FETCHED);
+    const grouped = {};
+    results.forEach((r) => {
+      if (!grouped[r.user_id]) {
+        grouped[r.user_id] = {
+          userId: r.user_id,
+          name: `${r.user.first_name} ${r.user.last_name}`,
+          email: r.user.email,
+          totalAttempts: 0,
+          attempts: []
+        };
+      }
+
+      grouped[r.user_id].totalAttempts += 1;
+      grouped[r.user_id].attempts.push({
+        attemptId: r.id,
+        score: r.score,
+        passed: r.passed,
+        attemptNumber: grouped[r.user_id].totalAttempts,
+        attemptDate: r.attempt_date
+      });
+    });
+
+    return successResponse(req,res,Object.values(grouped),200,messages.QUIZ_SCORES_FETCHED);
   } catch (error) {
     console.error('Error fetching quiz scores:', error);
-    return errorResponse(req, res, 500, error.message || messages.INTERNAL_SERVER_ERROR);
+    return errorResponse(req,res,500,error.message || messages.INTERNAL_SERVER_ERROR);
   }
 };
+
 
 // All for User side:
 const startQuizAttempt = async (req, res) => {
   try {
-    const { userId, quizId } = req.params;
-    const attempt = await QuizDao.startOrResumeAttempt(userId, quizId);
-    if (!attempt) {
-      return errorResponse(req, res, 403, messages.MAX_ATTEMPTS_REACHED_OR_QUIZ_NOT_FOUND);
+    const userId = req.user.id;
+    const { quizId } = req.params;
+
+    const data = await QuizDao.startOrResumeAttempt(userId, quizId);
+
+    if (!data) {
+      return errorResponse(
+        req,
+        res,
+        403,
+        messages.MAX_ATTEMPTS_REACHED_OR_QUIZ_NOT_FOUND
+      );
     }
-    return successResponse(req, res, attempt, 200, messages.QUIZ_ATTEMPT_STARTED);
+
+    return successResponse(req, res, data, 200, messages.QUIZ_ATTEMPT_STARTED);
   } catch (error) {
-    console.error('Error starting/resuming quiz:', error);
+    console.error("Error starting/resuming quiz:", error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
 
 
 const submitQuiz = async (req, res) => {
-  const { userId, quizId } = req.params;
   try {
-    const attempt = await QuizDao.getPendingAttemptWithQuiz(userId, quizId);
-    if (!attempt) {
-      return errorResponse(req, res, 404, messages.NO_PENDING_ATTEMPT);
+    const { quizId } = req.params; 
+    const userId = req.user.id; 
+    const { answers } = req.body; 
+    if (!answers || !Array.isArray(answers) || answers.length === 0) {
+      return errorResponse(req, res, 400, "Answers are required");
     }
-    if (!Array.isArray(attempt.attempts)) {
-      return errorResponse(req, res, 400, messages.NO_QUESTION_RESPONSES_FOUND);
+    const quizData = await QuizDao.getQuizQuestionsWithOptions(quizId);
+    if (!quizData || quizData.questions.length === 0) {
+      return errorResponse(req, res, 404, messages.QUIZ_NOT_FOUND);
     }
-    const totalQuestions = attempt.attempts.length;
-    const correctAnswers = attempt.attempts.filter(q => q.isCorrect).length;
-    const maxScore = attempt.quiz.max_score || 100;
-    const minScore = attempt.quiz.min_score || 30;
-    const finalScore = totalQuestions > 0? Math.round((correctAnswers / totalQuestions) * maxScore): 0;
-    const passed = finalScore >= minScore;
-    const remarks = passed ? 'Well done!' : 'Needs improvement';
-    let grade = 'D';
-    if (finalScore >= 90) grade = 'A';
-    else if (finalScore >= 75) grade = 'B';
-    else if (finalScore >= 50) grade = 'C';
-    const updated = await QuizDao.markAttemptCompleted(attempt.id, finalScore, passed, remarks);
-    return successResponse(req, res,{...updated,score: `${finalScore} (${grade})`,remarks,passed},200,messages.QUIZ_SUBMITTED);
+    let totalScore = 0;
+    const evaluatedAnswers = answers.map(userAns => {
+      const question = quizData.questions.find(q => q.id === userAns.questionId);
+      if (!question) return { ...userAns, isCorrect: false };
+      let isCorrect = false;
+      switch (question.question_type) {
+        case "SCQ": 
+        case "TRUE_FALSE":
+        case "ONE_WORD":
+          isCorrect =
+            question.correct_answer.toLowerCase().trim() ===
+            String(userAns.answer).toLowerCase().trim();
+          break;
 
+        case "MCQ": 
+          if (Array.isArray(userAns.answer)) {
+            const correctAnswers = question.correct_answer.split(',').map(s => s.trim().toLowerCase());
+            const userAnswers = userAns.answer.map(a => String(a).trim().toLowerCase());
+            isCorrect =
+              userAnswers.length === correctAnswers.length &&
+              correctAnswers.every(ans => userAnswers.includes(ans));
+          }
+          break;
+        case "FILL_UPS":
+        if (Array.isArray(userAns.answer)) {
+        // Convert DB's correct_answer (comma-separated string) to an array
+        const correctAnswers = question.correct_answer.split(',').map(s => s.trim().toLowerCase());
+        // Convert user answers to a normalized array
+        const userAnswers = userAns.answer.map(a => String(a).trim().toLowerCase());
+        // Check if lengths match and all correct answers are present in user answers
+        isCorrect =
+        userAnswers.length === correctAnswers.length &&
+        correctAnswers.every((ans, idx) => userAnswers[idx] === ans);
+       }
+  break;
+      }
+      if (isCorrect) totalScore += question.question_score || 3;
+      return {
+        questionId: userAns.questionId,
+        selected: userAns.selectedOptionId || userAns.answer,
+        isCorrect
+      };
+    });
+
+    const totalQuestions = quizData.questions.length;
+    const marksPerQuestion = 3;
+    const maxScore = totalQuestions * marksPerQuestion;
+    totalScore = evaluatedAnswers.filter(ans => ans.isCorrect).length * marksPerQuestion;
+    const isPassed = totalScore >= maxScore / 2;
+
+    const savedAttempt = await QuizDao.saveUserQuizAttempt({
+      quiz_id: quizId,
+      user_id: userId,
+      score: totalScore,
+      submitted_at: new Date(),
+      status: "COMPLETED",
+      passed: isPassed
+    });
+
+    await QuizDao.saveQuizQuestionResponses(savedAttempt.id, evaluatedAnswers);
+    return successResponse(
+      req,
+      res,
+      {
+        attempt_id: savedAttempt.id,
+        score: totalScore,
+        total_questions: quizData.questions.length,
+        answers: evaluatedAnswers
+      },
+      200,
+      'Quiz submitted successfully'
+    );
   } catch (error) {
-    console.error('Error submitting quiz:', error);
+    console.error("Submit Quiz Error:", error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
 
 
+
+
 const getQuizStatus = async (req, res) => {
-  const { userId, quizId } = req.params;
+  const userId = req.user.id;  
+  const { quizId } = req.params;
+
   try {
     const status = await QuizDao.getQuizStatus(userId, quizId);
     return successResponse(req, res, { status }, 200, messages.QUIZ_ATTEMPT_STATUS_FETCHED);
@@ -471,7 +559,7 @@ const getQuizStatus = async (req, res) => {
     console.error('Error fetching quiz status:', error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
-};                                          
+};                                      
 
 
 const getUserAttemptedQuizzes = async (req, res) => {
@@ -509,10 +597,11 @@ const getAttemptSummary = async (req, res) => {
   }
 };
 
-
 const getRemainingAttempts = async (req, res) => {
   try {
-    const { userId, quizId } = req.params;
+    const userId = req.user.id;  
+    const { quizId } = req.params;
+
     const quiz = await QuizDao.getQuizMaxAttempts(quizId);
     if (!quiz) {
       return errorResponse(req, res, 404, messages.QUIZ_NOT_FOUND);
@@ -520,36 +609,36 @@ const getRemainingAttempts = async (req, res) => {
     const attempted = await QuizDao.getUserAttemptCount(userId, quizId);
     const maxAttempts = quiz.maxAttempts || 1;
     const remaining = Math.max(0, maxAttempts - attempted);
-    return successResponse(req, res, { quizId, maxAttempts, attempted, remainingAttempts: remaining }, 200, messages.REMAINING_ATTEMPTS_FETCHED);
+
+    return successResponse(
+      req,
+      res,
+      { quizId, maxAttempts, attempted, remainingAttempts: remaining },
+      200,
+      messages.REMAINING_ATTEMPTS_FETCHED
+    );
   } catch (error) {
     console.error('Error fetching remaining attempts:', error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
 
-
-const getAllQuizzesForUser = async (req, res) => {
-  const { userId } = req.params;
+const getUserQuizzesForModule = async (req, res) => {
   try {
-    const rawQuizzes = await QuizDao.getAllQuizzesForUser(userId);
-    const formatted = rawQuizzes.map(quiz => {
-      const attempt = quiz.user_attempts[0];
-      return {
-        quizId: quiz.id,
-        title: quiz.title,
-        maxScore: quiz.max_score,
-        status: attempt ? attempt.status : 'NOT_ATTEMPTED',
-        score: attempt?.score || null,
-        attemptDate: attempt?.attempt_date || null,
-      };
-    });
-    return successResponse(req, res, formatted, 200, messages.USER_QUIZZES_WITH_STATUS_FETCHED);
+    const { moduleId } = req.params;
+    const quizzes = await QuizDao.getQuizzesByModule(moduleId);
+    const data = quizzes.map(quiz => ({
+      quizId: quiz.id,
+      title: quiz.title,
+      time_estimate : quiz.time_estimate,
+    }));
+
+    return successResponse(req, res, data, 200, messages.QUIZZES_FOR_MODULE_FETCHED);
   } catch (error) {
-    console.error('Error fetching quizzes for user:', error);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+    console.error('Error fetching quizzes:', error);
+    return errorResponse(req, res, 500, error.message || messages.INTERNAL_SERVER_ERROR);
   }
 };
-
 
 module.exports = {
   createQuiz,
@@ -577,5 +666,5 @@ module.exports = {
   getUserAttemptedQuizzes,
   getAttemptSummary,
   getRemainingAttempts,
-  getAllQuizzesForUser,
+  getUserQuizzesForModule
 };
