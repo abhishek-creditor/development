@@ -47,7 +47,7 @@ const addQuestionSchema = Joi.object({
 });
 
 
-const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_BLANKS', 'MATCHING', 'DESCRIPTIVE'];
+const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_BLANKS', 'SCQ','ONE_WORD'];
 const questionOptionSchema = Joi.object({
   text: Joi.string().trim().required(),
   isCorrect: Joi.boolean().optional(),
@@ -80,7 +80,7 @@ const updateQuestionSchema = Joi.object({
   text: Joi.string().trim().required(),
   correct_answer: Joi.string().allow('').optional(),
   question_type: Joi.string().valid(...validTypes).required(),
-  question_options: Joi.array().items(questionOptionSchema).min(1).required(),
+  question_options: Joi.array().items(questionOptionSchema).optional(),
 });
 
 const questionIdParamSchema = Joi.object({
