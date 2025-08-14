@@ -126,6 +126,18 @@ const submitlesson = async(lessonid)=>{
       })
 }
 
+const saveLesson = async(lessonid)=>{
+      return await prisma.lesson .update({
+            where:{
+                  id:lessonid,
+            },
+            data: {
+                  blocks,
+      status: LessonStatus.DRAFT
+    }
+      })
+}
+
 const fetchAllLessonTemplates = async()=>{
 
 }
