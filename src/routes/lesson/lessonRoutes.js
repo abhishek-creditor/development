@@ -4,7 +4,8 @@ const { verifyToken ,accessTo} = require('../../middleware/authMiddleware');
 
 const {getAllLessons, viewLesson, updatelesson, deletelesson,
 viewInImmersiveReader, createLesson, getBlockTypes, getIndividualBlockTypeTemplates,
- addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates, getLessonTemplate } = require('../../controllers/lesson/lessonController');
+ addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates, getLessonTemplate, 
+ deleteEachLessonBlock} = require('../../controllers/lesson/lessonController');
 
  router.use(verifyToken);
 
@@ -20,7 +21,7 @@ router.get('/:lessonid/view/immersive-reader',  accessTo('instructor','admin'), 
 router.post('/create-lesson',  accessTo('instructor','admin'), createLesson);
 router.get('/all-block-types', accessTo('instructor','admin'), getBlockTypes);
 router.get('/block-type/:blocktypeid/' , accessTo('instructor','admin'), getIndividualBlockTypeTemplates);
-
+router.get('/:lessonblockid/delete', accessTo('instructor','admin'),deleteEachLessonBlock)
 router.post('/:lessonid/block-type/:blocktypeid/templates/:templateid/lesson-block/create',  accessTo('instructor','admin'), addLessonBlock );
 router.patch('/:lessonid/block-type/:blocktypeid/templates/:templateid/lesson-block/:lessonblockid',  accessTo('instructor','admin'), editLessonBlock);
 router.patch('/:lessonid/publish-lesson',  accessTo('instructor','admin'), publishLesson);
