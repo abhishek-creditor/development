@@ -24,6 +24,7 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
+const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 
@@ -79,6 +80,7 @@ app.use("/api/course", adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/debate",debateRoutes);
+app.use("/api/search", searchRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
