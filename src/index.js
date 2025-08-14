@@ -35,6 +35,10 @@ const participantRoutes = require("./routes/calendar/participants/participants.r
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
+
+//group routes
+//const groupRoutes = require('./routes/Groups/groupRoutes');
+
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
@@ -111,7 +115,15 @@ app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
+<<<<<<< HEAD
 require('./cron/jobs/refreshCron');
+=======
+
+//group routes
+//app.use('/api/groups', groupRoutes);
+
+
+>>>>>>> 698468b25764a5fd35745cae096d6ce3f279cea8
 
 (async function initialize() {
   try {
