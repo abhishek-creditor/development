@@ -16,6 +16,7 @@ const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
 const ticketRoutes = require("./routes/supportTicket/supprtTicektRoutes");
+const lessonRoutes = require('./routes/lesson/lessonRoutes');
 const courseRoutes = require("./routes/admin/adminRoutes");
 const quizzes = require("./routes/Quiz/QuizRoutes");
 const fileUpload = require("express-fileupload");
@@ -92,6 +93,8 @@ app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
+//lesson api for admin
+app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
