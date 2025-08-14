@@ -115,15 +115,12 @@ app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
-<<<<<<< HEAD
 require('./cron/jobs/refreshCron');
-=======
 
 //group routes
 //app.use('/api/groups', groupRoutes);
 
 
->>>>>>> 698468b25764a5fd35745cae096d6ce3f279cea8
 
 (async function initialize() {
   try {
