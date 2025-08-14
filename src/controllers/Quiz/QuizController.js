@@ -454,61 +454,56 @@ const startQuizAttempt = async (req, res) => {
   }
 };
 
+
 const submitQuiz = async (req, res) => {
   try {
-    const { quizId } = req.params; // quiz ID from URL
-    const userId = req.user.id; // logged-in user ID
-    const { answers } = req.body; // [{ questionId, selectedOptionId, answer }, ...]
-
+    const { quizId } = req.params; 
+    const userId = req.user.id; 
+    const { answers } = req.body; 
     if (!answers || !Array.isArray(answers) || answers.length === 0) {
       return errorResponse(req, res, 400, "Answers are required");
     }
-
-    // Fetch quiz data with questions & options
     const quizData = await QuizDao.getQuizQuestionsWithOptions(quizId);
     if (!quizData || quizData.questions.length === 0) {
       return errorResponse(req, res, 404, messages.QUIZ_NOT_FOUND);
     }
-
     let totalScore = 0;
-
-    // Evaluate answers
     const evaluatedAnswers = answers.map(userAns => {
       const question = quizData.questions.find(q => q.id === userAns.questionId);
-      if (!question) {
-        return { ...userAns, isCorrect: false };
-      }
-
+      if (!question) return { ...userAns, isCorrect: false };
       let isCorrect = false;
-
       switch (question.question_type) {
+        case "SCQ": 
         case "TRUE_FALSE":
-        case "MCQ":
-        case "SCQ":
         case "ONE_WORD":
           isCorrect =
             question.correct_answer.toLowerCase().trim() ===
             String(userAns.answer).toLowerCase().trim();
           break;
 
+        case "MCQ": 
+          if (Array.isArray(userAns.answer)) {
+            const correctAnswers = question.correct_answer.split(',').map(s => s.trim().toLowerCase());
+            const userAnswers = userAns.answer.map(a => String(a).trim().toLowerCase());
+            isCorrect =
+              userAnswers.length === correctAnswers.length &&
+              correctAnswers.every(ans => userAnswers.includes(ans));
+          }
+          break;
         case "FILL_UPS":
-          isCorrect =
-            Array.isArray(userAns.answer) &&
-            Array.isArray(question.correct_answer) &&
-            question.correct_answer.every(
-              (blank, idx) =>
-                blank.toLowerCase().trim() ===
-                (userAns.answer[idx] || "").toLowerCase().trim()
-            );
-          break;
-
-        case "MATCHING":
-          isCorrect = JSON.stringify(userAns.answer) === JSON.stringify(question.correct_answer);
-          break;
+        if (Array.isArray(userAns.answer)) {
+        // Convert DB's correct_answer (comma-separated string) to an array
+        const correctAnswers = question.correct_answer.split(',').map(s => s.trim().toLowerCase());
+        // Convert user answers to a normalized array
+        const userAnswers = userAns.answer.map(a => String(a).trim().toLowerCase());
+        // Check if lengths match and all correct answers are present in user answers
+        isCorrect =
+        userAnswers.length === correctAnswers.length &&
+        correctAnswers.every((ans, idx) => userAnswers[idx] === ans);
+       }
+  break;
       }
-
-      if (isCorrect) totalScore += question.question_score || 1;
-
+      if (isCorrect) totalScore += question.question_score || 3;
       return {
         questionId: userAns.questionId,
         selected: userAns.selectedOptionId || userAns.answer,
@@ -516,46 +511,41 @@ const submitQuiz = async (req, res) => {
       };
     });
 
-    // Determine pass/fail (using min_score from quiz)
     const totalQuestions = quizData.questions.length;
-    const marksPerQuestion = 3; 
-    const maxScore = totalQuestions * marksPerQuestion; 
-    totalScore = evaluatedAnswers.filter(ans => ans.isCorrect).length * marksPerQuestion; 
-    const isPassed = totalScore >= maxScore / 2; 
+    const marksPerQuestion = 3;
+    const maxScore = totalQuestions * marksPerQuestion;
+    totalScore = evaluatedAnswers.filter(ans => ans.isCorrect).length * marksPerQuestion;
+    const isPassed = totalScore >= maxScore / 2;
 
-
-    // Save quiz attempt in user_quiz_attempts
     const savedAttempt = await QuizDao.saveUserQuizAttempt({
       quiz_id: quizId,
       user_id: userId,
       score: totalScore,
       submitted_at: new Date(),
-      status: "COMPLETED", // Assuming AssessmentStatus enum
+      status: "COMPLETED",
       passed: isPassed
     });
 
-    //  Save each question response in quiz_question_responses
     await QuizDao.saveQuizQuestionResponses(savedAttempt.id, evaluatedAnswers);
-
-    //  Return response
-   return successResponse(
-  req,
-  res,
-  {
-    attempt_id: savedAttempt.id,
-    score: totalScore,
-    total_questions: quizData.questions.length,
-    answers: evaluatedAnswers
-  },
-  200,
-  'Quiz submitted successfully'
-);
-
+    return successResponse(
+      req,
+      res,
+      {
+        attempt_id: savedAttempt.id,
+        score: totalScore,
+        total_questions: quizData.questions.length,
+        answers: evaluatedAnswers
+      },
+      200,
+      'Quiz submitted successfully'
+    );
   } catch (error) {
     console.error("Submit Quiz Error:", error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
+
+
 
 
 const getQuizStatus = async (req, res) => {
