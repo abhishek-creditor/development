@@ -16,19 +16,21 @@ const {
     createUsersByAdmin,
 } = require("../../controllers/auth/auth.controller");
 const { generateToken, verifyResetToken } = require("../../helpers/auth/auth.function");
+const { refreshTokenHandler } = require('../../controllers/auth/refresh.controller')
 
 
 
 // router.post("/createUserByAdmin",createUsersByAdmin);
 router.post('/admin/create-users', upload.single('file'), createUsersByAdmin);
 
- router.post("/registerUser", registerUser);
- router.post("/verify-otp", verifyOtp);
- router.post("/resend-otp", resendOtp);
+router.post("/registerUser", registerUser);
+router.post("/verify-otp", verifyOtp);
+router.post("/resend-otp", resendOtp);
 router.post("/login", loginUser);
 router.get("/logout", logoutUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
+router.get("/refresh", refreshTokenHandler)
 
 
 // Google OAuth routes
