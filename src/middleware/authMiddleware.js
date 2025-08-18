@@ -4,7 +4,7 @@ const redisClient = require("../config/redis");
 
 const verifyToken = async (req, res, next) => {
   try {
-      let accessToken = req.cookies?.accessToken;
+      let accessToken = req.cookies?.token;
 
       // console.log('ACCESS TOKEN', accessToken)
       if (!accessToken && req.headers.authorization?.startsWith("Bearer ")) {

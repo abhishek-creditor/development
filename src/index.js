@@ -26,6 +26,7 @@ const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
+const instructorRoutes = require('./routes/instructor/instructorRoutes');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -108,6 +109,8 @@ app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
 
+app.use('/api/instructor', instructorRoutes);
+require('./cron/jobs/refreshCron');
 
 (async function initialize() {
   try {
@@ -117,6 +120,8 @@ app.use('/api/pg_backup', pgbackupRoutes);
     // app.listen(PORT, () => {
     //   console.log(`Server is running on port ${PORT}`);
     // });
+
+
   
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
