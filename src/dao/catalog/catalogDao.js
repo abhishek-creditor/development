@@ -1,5 +1,6 @@
 const prisma = require('../../config/prismaClient');
 const messages = require('../../utils/messages');
+const { catalogSchema } = require('../../validator/catalogValidate');
 
 
 async function getAllCatalogs() {
@@ -21,7 +22,7 @@ async function getCoursesInCatalog(catalogId) {
   });
 }
 
-async function createCatalog({ name, description, thumbnail, courseIds }) {
+async function createCatalog({ name, description, thumbnail, courseIds, category }) {
   return await prisma.$transaction(async (tx) => {
     const catalog = await tx.catalogs.create({
       data: {
@@ -30,6 +31,7 @@ async function createCatalog({ name, description, thumbnail, courseIds }) {
         thumbnail,
         created_at: new Date(),
         updated_at: new Date(),
+        category
       },
     });
     if (courseIds.length > 0) {
@@ -84,7 +86,9 @@ async function updateCatalog(catalogId, updateData) {
       name: updateData.name,
       description: updateData.description,
       updated_at: new Date(),
-      thumbnail : updateData.thumbnail
+      thumbnail : updateData.thumbnail,
+      order: updateData.order,
+      category: updateData.category
     }
   });
 }
