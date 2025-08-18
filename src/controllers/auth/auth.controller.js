@@ -303,7 +303,7 @@ const forgotPassword = async (req, res) => {
   const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
     expiresIn: "5m",
   });
-  const resetLink = `http://localhost:3000/reset-password?token=${resetToken}`;
+  const resetLink = `https://creditoruserdashtest.netlify.app/reset-password?token=${resetToken}`;
     const emailSubject = "Password Reset - Athena LMS";
     const emailBody = `
 Hi ${user.first_name || 'User'},
