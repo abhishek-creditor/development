@@ -316,7 +316,7 @@ ${resetLink}
 If you did not request this, please ignore this email.
 
 Thanks,
-creditor LMS Team
+Creditor LMS Team
 `;
 
     // 5. Send the email
@@ -353,7 +353,7 @@ Password: ${password}
 You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-creditor LMS Team
+Creditor LMS Team
 `;
 
     // Send email
