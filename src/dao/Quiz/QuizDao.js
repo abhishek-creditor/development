@@ -602,6 +602,7 @@ const getUserAttemptCount = async (userId, quizId) => {
     where: {
       user_id: userId,
       quiz_id: quizId,
+      status: "COMPLETED"
     },
   });
 };
