@@ -77,7 +77,7 @@ Password: ${user.password}
 You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-creditor LMS Team
+Creditor LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
