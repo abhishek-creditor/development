@@ -15,6 +15,7 @@ const authRoutes = require("./routes/auth/auth.routes");
 const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
+const ticketRoutes = require("./routes/supportTicket/supprtTicektRoutes");
 const courseRoutes = require("./routes/admin/adminRoutes");
 const quizzes = require("./routes/Quiz/QuizRoutes");
 const fileUpload = require("express-fileupload");
@@ -24,6 +25,7 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
+const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 
@@ -78,7 +80,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/course", adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
+app.use("/api/support-tickets", ticketRoutes);
 app.use("/api/debate",debateRoutes);
+app.use("/api/search", searchRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
