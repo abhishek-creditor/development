@@ -77,7 +77,7 @@ Password: ${user.password}
 You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-creditor LMS Team
+Creditor LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
@@ -303,7 +303,7 @@ const forgotPassword = async (req, res) => {
   const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
     expiresIn: "5m",
   });
-  const resetLink = `https://creditoruserdashtest.netlify.app/reset-password?token=${resetToken}`;
+  const resetLink = `https://lmsathena.com/reset-password?token=${resetToken}`;
     const emailSubject = "Password Reset - Athena LMS";
     const emailBody = `
 Hi ${user.first_name || 'User'},
@@ -316,7 +316,7 @@ ${resetLink}
 If you did not request this, please ignore this email.
 
 Thanks,
-creditor LMS Team
+Creditor LMS Team
 `;
 
     // 5. Send the email
@@ -353,7 +353,7 @@ Password: ${password}
 You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-creditor LMS Team
+Creditor LMS Team
 `;
 
     // Send email
