@@ -498,8 +498,9 @@ module.exports.getAllUsersByCourse = async(req, res)=>{
     } catch (error) {
     console.error('Error getting users of the course:', error);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
+    }
   }
-};
+
 
 
 module.exports.getUserCoursesByUserId = async(req, res)=>{
