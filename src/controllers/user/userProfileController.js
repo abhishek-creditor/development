@@ -35,7 +35,7 @@ const getAllUsers = async (req, res) => {
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { first_name, last_name, phone, location, bio, timezone } = req.body;
+    const { first_name, last_name, phone, location, bio, timezone, facebook, linkedin } = req.body;
 
     // Check if user exists
     const userExist = await findUserById(userId);
@@ -51,6 +51,11 @@ const updateUserProfile = async (req, res) => {
     if (location) updates.location = location;
     if (bio) updates.bio = bio;
     if (timezone) updates.timezone = timezone;
+    if (facebook || linkedin) {
+        updates.social_handles = {}; 
+    if (facebook) updates.social_handles.facebook = facebook;
+    if (linkedin) updates.social_handles.linkedin = linkedin;
+    }
 
     // Check if any fields were provided for update
     if (Object.keys(updates).length === 0) {
@@ -165,11 +170,142 @@ const updateProfileImage = async (req, res) => {
   }
 };
 
+// Update profile avatar by URL
+const updateProfileAvatar = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { imageUrl } = req.body;
+
+    // Validate input
+    if (!imageUrl) {
+      return errorResponse(req, res, 400, 'Image URL is required');
+    }
+
+    // Validate URL format
+    try {
+      new URL(imageUrl);
+    } catch (error) {
+      return errorResponse(req, res, 400, 'Invalid URL format');
+    }
+
+    // Check if user exists
+    const userExist = await findUserById(userId);
+    if (!userExist) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    // Delete old image if exists (only if it's a Cloudinary URL)
+    if (userExist.image && userExist.image.includes('cloudinary.com')) {
+      try {
+        const publicId = userExist.image.split('/').pop().split('.')[0];
+        await cloudinary.uploader.destroy(publicId);
+      } catch (cloudinaryError) {
+        console.log('Cloudinary deletion failed:', cloudinaryError.message);
+        // Continue with update even if deletion fails
+      }
+    }
+
+    // Update user's image with new avatar URL
+    const updatedUser = await userProfileDao.updateProfileImage(userId, imageUrl);
+    return successResponse(req, res, updatedUser, 200, 'Profile avatar updated successfully');
+
+  } catch (error) {
+    return errorResponse(req, res, 500, `Error updating profile avatar: ${error.message}`);
+  }
+};
+
+// Get profile avatar/image link
+const getProfileAvatar = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // Check if user exists
+    const userExist = await findUserById(userId);
+    if (!userExist) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    // Return the image/avatar link
+    return successResponse(req, res, { 
+      imageUrl: userExist.image || null,
+      hasAvatar: !!userExist.image 
+    }, 200, 'Profile avatar retrieved successfully');
+
+  } catch (error) {
+    return errorResponse(req, res, 500, `Error retrieving profile avatar: ${error.message}`);
+  }
+};
+
+// Update profile picture using AWS S3
+const updateProfilePictureS3 = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const file = req.file;
+
+    // Check if user exists
+    const userExist = await findUserById(userId);
+    if (!userExist) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    // Import S3 utilities
+    const { 
+      uploadToS3, 
+      deleteFromS3, 
+      extractS3KeyFromUrl, 
+      generateProfilePictureFileName 
+    } = require('../../utils/s3Utils');
+
+    // Generate unique filename
+    const fileName = generateProfilePictureFileName(userId, file.originalname);
+
+    // Upload to S3
+    const uploadResult = await uploadToS3(
+      file.buffer,
+      fileName,
+      file.mimetype,
+      {
+        'original-name': file.originalname,
+        'uploaded-by': userId,
+        'upload-date': new Date().toISOString()
+      }
+    );
+    
+    // Delete old profile picture from S3 if it exists
+    if (userExist.image) {
+      const oldKey = extractS3KeyFromUrl(userExist.image);
+      if (oldKey) {
+        try {
+          await deleteFromS3(oldKey);
+        } catch (deleteError) {
+          console.log('Failed to delete old profile picture:', deleteError.message);
+          // Continue with update even if deletion fails
+        }
+      }
+    }
+
+    // Update user's image URL in database
+    const updatedUser = await userProfileDao.updateProfileImage(userId, uploadResult.Location);
+    
+    return successResponse(req, res, {
+      user: updatedUser,
+      imageUrl: uploadResult.Location
+    }, 200, 'Profile picture updated successfully');
+
+  } catch (error) {
+    console.error('Profile picture upload error:', error);
+    return errorResponse(req, res, 500, `Error uploading profile picture: ${error.message}`);
+  }
+};
+
 module.exports = {
   getAllUsers,
   getUserProfile,
   updateUserProfile,
   emailUpdate,
   verifyEmail,
-  updateProfileImage
+  updateProfileImage,
+  updateProfileAvatar,
+  getProfileAvatar,
+  updateProfilePictureS3
 };

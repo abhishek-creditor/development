@@ -26,8 +26,10 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
+const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
+const instructorRoutes = require('./routes/instructor/instructorRoutes');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -35,6 +37,10 @@ const participantRoutes = require("./routes/calendar/participants/participants.r
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
+
+//group routes
+//const groupRoutes = require('./routes/Groups/groupRoutes');
+
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
@@ -82,6 +88,7 @@ app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/support-tickets", ticketRoutes);
 app.use("/api/debate",debateRoutes);
+app.use("/api/search", searchRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
@@ -113,6 +120,12 @@ app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
 
+//group routes
+//app.use('/api/groups', groupRoutes);
+
+
+app.use('/api/instructor', instructorRoutes);
+require('./cron/jobs/refreshCron');
 
 (async function initialize() {
   try {
@@ -122,6 +135,8 @@ app.use('/api/pg_backup', pgbackupRoutes);
     // app.listen(PORT, () => {
     //   console.log(`Server is running on port ${PORT}`);
     // });
+
+
   
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');

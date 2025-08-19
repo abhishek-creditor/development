@@ -141,7 +141,7 @@ module.exports = {
   FETCHED_USERS: "All the users of course are fetched sucessfully",
   USER_UNENROLLED: "User unenrolled successfully",
   DELETED_COURSE: "The course deleted successfully",
-
+  FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
 
   
 
