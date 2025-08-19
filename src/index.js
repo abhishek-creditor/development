@@ -36,6 +36,9 @@ const participantRoutes = require("./routes/calendar/participants/participants.r
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
+// Notifications routes
+const notificationRoutes = require('./routes/notifications/notificationsRoutes');
+
 
 //group routes
 //const groupRoutes = require('./routes/Groups/groupRoutes');
@@ -116,6 +119,8 @@ app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
+// Notifications routes
+app.use('/api/notifications', notificationRoutes);
 
 //group routes
 //app.use('/api/groups', groupRoutes);
