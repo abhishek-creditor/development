@@ -6,7 +6,7 @@ const {
   createPaymentNotification,
   createCourseAddedNotification,
   createQuizAddedNotification,
-  createNewLaunchNotification
+  createSystemNotification
 } = require("../../controllers/notifications/notificationsController");
 
 const { verifyToken } = require("../../middleware/authMiddleware");
@@ -26,6 +26,6 @@ router.post("/course",verifyToken, createCourseAddedNotification);
 router.post("/quiz", verifyToken,createQuizAddedNotification);
 
 
-router.post("/system",verifyToken, createNewLaunchNotification);
+router.post("/system",verifyToken,createSystemNotification);
 
 module.exports = router;

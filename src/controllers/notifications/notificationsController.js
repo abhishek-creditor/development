@@ -1,7 +1,9 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const messages = require('../../utils/messages');
+const e = require('express');
 
-// 📌 Get notifications for logged-in user
 const getNotifications = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -14,11 +16,11 @@ const getNotifications = async (req, res) => {
     res.json({ success: true, notifications });
   } catch (error) {
     console.error("Error fetching notifications:", error);
-    res.status(500).json({ success: false, message: "Error fetching notifications" });
+    return errorResponse(res, 500, "Error fetching notifications");
   }
 };
 
-// 📌 Mark all notifications as read
+
 const markAsRead = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -28,20 +30,18 @@ const markAsRead = async (req, res) => {
       data: { read: true },
     });
 
-    res.json({ success: true, message: "Notifications marked as read" });
+    return successResponse(res, 200, messages.NOTIFICATIONS_MARKED_READ);
   } catch (error) {
     console.error("Error marking notifications:", error);
-    res.status(500).json({ success: false, message: "Error updating notifications" });
+    return errorResponse(res, 500, "Error marking notifications as read");
   }
 };
-
-// 📌 Create Payment notification
 const createPaymentNotification = async (req, res) => {
   try {
-    const userId = req.user.id;  // ✅ Extracted from token
+    const userId = req.user.id;  
 
     if (!userId) {
-      return res.status(400).json({ error: "userId missing in token" });
+    return errorResponse(res, 400, "User ID is required");
     }
 
     const notification = await prisma.notifications.create({
@@ -61,16 +61,15 @@ const createPaymentNotification = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
-// 📌 Create Course notification
-// controllers/notifications/notificationsController.js
+
 
 const createCourseAddedNotification = async (req, res) => {
   try {
-    const userId = req.user?.id; // from authMiddleware
+    const userId = req.user?.id; 
     const { courseId } = req.body;
 
     if (!userId || !courseId) {
-      return res.status(400).json({ success: false, message: "userId and courseId required" });
+      return errorResponse(res, 400, "User ID and Course ID are required");
     }
 
     const notification = await prisma.notifications.create({
@@ -87,67 +86,68 @@ const createCourseAddedNotification = async (req, res) => {
     return res.json({ success: true, notification });
   } catch (error) {
     console.error("Error creating course notification:", error);
-    return res.status(500).json({ success: false, message: "Error creating notification" });
+    return errorResponse(res, 500, "Failed to create course notification");
   }
 };
 
 const createQuizAddedNotification = async (req, res) => {
   try {
-    const { userId, title, message, related_id } = req.body;
-
-    if (!userId || !title || !message) {
-      return res.status(400).json({ message: "userId, title, and message are required" });
-    }
-
+     const userId = req.user.id;  
     const notification = await prisma.notifications.create({
       data: {
-        user_id: userId,
-        type: "QUIZ",
-        title,
-        message,
-        related_id,
-        related_type: "QUIZ",
+        user_id: userId,  // replace with real user_id
+        title: "New Quiz Available",
+        message: "You have a new quiz available in your course.",
+        type: "quiz",
       },
     });
 
-    res.status(201).json({ success: true, notification });
+    return res.status(201).json({
+      success: true,
+      message: "Quiz notification created successfully",
+      data: notification,
+    });
   } catch (error) {
-    console.error("createQuizAddedNotification error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("Error creating quiz notification:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create quiz notification",
+      error: error.message,
+    });
   }
 };
-const createNewLaunchNotification = async (req, res) => {
+
+const createSystemNotification = async (req, res) => {
   try {
-    const { userId, title, message, related_id } = req.body;
-
-    if (!userId || !title || !message) {
-      return res.status(400).json({ message: "userId, title, and message are required" });
-    }
+    const userId = req.user.id; 
 
     const notification = await prisma.notifications.create({
       data: {
-        user_id: userId,
-        type: "SYSTEM",   // since it's a system / new feature launch
-        title,
-        message,
-        related_id,
-        related_type: "SYSTEM",
-      },
+        title: "System Alert",
+        message: "System update: New features are now live!",
+        type: "system",
+        user: {
+          connect: { id: userId }
+        }
+      }
     });
 
-    res.status(201).json({ success: true, notification });
+    return res.status(201).json({
+      success: true,
+      message: "System notification created successfully",
+      data: notification
+    });
   } catch (error) {
-    console.error("createNewLaunchNotification error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("Error creating system notification:", error);
+    return errorResponse(res, 500, "Failed to create system notification");
   }
 };
-
 module.exports = {
   getNotifications,
   markAsRead,
   createPaymentNotification,
   createCourseAddedNotification,
   createQuizAddedNotification,
-  createNewLaunchNotification,
+  createSystemNotification,
 };
 

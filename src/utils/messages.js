@@ -142,6 +142,9 @@ module.exports = {
   USER_UNENROLLED: "User unenrolled successfully",
   DELETED_COURSE: "The course deleted successfully",
   FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
+  NOTIFICATIONS_FETCHED: "All notifications fetched successfully.",
+  NOTIFICATIONS_MARKED_READ: "All notifications marked as read.",
+  NOTIFICATION_CREATED: "Notification created successfully.",
 
   
 
@@ -280,6 +283,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  DEBATE_NOT_FOUND:"Debate not found",
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
  SCORM_ALREADY_EXITS: "The scorm for this module already exits",
+
 
  COURSE_ID_REQUIRED: "Course ID is required",
    
