@@ -63,8 +63,9 @@ module.exports.createCourseController = async (req, res) => {
         createdBy: userId,
         updatedBy: userId,
       };
-  
+        
       const course = await courseDAO.createCourse({userId, ...courseData}); 
+      
   
       return successResponse(req, res, course, 201, messages.COURSE_CREATED_SUCCESSFULLY);
     } catch (error) {

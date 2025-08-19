@@ -8,9 +8,7 @@ const {
   createQuizAddedNotification,
   createSystemNotification
 } = require("../../controllers/notifications/notificationsController");
-
 const { verifyToken } = require("../../middleware/authMiddleware");
-
 router.get("/",verifyToken, getNotifications);
 
 
