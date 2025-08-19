@@ -22,7 +22,7 @@ async function getCoursesInCatalog(catalogId) {
   });
 }
 
-async function createCatalog({ name, description, thumbnail, courseIds, category }) {
+async function createCatalog({ name, description, thumbnail, courseIds, order, category }) {
   return await prisma.$transaction(async (tx) => {
     const catalog = await tx.catalogs.create({
       data: {
@@ -31,6 +31,7 @@ async function createCatalog({ name, description, thumbnail, courseIds, category
         thumbnail,
         created_at: new Date(),
         updated_at: new Date(),
+        order,
         category
       },
     });

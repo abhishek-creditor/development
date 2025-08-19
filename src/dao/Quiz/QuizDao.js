@@ -571,10 +571,12 @@ const getQuizStatus = async (userId, quizId) => {
   return attempt ? attempt.status : 'NOT_ATTEMPTED';
 };
 
-
-const getQuizAttemptSummary = async (attemptId) => {
-  return await prisma.user_quiz_attempts.findUnique({
-    where: { id: attemptId },
+const getLatestQuizAttempt = async (userId, quizId) => {
+  return await prisma.user_quiz_attempts.findFirst({
+    where: {
+      user_id: userId,
+      quiz_id: quizId
+    },
     include: {
       quiz: {
         select: {
@@ -585,8 +587,12 @@ const getQuizAttemptSummary = async (attemptId) => {
         },
       },
     },
+    orderBy: {
+      attempt_date: 'desc'  
+    }
   });
 };
+
 
 
 const getQuizMaxAttempts = async (quizId) => {
@@ -650,7 +656,7 @@ module.exports = {
   saveQuizQuestionResponses,
   getQuizStatus,
   getQuizScores,
-  getQuizAttemptSummary,
+  getLatestQuizAttempt,
   getQuizMaxAttempts,
   getUserAttemptCount,
   getQuizzesByModule

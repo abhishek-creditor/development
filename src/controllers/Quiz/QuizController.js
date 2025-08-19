@@ -573,29 +573,32 @@ const getUserAttemptedQuizzes = async (req, res) => {
   }
 };
 
-
-const getAttemptSummary = async (req, res) => {
+const getLatestAttemptScore = async (req, res) => {
   try {
-    const { attemptId } = req.params;
-    const attempt = await QuizDao.getQuizAttemptSummary(attemptId);
+    const userId = req.user.id;
+    const { quizId } = req.params;
+
+    const attempt = await QuizDao.getLatestQuizAttempt(userId, quizId);
+
     if (!attempt) {
       return errorResponse(req, res, 404, messages.ATTEMPT_NOT_FOUND);
     }
-    res.status(200).json({
+
+    return res.status(200).json({
+      quizId,
       attemptId: attempt.id,
       quizTitle: attempt.quiz.title,
       quizType: attempt.quiz.type,
       score: attempt.score,
-      passed: attempt.passed,
-      max_score: attempt.quiz.max_score,
-      min_score: attempt.quiz.min_score,
       attempt_date: attempt.attempt_date,
     });
   } catch (error) {
-    console.error('Error fetching attempt summary:', error);
+    console.error('Error fetching latest attempt:', error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
+
+
 
 const getRemainingAttempts = async (req, res) => {
   try {
@@ -664,7 +667,7 @@ module.exports = {
   submitQuiz,
   getQuizStatus,
   getUserAttemptedQuizzes,
-  getAttemptSummary,
+  getLatestAttemptScore,
   getRemainingAttempts,
   getUserQuizzesForModule
 };

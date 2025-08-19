@@ -31,7 +31,7 @@ router.get('/admin/quizzes/:quizId/scores',accessTo('admin','instructor'), QuizC
 router.post('/quizzes/:quizId/start', QuizController.startQuizAttempt);
 router.post('/quizzes/:quizId/submit', QuizController.submitQuiz);
 router.get('/user/quizzes/:quizId/status', QuizController.getQuizStatus);
-router.get('/user/quiz/attempts/:attemptId', QuizController.getAttemptSummary);
+router.get('/user/quiz/:quizId/latest-attempt', QuizController.getLatestAttemptScore);
 router.get('/user/quizzes/:quizId/remaining-attempts', QuizController.getRemainingAttempts);
 router.get('/modules/:moduleId/quizzes',QuizController.getUserQuizzesForModule);
 
