@@ -110,33 +110,40 @@ const deleteQuiz = async (req, res) => {
   }
 };
 
-
 const bulkUploadQuestions = async (req, res) => {
   try {
     const { quizId } = req.params;
     const { error, value } = bulkUploadQuestionSchema.validate(req.body);
+
     if (error) {
       return errorResponse(req, res, 400, error.details[0].message);
     }
+
     const { texts, correctAnswers, question_types, question_options } = value;
     const total = texts.length;
+
     const formattedQuestions = texts.map((text, index) => ({
       text: text.trim(),
       correctAnswer: correctAnswers[index] || '',
       question_type: question_types[index] || 'MCQ',
-      question_options: question_options[index].map((opt) => ({
-        text: opt.text.trim(),
-        isCorrect: opt.isCorrect ?? false,
-        matchWith: opt.matchWith || null,
-      })),
+      question_options: (question_options && question_options[index])
+        ? question_options[index].map((opt) => ({
+            text: opt.text.trim(),
+            isCorrect: opt.isCorrect ?? false,
+            matchWith: opt.matchWith || null,
+          }))
+        : [] // ✅ fallback to empty array if not provided
     }));
+
     const addedQuestions = await QuizDao.bulkUploadQuestions(quizId, formattedQuestions);
+
     return successResponse(req, res, addedQuestions, 201, messages.QUESTIONS_ADDED);
   } catch (error) {
     console.error('Error in bulkUploadQuestions:', error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
+
 
 
 const updateQuestion = async (req, res) => {
@@ -402,11 +409,22 @@ const getSubmissionStatusByQuizId = async (req, res) => {
   }
 };
 
-
 const getQuizScores = async (req, res) => {
   try {
     const { quizId } = req.params;
+
+    // 🔹 Get all attempts with user info
     const results = await QuizDao.getQuizScores(quizId);
+
+    // 🔹 Get total questions for this quiz
+    const quizQuestions = await prisma.quiz_questions.findMany({
+      where: { quiz_id: quizId }
+    });
+
+    const totalQuestions = quizQuestions.length;
+    const marksPerQuestion = 3;
+    const maxScore = totalQuestions * marksPerQuestion;
+
     const grouped = {};
     results.forEach((r) => {
       if (!grouped[r.user_id]) {
@@ -420,19 +438,24 @@ const getQuizScores = async (req, res) => {
       }
 
       grouped[r.user_id].totalAttempts += 1;
+
+      const totalScore = Math.min(r.score, maxScore);
+      const percentage = (totalScore / maxScore) * 100;
+
       grouped[r.user_id].attempts.push({
         attemptId: r.id,
-        score: r.score,
+        score: totalScore,                 
+        percentage: percentage.toFixed(2), 
         passed: r.passed,
         attemptNumber: grouped[r.user_id].totalAttempts,
         attemptDate: r.attempt_date
       });
     });
 
-    return successResponse(req,res,Object.values(grouped),200,messages.QUIZ_SCORES_FETCHED);
+    return successResponse(req, res, Object.values(grouped), 200, messages.QUIZ_SCORES_FETCHED);
   } catch (error) {
     console.error('Error fetching quiz scores:', error);
-    return errorResponse(req,res,500,error.message || messages.INTERNAL_SERVER_ERROR);
+    return errorResponse(req, res, 500, error.message || messages.INTERNAL_SERVER_ERROR);
   }
 };
 
@@ -522,7 +545,8 @@ const submitQuiz = async (req, res) => {
     const marksPerQuestion = 3;
     const maxScore = totalQuestions * marksPerQuestion;
     totalScore = evaluatedAnswers.filter(ans => ans.isCorrect).length * marksPerQuestion;
-    const isPassed = totalScore >= maxScore / 2;
+    const percentage = (totalScore / maxScore) * 100;
+    const isPassed =  percentage >= 50;
 
     const savedAttempt = await QuizDao.saveUserQuizAttempt({
       quiz_id: quizId,
@@ -585,19 +609,23 @@ const getLatestAttemptScore = async (req, res) => {
     const userId = req.user.id;
     const { quizId } = req.params;
 
-    const attempt = await QuizDao.getLatestQuizAttempt(userId, quizId);
+    let {LatestQuizAttempts, percentage,  quizScore, questionCount, totalCorrectAnswers} = await QuizDao.getLatestQuizAttempt(userId, quizId);
 
-    if (!attempt) {
+    if (!LatestQuizAttempts) {
       return errorResponse(req, res, 404, messages.ATTEMPT_NOT_FOUND);
     }
 
     return res.status(200).json({
       quizId,
-      attemptId: attempt.id,
-      quizTitle: attempt.quiz.title,
-      quizType: attempt.quiz.type,
-      score: attempt.score,
-      attempt_date: attempt.attempt_date,
+      attemptId: LatestQuizAttempts.id,
+      quizTitle: LatestQuizAttempts.quiz.title,
+      quizType: LatestQuizAttempts.quiz.type,
+      userScored: LatestQuizAttempts.score,
+      attempt_date: LatestQuizAttempts.attempt_date,
+      percentage: percentage,
+      quizScore: quizScore,
+      questionCount: questionCount,
+      totalCorrectAnswers: totalCorrectAnswers,
     });
   } catch (error) {
     console.error('Error fetching latest attempt:', error);
