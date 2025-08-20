@@ -118,32 +118,44 @@ const deleteQuiz = async (quizId) => {
   }
 };
 
-
 const bulkUploadQuestions = async (quizId, questions) => {
   return await prisma.$transaction(async (tx) => {
     const createdQuestions = [];
 
     for (const q of questions) {
+      // Create the question WITHOUT the unused `options` column
       const createdQuestion = await tx.quiz_questions.create({
         data: {
           quiz_id: quizId,
           question: q.text,
           correct_answer: q.correctAnswer,
           question_type: q.question_type,
+          question_score: q.question_score ?? 3, // optional
+          createdBy: q.createdBy || null,
+          updatedBy: q.updatedBy || null,
         },
       });
-      const optionData = q.question_options.map((opt) => ({
-        questionId: createdQuestion.id,
-        text: opt.text,
-        isCorrect: opt.isCorrect,
-        matchWith: opt.matchWith,
-      }));
-      await tx.question_options.createMany({ data: optionData });
+
+      // Insert options separately if they exist
+      if (q.question_options && q.question_options.length > 0) {
+        const optionData = q.question_options.map((opt) => ({
+          questionId: createdQuestion.id,
+          text: opt.text,
+          isCorrect: opt.isCorrect ?? false,
+          matchWith: opt.matchWith || null,
+        }));
+
+        await tx.question_options.createMany({ data: optionData });
+      }
+
       createdQuestions.push(createdQuestion);
     }
+
     return createdQuestions;
   });
 };
+
+
 
 
 const updateQuestionWithOptions = async (quizId, questionId, {question, correct_answer, question_type, question_options }) => {

@@ -125,7 +125,7 @@ const bulkUploadQuestions = async (req, res) => {
             isCorrect: opt.isCorrect ?? false,
             matchWith: opt.matchWith || null,
           }))
-        : [] // ✅ fallback to empty array if not provided
+        : [] 
     }));
 
     const addedQuestions = await QuizDao.bulkUploadQuestions(quizId, formattedQuestions);
