@@ -63,26 +63,29 @@ const createPaymentNotification = async (req, res) => {
 };
 
 
+const createCourseAddedNotificationInternal = async (userId, courseId) => {
+  if (!userId || !courseId) {
+    throw new Error("User ID and Course ID are required");
+  }
+
+  return await prisma.notifications.create({
+    data: {
+      user_id: userId,
+      type: "COURSE",
+      title: "New Course Added",
+      message: `A new course with ID ${courseId} has been added to your dashboard.`,
+      related_id: courseId,
+      related_type: "COURSE",
+    },
+  });
+};
+
+// Optional: keep your API route handler
 const createCourseAddedNotification = async (req, res) => {
   try {
-    const userId = req.user?.id; 
+    const userId = req.user?.id;
     const { courseId } = req.body;
-
-    if (!userId || !courseId) {
-      return errorResponse(res, 400, "User ID and Course ID are required");
-    }
-
-    const notification = await prisma.notifications.create({
-      data: {
-        user_id: userId,
-        type: "COURSE",
-        title: "New Course Added",
-        message: `A new course with ID ${courseId} has been added to your dashboard.`,
-        related_id: courseId,
-        related_type: "COURSE",
-      },
-    });
-
+    const notification = await createCourseAddedNotificationInternal(userId, courseId);
     return res.json({ success: true, notification });
   } catch (error) {
     console.error("Error creating course notification:", error);
@@ -90,30 +93,42 @@ const createCourseAddedNotification = async (req, res) => {
   }
 };
 
-const createQuizAddedNotification = async (req, res) => {
+const createQuizAddedNotificationInternal = async (userId, quizId) => {
   try {
-     const userId = req.user.id;  
+    if (!userId || !quizId) {
+      throw new Error("User ID and Quiz ID are required");
+    }
+
     const notification = await prisma.notifications.create({
       data: {
-        user_id: userId,  // replace with real user_id
-        title: "New Quiz Available",
-        message: "You have a new quiz available in your course.",
-        type: "quiz",
+        user_id: userId,
+        type: "QUIZ",
+        title: "New Quiz Added",
+        message: `A new quiz with ID ${quizId} has been added to your dashboard.`,
+        related_id: quizId,
+        related_type: "QUIZ",
       },
     });
 
-    return res.status(201).json({
-      success: true,
-      message: "Quiz notification created successfully",
-      data: notification,
-    });
+    return notification;
   } catch (error) {
     console.error("Error creating quiz notification:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to create quiz notification",
-      error: error.message,
-    });
+    throw error;
+  }
+};
+
+// API ENDPOINT version (uses req, res)
+const createQuizAddedNotification = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { quizId } = req.body;
+
+    const notification = await createQuizAddedNotificationInternal(userId, quizId);
+
+    return res.json({ success: true, notification });
+  } catch (error) {
+    console.error("Error creating quiz notification:", error);
+    return errorResponse(res, 500, "Failed to create quiz notification");
   }
 };
 
@@ -146,8 +161,10 @@ module.exports = {
   getNotifications,
   markAsRead,
   createPaymentNotification,
+  createSystemNotification,
+  createCourseAddedNotificationInternal,
   createCourseAddedNotification,
   createQuizAddedNotification,
-  createSystemNotification,
+  createQuizAddedNotificationInternal,
 };
 

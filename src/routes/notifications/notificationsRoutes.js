@@ -4,8 +4,6 @@ const {
   getNotifications,
   markAsRead,
   createPaymentNotification,
-  createCourseAddedNotification,
-  createQuizAddedNotification,
   createSystemNotification
 } = require("../../controllers/notifications/notificationsController");
 const { verifyToken } = require("../../middleware/authMiddleware");
@@ -18,10 +16,10 @@ router.put("/mark-as-read",verifyToken, markAsRead);
 router.post("/payment", verifyToken,createPaymentNotification);
 
 
-router.post("/course",verifyToken, createCourseAddedNotification);
+//router.post("/course",verifyToken, createCourseAddedNotification);
 
 
-router.post("/quiz", verifyToken,createQuizAddedNotification);
+//router.post("/quiz", verifyToken,createQuizAddedNotification);
 
 
 router.post("/system",verifyToken,createSystemNotification);
