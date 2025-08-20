@@ -59,21 +59,25 @@ const bulkUploadQuestionSchema = Joi.object({
   texts: Joi.array().items(Joi.string().trim().required()).min(1).required(),
   correctAnswers: Joi.array().items(Joi.string().allow('').optional()).required(),
   question_types: Joi.array().items(Joi.string().valid(...validTypes)).required(),
-  question_options: Joi.array().items(
-    Joi.array().items(questionOptionSchema).min(1).required()).required()}).custom((value, helpers) => {
+   question_options: Joi.array()
+    .items(Joi.array().items(questionOptionSchema))
+    .optional()
+}).custom((value, helpers) => {
   const { texts, correctAnswers, question_types, question_options } = value;
   const len = texts.length;
+
+  // Always check these
   if (
     correctAnswers.length !== len ||
-    question_types.length !== len ||
-    question_options.length !== len
+    question_types.length !== len
   ) {
-    return helpers.error('any.invalid', {
-      message: 'All arrays (texts, correctAnswers, question_types, question_options) must be of equal length.'
-    });
+    return helpers.error("any.invalid");
   }
   return value;
-}, 'Array length validation');
+}, "Array length validation")
+.messages({
+  "any.invalid": "All arrays (texts, correctAnswers, question_types, question_options if provided) must be of equal length."
+});
 
 
 const updateQuestionSchema = Joi.object({

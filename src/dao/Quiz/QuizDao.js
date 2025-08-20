@@ -572,7 +572,7 @@ const getQuizStatus = async (userId, quizId) => {
 };
 
 const getLatestQuizAttempt = async (userId, quizId) => {
-  return await prisma.user_quiz_attempts.findFirst({
+  let LatestQuizAttempts = await prisma.user_quiz_attempts.findFirst({
     where: {
       user_id: userId,
       quiz_id: quizId
@@ -582,8 +582,6 @@ const getLatestQuizAttempt = async (userId, quizId) => {
         select: {
           title: true,
           type: true,
-          max_score: true,
-          min_score: true,
         },
       },
     },
@@ -591,6 +589,31 @@ const getLatestQuizAttempt = async (userId, quizId) => {
       attempt_date: 'desc'  
     }
   });
+
+  let quizQuestions = await prisma.quiz_questions.findMany({
+    where: {
+      quiz_id: quizId
+    }
+  })
+
+  let questionCount = quizQuestions.length;
+  let questionscores = quizQuestions.map(q => q.question_score);
+  
+  let quizScore = questionscores.reduce((accumulator, score ) => {
+    return accumulator + score;
+  }, 0);
+  
+  let percentage = (LatestQuizAttempts.score / quizScore) * 100;
+
+
+  let totalCorrectAnswers = await prisma.quiz_question_responses.count({
+    where: {
+      attemptId: LatestQuizAttempts.id,
+      isCorrect: true
+    }
+  });
+  
+  return {LatestQuizAttempts, percentage,  quizScore, questionCount, totalCorrectAnswers};
 };
 
 
