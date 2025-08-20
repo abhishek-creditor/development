@@ -167,6 +167,8 @@ model catalogs {
   updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
   createdBy           String?               @db.VarChar(150)
   updatedBy           String?               @db.VarChar(150)
+  order               Int?              
+  category            CatalogCategory       @default(STARTER)     
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
@@ -973,7 +975,7 @@ model lesson_blocks {
   lesson_id     String      @map("lesson_id")
   block_type_id String      @map("block_type_id")
   template_id   String      @map("template_id")
-  order         Int
+  order        Int
   custom_data   Json        @map("custom_data") // User-provided data
   lesson        lessons     @relation(fields: [lesson_id], references: [id])
   block_type    block_types @relation(fields: [block_type_id], references: [id])
@@ -1275,4 +1277,9 @@ enum CourseLevel {
   BEGINNER
   INTERMEDIATE
   ADVANCE
+}
+
+enum CatalogCategory {
+  STARTER
+  PREMIUM
 }
