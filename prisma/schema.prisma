@@ -380,7 +380,6 @@ model quiz_questions {
   id                String                    @id @default(uuid())
   quiz_id           String
   question          String                    @db.VarChar(300)
-  options           Json?
   correct_answer    String                    @db.VarChar(300)
   created_at        DateTime?                 @default(now()) @db.Timestamptz(6)
   question_type     QuestionType              @default(MCQ)
@@ -1032,6 +1031,26 @@ model refresh_token {
 
   @@index([userId])
   @@index([tokenHash])
+}
+
+model assets {
+  id            String      @id @default(uuid())
+  title         String
+  description   String?
+  category_id   String
+  category      asset_category  @relation(fields: [category_id], references: [id])
+  uploaded_by   String?
+  url           String
+  file_size     Int?
+  created_at    DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime     @updatedAt @db.Timestamptz(6)
+
+}
+
+model asset_category {
+  id      String   @id @default(uuid())
+  name    String
+  asset   assets[]
 }
 
 
