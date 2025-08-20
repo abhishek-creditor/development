@@ -21,10 +21,6 @@ const createQuiz = async (quizData) => {
 };
 
 
-const getAllQuizzes = async () => {
-  return await prisma.quizzes.findMany({
-  });
-};
 
 const getQuizById = async (quizId) => {
   return await prisma.quizzes.findUnique({
@@ -47,35 +43,6 @@ const updateQuizById = async (quizId, data) => {
   });
 };
 
-
-const addQuestionToQuiz = async (quizId, questionData) => {
-  return await prisma.$transaction(async (tx) => {
-    const quizExists = await tx.quizzes.findUnique({
-      where: { id: quizId },
-    });
-
-    if (!quizExists) {
-      throw new Error('Quiz not found with the given ID.');
-    }
-    const createdQuestion = await tx.quiz_questions.create({
-      data: {
-        quiz_id: quizId,
-        question: questionData.text,
-        correct_answer: questionData.correctAnswer,
-        question_type: questionData.question_type,
-      },
-    });
-    const formattedOptions = questionData.question_options.map((opt) => ({
-      questionId: createdQuestion.id,
-      text: opt.text,
-      isCorrect: opt.isCorrect,
-      matchWith: opt.matchWith,
-    }));
-
-    await tx.question_options.createMany({ data: formattedOptions });
-    return createdQuestion;
-  });
-};
 
 
 const deleteQuiz = async (quizId) => {
@@ -123,28 +90,22 @@ const bulkUploadQuestions = async (quizId, questions) => {
     const createdQuestions = [];
 
     for (const q of questions) {
-      // Create the question WITHOUT the unused `options` column
       const createdQuestion = await tx.quiz_questions.create({
         data: {
           quiz_id: quizId,
           question: q.text,
           correct_answer: q.correctAnswer,
           question_type: q.question_type,
-          question_score: q.question_score ?? 3, // optional
-          createdBy: q.createdBy || null,
-          updatedBy: q.updatedBy || null,
         },
       });
 
-      // Insert options separately if they exist
       if (q.question_options && q.question_options.length > 0) {
         const optionData = q.question_options.map((opt) => ({
           questionId: createdQuestion.id,
-          text: opt.text,
+          text: opt.text || '',
           isCorrect: opt.isCorrect ?? false,
           matchWith: opt.matchWith || null,
         }));
-
         await tx.question_options.createMany({ data: optionData });
       }
 
@@ -154,6 +115,7 @@ const bulkUploadQuestions = async (quizId, questions) => {
     return createdQuestions;
   });
 };
+
 
 
 
@@ -226,75 +188,6 @@ const getAllQuestionsByQuizId = async (quizId) => {
       created_at: 'asc',
     },
   });
-};
-
-
-const getAllAttemptsByQuizId = async (quizId) => {
-  return await prisma.user_quiz_attempts.findMany({
-    where: { quiz_id: quizId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          first_name: true,
-          last_name: true,
-          email: true,
-        },
-      },
-      attempts: {
-        include: {
-          question: {
-            select: {
-              id: true,
-              question: true,
-              question_type: true,
-            },
-          },
-        },
-      },
-    },
-    orderBy: {
-      attempt_date: 'desc',
-    },
-  });
-};
-
-
-const addOptions = async (questionId, options) => {
-  const formattedOptions = options.map(option => ({
-    questionId,
-    text: option.text,
-    matchWith: option.matchWith || null,
-    isCorrect: option.isCorrect ?? null,
-  }));
-
-  return await prisma.question_options.createMany({
-    data: formattedOptions,
-    skipDuplicates: true,
-  });
-};
-
-
-const updateOption = async (optionId, updateData) => {
-  return await prisma.question_options.update({
-    where: { id: optionId },
-    data: {
-      text: updateData.text,
-      matchWith: updateData.matchWith,
-      isCorrect: updateData.isCorrect,
-    },
-  });
-};
-
-
-const deleteOption = async (optionId) => {
-  try {
-    return await prisma.question_options.delete({
-      where: { id: optionId },
-    });
-  } catch (error) {
-    return null;
-  }
 };
 
 
@@ -566,22 +459,6 @@ const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
   });
 };
 
-const getQuizStatus = async (userId, quizId) => {
-  const attempt = await prisma.user_quiz_attempts.findFirst({
-    where: {
-      user_id: userId,
-      quiz_id: quizId,
-    },
-    orderBy: {
-      attempt_date: 'desc', 
-    },
-    select: {
-      status: true, 
-    },
-  });
-
-  return attempt ? attempt.status : 'NOT_ATTEMPTED';
-};
 
 const getLatestQuizAttempt = async (userId, quizId) => {
   let LatestQuizAttempts = await prisma.user_quiz_attempts.findFirst({
@@ -664,19 +541,13 @@ const getQuizzesByModule = async (moduleId) => {
 
 module.exports = {
   createQuiz,
-  getAllQuizzes,
   getQuizById,
   updateQuizById,
-  addQuestionToQuiz,
   deleteQuiz,
   bulkUploadQuestions,
   updateQuestionWithOptions,
   deleteQuestionById,
   getAllQuestionsByQuizId,
-  getAllAttemptsByQuizId,
-  addOptions,
-  updateOption,
-  deleteOption,
   getCompletedAttempts,
   getTotalQuestionsCount,
   getLatestAttempt,
@@ -689,7 +560,6 @@ module.exports = {
   getQuizQuestionsWithOptions,
   saveUserQuizAttempt,
   saveQuizQuestionResponses,
-  getQuizStatus,
   getQuizScores,
   getLatestQuizAttempt,
   getQuizMaxAttempts,

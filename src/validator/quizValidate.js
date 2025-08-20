@@ -33,27 +33,12 @@ const quizUpdateSchema = Joi.object({
 }).min(1); 
 
 
-const validQuestionTypes = ['MCQ', 'TRUE_FALSE', 'FILL_UPS', 'SCQ','ONE_WORD'];
-const addQuestionSchema = Joi.object({
-  text: Joi.string().trim().min(1).required(),
-  correctAnswer: Joi.alternatives().try(Joi.string(), Joi.array(), Joi.number(), Joi.object()).required(),
-  question_type: Joi.string().valid(...validQuestionTypes).default('SCQ'),
-  question_options: Joi.array().items(Joi.object({
-        text: Joi.string().trim().required(),
-        isCorrect: Joi.boolean().optional(),
-        matchWith: Joi.string().allow(null, '').optional(),
-      })
-    ).required().messages(),
-});
-
-
 const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_UPS', 'SCQ','ONE_WORD'];
 const questionOptionSchema = Joi.object({
   text: Joi.string().trim().required(),
   isCorrect: Joi.boolean().optional(),
   matchWith: Joi.string().allow(null, '').optional(),
 });
-
 
 const bulkUploadQuestionSchema = Joi.object({
   texts: Joi.array().items(Joi.string().trim().required()).min(1).required(),
@@ -65,8 +50,6 @@ const bulkUploadQuestionSchema = Joi.object({
 }).custom((value, helpers) => {
   const { texts, correctAnswers, question_types, question_options } = value;
   const len = texts.length;
-
-  // Always check these
   if (
     correctAnswers.length !== len ||
     question_types.length !== len
@@ -92,31 +75,11 @@ const questionIdParamSchema = Joi.object({
 });
 
 
-const addOptionsSchema = Joi.object({
-  options: Joi.array().items(
-    Joi.object({
-      text: Joi.string().required(),
-      isCorrect: Joi.boolean().required(),
-      matchWith: Joi.string().allow(null, '').optional()
-    })
-  ).min(1).required()
-});
-
-
-const updateOptionSchema = Joi.object({
-  text: Joi.string().optional(),
-  matchWith: Joi.string().optional(),
-  isCorrect: Joi.boolean().optional(),
-});
-
 
 module.exports = {
   quizSchema,
   quizUpdateSchema,
-  addQuestionSchema,
   bulkUploadQuestionSchema,
   updateQuestionSchema,
   questionIdParamSchema,
-  addOptionsSchema,
-  updateOptionSchema,
 };

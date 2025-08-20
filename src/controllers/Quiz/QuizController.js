@@ -2,8 +2,7 @@ const QuizDao = require('../../dao/Quiz/QuizDao');
 const messages = require('../../utils/messages');
 const {successResponse, errorResponse} = require('../../utils/apiResponse');
 const {
-  quizSchema,quizUpdateSchema,addQuestionSchema,bulkUploadQuestionSchema,updateQuestionSchema,questionIdParamSchema,
-  addOptionsSchema,updateOptionSchema} = require('../../validator/quizValidate');
+  quizSchema,quizUpdateSchema,bulkUploadQuestionSchema,updateQuestionSchema} = require('../../validator/quizValidate');
 
 
 // All for Admin side:
@@ -21,16 +20,6 @@ const createQuiz = async (req, res) => {
   }
 };
 
-
-const getAllQuizzes = async (req, res) => {
-  try {
-    const quizzes = await QuizDao.getAllQuizzes();
-    return successResponse(req, res, quizzes, 200, messages.QUIZ_FETCHED);
-  } catch (error) {
-    console.error('Error fetching quizzes:', error);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-  }
-};
 
 
 const getQuizById = async (req, res) => {
@@ -65,31 +54,6 @@ const updateQuizById = async (req, res) => {
   }
 };
 
-
-const addQuestionToQuiz = async (req, res) => {
-  try {
-    const { quizId } = req.params;
-    const { error, value } = addQuestionSchema.validate(req.body, { abortEarly: false });
-    if (error) {
-      return errorResponse(req, res, 400, error.details[0].message);
-    }
-    const formattedOptions = value.question_options.map((opt) => ({
-      text: opt.text.trim(),
-      isCorrect: opt.isCorrect ?? false,
-      matchWith: opt.matchWith || null,
-    }));
-    const newQuestion = await QuizDao.addQuestionToQuiz(quizId, {
-      text: value.text,
-      correctAnswer: value.correctAnswer,
-      question_type: value.question_type,
-      question_options: formattedOptions,
-    });
-    return successResponse(req, res, newQuestion, 201, messages.QUESTION_ADDED);
-  } catch (error) {
-    console.error('Error in addQuestionToQuiz:', error);
-    return errorResponse(req, res, 500, messages.FAILED_TO_ADD_QUESTION);
-  }
-};
 
 
 const deleteQuiz = async (req, res) => {
@@ -186,92 +150,6 @@ const getAllQuestionsByQuizId = async (req, res) => {
   }
 };
 
-
-const getAllAttemptsByQuizId = async (req, res) => {
-  try {
-    const { quizId } = req.params;
-    const rawAttempts = await QuizDao.getAllAttemptsByQuizId(quizId);
-    const formattedAttempts = rawAttempts.map((attempt) => {
-      let finalStatus = 'NOT_ATTEMPTED';
-      if (attempt.status === 'PENDING') finalStatus = 'PENDING';
-      else if (attempt.status === 'COMPLETED') finalStatus = 'COMPLETED';
-      return {
-        attemptId: attempt.id,
-        userId: attempt.user.id,
-        name: `${attempt.user.first_name} ${attempt.user.last_name}`,
-        email: attempt.user.email,
-        score: attempt.score,
-        passed: attempt.passed,
-        remarks: attempt.remarks,
-        status: finalStatus,
-        attemptDate: attempt.attempt_date,
-        questionResponses: attempt.quiz_question_responses,
-      };
-    });
-    return successResponse(req, res, formattedAttempts, 200, messages.ATTEMPTS_FETCHED);
-  } catch (error) {
-    console.error('Error fetching quiz attempts:', error);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-  }
-};
-
-
-
-const addOptionsToQuestion = async (req, res) => {
-  try {
-    const { error: paramError } = questionIdParamSchema.validate(req.params);
-    if (paramError) {
-      return errorResponse(req, res, 400, messages.QUESTION_ID_REQUIRED);
-    }
-    const { error: bodyError, value } = addOptionsSchema.validate(req.body);
-    if (bodyError) {
-      return errorResponse(req, res, 400, bodyError.details[0].message);
-    }
-    const { questionId } = req.params;
-    const createdOptions = await QuizDao.addOptions(questionId, value.options);
-    return successResponse(req, res, createdOptions, 201, messages.OPTIONS_ADDED);
-  } catch (error) {
-    console.error('Error adding options:', error);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-  }
-};
-
-
-const updateOptionById = async (req, res) => {
-  try {
-    const { optionId } = req.params;
-    if (!optionId) {
-      return errorResponse(req, res, 400, messages.OPTION_ID_REQUIRED);
-    }
-    const { error, value } = updateOptionSchema.validate(req.body);
-    if (error) {
-      return errorResponse(req, res, 400, error.details[0].message);
-    }
-    const updatedOption = await QuizDao.updateOption(optionId, value);
-    if (!updatedOption) {
-      return errorResponse(req, res, 404, messages.OPTION_NOT_FOUND);
-    }
-    return successResponse(req, res, updatedOption, 200, messages.OPTION_UPDATED);
-  } catch (error) {
-    console.error('Error updating option:', error);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-  }
-};
-
-
-const deleteOptionById = async (req, res) => {
-  try {
-    const { optionId } = req.params;
-    const deleted = await QuizDao.deleteOption(optionId);
-    if (!deleted) {
-      return res.status(404).json({ message: 'Option not found' });
-    }
-    return successResponse(req, res, deleted, 200, messages.OPTION_DELETED);
-  } catch (error) {
-    console.error('Error deleting option:', error);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-  }
-};
 
 
 const getOverallQuizAnalytics = async (req, res) => {
@@ -568,22 +446,7 @@ const submitQuiz = async (req, res) => {
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
-
-
-
-
-const getQuizStatus = async (req, res) => {
-  const userId = req.user.id;  
-  const { quizId } = req.params;
-
-  try {
-    const status = await QuizDao.getQuizStatus(userId, quizId);
-    return successResponse(req, res, { status }, 200, messages.QUIZ_ATTEMPT_STATUS_FETCHED);
-  } catch (error) {
-    console.error('Error fetching quiz status:', error);
-    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
-  }
-};                                      
+                                 
 
 
 const getUserAttemptedQuizzes = async (req, res) => {
@@ -673,19 +536,13 @@ const getUserQuizzesForModule = async (req, res) => {
 
 module.exports = {
   createQuiz,
-  getAllQuizzes,
   getQuizById,
   updateQuizById,
-  addQuestionToQuiz,
   deleteQuiz,
   bulkUploadQuestions,
   updateQuestion ,
   deleteQuestion,
   getAllQuestionsByQuizId,
-  getAllAttemptsByQuizId,
-  addOptionsToQuestion,
-  updateOptionById,
-  deleteOptionById,
   getOverallQuizAnalytics,
   getSpecificUserQuizAnalytics,
   getUserQuestionPerformance,
@@ -693,7 +550,6 @@ module.exports = {
   getQuizScores,
   startQuizAttempt,
   submitQuiz,
-  getQuizStatus,
   getUserAttemptedQuizzes,
   getLatestAttemptScore,
   getRemainingAttempts,
