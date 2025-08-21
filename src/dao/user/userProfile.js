@@ -89,7 +89,8 @@ const userProfileUpdate = async (userId, updateData) => {
         dob: true,
         bio: true,
         timezone: true,
-        updated_at: true
+        updated_at: true,
+        social_handles : true,
       }
     });
   } catch (error) {

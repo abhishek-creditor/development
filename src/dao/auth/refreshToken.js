@@ -17,9 +17,21 @@ async function revokeAllForUser(userId) {
   return prisma.refresh_token.updateMany({ where: { userId }, data: { revoked: true } });
 }
 
+async function deleteExpiredOrRevokedTokens() {
+  return prisma.refresh_token.deleteMany({
+    where: {
+      OR: [
+        { expiresAt: { lt: new Date() } },
+        { revoked: true }
+      ]
+    }
+  });
+}
+
 module.exports = {
   createRefreshToken,
   findRefreshTokenByHash,
   revokeRefreshTokenById,
   revokeAllForUser,
+  deleteExpiredOrRevokedTokens,
 };

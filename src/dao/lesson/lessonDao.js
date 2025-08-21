@@ -126,25 +126,11 @@ const submitlesson = async(lessonid)=>{
       })
 }
 
-const saveLesson = async(lessonid)=>{
-      return await prisma.lesson .update({
-            where:{
-                  id:lessonid,
-            },
-            data: {
-                  blocks,
-      status: LessonStatus.DRAFT
-    }
-      })
-}
 
-const fetchAllLessonTemplates = async()=>{
-
-}
 
 
 
 module.exports = {fetchAllLessons, fetchLesson , updateLesson, 
       deleteLesson,fetchLessonContent, createlesson, 
       fetchBlockTypes, fetchBlockTemplates, fetchIndividualTemplate, 
-      createLessonBlock, updateLessonBlock,deleteLessonBlock, submitlesson, fetchAllLessonTemplates};
+      createLessonBlock, updateLessonBlock,deleteLessonBlock, submitlesson,};

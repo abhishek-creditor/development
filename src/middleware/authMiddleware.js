@@ -4,9 +4,8 @@ const redisClient = require("../config/redis");
 
 const verifyToken = async (req, res, next) => {
   try {
-      let accessToken = req.cookies?.accessToken;
+      let accessToken = req.cookies?.token;
 
-      // console.log('ACCESS TOKEN', accessToken)
       if (!accessToken && req.headers.authorization?.startsWith("Bearer ")) {
           accessToken = req.headers.authorization.split(" ")[1];
       }
@@ -25,7 +24,6 @@ const verifyToken = async (req, res, next) => {
           }
       }
 
-      // ✅ If access token expired, check refresh token
       let refreshToken = req.cookies?.refreshToken;
       if (!refreshToken && req.headers["x-refresh-token"]) {
           refreshToken = req.headers["x-refresh-token"];
@@ -35,10 +33,8 @@ const verifyToken = async (req, res, next) => {
           return res.status(401).json({ message: "Refresh token missing, please log in again" });
       }
 
-      // Verify refresh token
       const decodedRefresh = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
-      // Check refresh token in DB
       const storedToken = await prisma.refreshToken.findFirst({
           where: {
               tokenHash: refreshToken,
@@ -52,14 +48,12 @@ const verifyToken = async (req, res, next) => {
           return res.status(403).json({ message: "Refresh token invalid or expired" });
       }
 
-      // ✅ Generate new access token
       const newAccessToken = jwt.sign(
           { id: decodedRefresh.id, email: decodedRefresh.email },
           process.env.JWT_ACCESS_SECRET,
           { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
       );
 
-      // Send new token in cookies
       res.cookie("accessToken", newAccessToken, {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
@@ -78,17 +72,14 @@ const verifyToken = async (req, res, next) => {
 const accessTo = (...allowedRoles) => {
   return async (req, res, next) => {
     try {
-      // Validate allowedRoles
       if (!allowedRoles.length) {
         return res.status(500).json({ message: 'Server error: No roles specified for access' });
       }
 
-      // Check if user is authenticated
       if (!req.user) {
         return res.status(401).json({ message: 'Unauthorized: Please log in' });
       }
 
-      // Fetch user roles
       let roles = await redisClient.get(`user_roles_${req.user.id}`);
 
         if (!roles) {
@@ -101,7 +92,6 @@ const accessTo = (...allowedRoles) => {
         
       const userRoles = roles.map((r) => r.role);
 
-      // Check if user has any allowed role
       const hasRole = allowedRoles.some((role) => userRoles.includes(role));
       if (!hasRole) {
         return res.status(403).json({
