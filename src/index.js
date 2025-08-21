@@ -132,12 +132,6 @@ require('./cron/jobs/refreshCron');
     await prisma.$connect();
     console.log(`Database connected!!`);
 
-    // app.listen(PORT, () => {
-    //   console.log(`Server is running on port ${PORT}`);
-    // });
-
-
-  
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
 });
