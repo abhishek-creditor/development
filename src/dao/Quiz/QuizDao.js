@@ -463,7 +463,12 @@ const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
   const responses = evaluatedAnswers.map(ans => ({
     attemptId,
     questionId: ans.questionId,
-    selected: ans.selected,
+    selected: ans.selected
+  ? Array.isArray(ans.selected)
+    ? JSON.stringify(ans.selected)
+    : String(ans.selected)
+  : null,
+
     isCorrect: ans.isCorrect
   }));
 
