@@ -147,3 +147,18 @@ server.listen(PORT, () => {
     process.exit(1);
   }
 })();
+async function shutdown() {
+  console.log("\n Shutting down...");
+  try {
+    await prisma.$disconnect();   
+    console.log(" Database disconnected.");
+  } catch (err) {
+    console.error("Error during disconnection:", err.message);
+  } finally {
+    process.exit(0);  
+  }
+}
+
+
+process.on("SIGINT", shutdown);  
+process.on("SIGTERM", shutdown); 

@@ -5,7 +5,6 @@ const messages = require('../../utils/messages');
 const getNotifications = async (req, res) => {
   try {
     const userId = req.user.id;
-
     const notifications = await prisma.notifications.findMany({
       where: { user_id: userId, deleted_at: null },
       orderBy: { created_at: 'desc' },
@@ -62,10 +61,6 @@ const createPaymentNotification = async (req, res) => {
 
 
 const createCourseAddedNotificationInternal = async (userId, courseId) => {
-  if (!userId || !courseId) {
-    throw new Error("User ID and Course ID are required");
-  }
-
   return await prisma.notifications.create({
     data: {
       user_id: userId,
@@ -77,50 +72,67 @@ const createCourseAddedNotificationInternal = async (userId, courseId) => {
     },
   });
 };
+
+// API: create course notification for ALL users
 const createCourseAddedNotification = async (req, res) => {
   try {
-    const userId = req.user?.id;
     const { courseId } = req.body;
-    const notification = await createCourseAddedNotificationInternal(userId, courseId);
-    return res.json({ success: true, notification });
+
+    if (!courseId) {
+      return errorResponse(res, 400, "Course ID is required");
+    }
+    const users = await prisma.users.findMany({
+      where: { deleted_at: null }, 
+      select: { id: true }
+    });
+
+    
+    const notifications = await Promise.all(
+      users.map(user => createCourseAddedNotificationInternal(user.id, courseId))
+    );
+
+    return successResponse(res, { notifications }, "Notifications created for all users");
+
   } catch (error) {
-    console.error("Error creating course notification:", error);
+    console.error("Error creating course notifications:", error);
     return errorResponse(res, 500, messages.ERROR_CREATE_COURSE_NOTIFICATION);
   }
 };
 const createModulePublishedNotificationInternal = async (courseId, moduleId) => {
   try {
-    
+    // Step 1: Get all enrolled users for the course
     const enrollments = await prisma.user_course_access.findMany({
       where: { course_id: courseId },
       select: { user_id: true },
     });
 
     if (enrollments.length > 0) {
+      // Step 2: Get module info
       const module = await prisma.modules.findUnique({
         where: { id: moduleId },
         select: { title: true },
       });
 
-    const notificationsData = enrollments.map((enroll) => ({
-  user_id: enroll.user_id,
-  title: "New Module Published",
-  message: `A new module "${module.title}" has been published in your course.`,
-  type: "module",
-  related_id: moduleId,     
-  related_type: "module"    
-}));
+      // Step 3: Create notification data for ALL enrolled users
+      const notificationsData = enrollments.map((enroll) => ({
+        user_id: enroll.user_id,
+        title: "New Module Published",
+        message: `A new module "${module.title}" has been published in your course.`,
+        type: "module",
+        related_id: moduleId,
+        related_type: "module"
+      }));
 
-await prisma.notifications.createMany({
-  data: notificationsData,
-});
-
+      // Step 4: Insert all notifications in one go
       await prisma.notifications.createMany({
         data: notificationsData,
+        skipDuplicates: true, // optional (avoid duplicate notifications)
       });
+
+      console.log(` Notifications sent to ${enrollments.length} enrolled users`);
     }
   } catch (error) {
-    console.error("Error creating module published notifications:", error);
+    console.error(" Error creating module published notifications:", error);
   }
 };
 const createQuizAddedNotificationInternal = async (userId, quizId) => {
