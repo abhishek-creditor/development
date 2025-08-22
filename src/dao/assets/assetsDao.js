@@ -32,7 +32,7 @@ const fetchCategory = async(category_id)=>{
 }
 
 const fetchAssets = async(organization_id , category_id) => {
-     return await prisma.assets.findUnique({
+     return await prisma.assets.findFirst({
         where : {
             organization_id : organization_id,
             category_id : category_id,

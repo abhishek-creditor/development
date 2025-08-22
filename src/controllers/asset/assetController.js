@@ -1,7 +1,7 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { uploadToS3 } = require('../../utils/assetsAws');
-const {createAndStoreAsset, fetchOrganization, fetchCategory, fetchAssets} = require('../../dao/assets/assetsDao');
+const {createAndStoreAsset, fetchOrganization, fetchCategory, fetchAssets, createAndStoreOrganization} = require('../../dao/assets/assetsDao');
 
 const createAsset = async(req, res)=>{
     try{
@@ -64,8 +64,40 @@ const createAsset = async(req, res)=>{
          }   
     }
 
+    const createOrganization = async(req, res)=>{
+        try{
+            let {name , description} = req.body;
+            let userId = req.user.id;
+
+            if(!name){
+                return errorResponse(req, res, 500 , "organization name is not valid");
+            }
+
+            let createdOrganization = await createAndStoreOrganization(name , description, userId);
+            return successResponse(req, res, createdOrganization , 200 , messages.ORGANIZATION_CREATED);
+        }
+        catch(err){
+            console.log("Error in creating organization", err);
+            return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    const createcategory = async(req, res)=>{
+        try{
+            let {name} = req.body;
+            let userId = req.user.id;
+
+        }
+        catch(err){
+            console.log("Error in creating category", err);
+            return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+        }
+    } 
+
+
 module.exports = {
     createAsset,
     getAssets,
-
+    createcategory,
+    createOrganization,
 }
