@@ -425,7 +425,7 @@ const submitQuiz = async (req, res) => {
     const maxScore = totalQuestions * marksPerQuestion;
     totalScore = evaluatedAnswers.filter(ans => ans.isCorrect).length * marksPerQuestion;
     const percentage = (totalScore / maxScore) * 100;
-    const isPassed =  percentage >= 50;
+    const isPassed =  percentage >= quizData.min_score;
 
     const savedAttempt = await QuizDao.saveUserQuizAttempt({
       quiz_id: quizId,
