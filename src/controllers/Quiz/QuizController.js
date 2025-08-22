@@ -14,6 +14,7 @@ const createQuiz = async (req, res) => {
       return errorResponse(req, res, 400, error.details[0].message);
     }
     const newQuiz = await QuizDao.createQuiz(value);
+    
     return successResponse(req, res, newQuiz, 201, messages.QUIZ_CREATED);
   } catch (err) {
     console.error('Error creating quiz:', err);

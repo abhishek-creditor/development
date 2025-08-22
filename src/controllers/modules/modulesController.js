@@ -2,6 +2,7 @@ const modulesDao = require('../../dao/modules/modulesDao');
 const messages = require('../../utils/messages');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const { moduleSchema } = require('../../validator/moduleValidate');
+const { createModulePublishedNotificationInternal } = require('../../controllers/notifications/notificationController');
 
 
 const createModule = async(req, res)=>{
@@ -14,6 +15,9 @@ const createModule = async(req, res)=>{
     let userid = req.user.id;
     
     let createdmodule = await modulesDao.createmodule(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid);
+    if (createdmodule.module_status === 'PUBLISHED') {
+      await createModulePublishedNotificationInternal(courseid, createdmodule.id);
+    }
     return successResponse(req, res, createdmodule, 200, messages.MODULE_CREATED);
     }
      catch(err){
