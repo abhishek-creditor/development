@@ -28,21 +28,22 @@ const createQuiz = async (req, res) => {
 };
 
 
-
 const getQuizById = async (req, res) => {
   try {
     const quizId = req.params.id;
     const quiz = await QuizDao.getQuizById(quizId);
+
     if (!quiz) {
       return errorResponse(req, res, 404, messages.QUIZ_NOT_FOUND);
     }
+
     return successResponse(req, res, quiz, 200, messages.QUIZ_FETCHED);
   } catch (error) {
     console.error('Error fetching quiz by ID:', error);
-   return errorResponse(req, res, 500, messages.FAILED_TO_ADD_QUESTION);
-
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_QUIZ);
   }
 };
+
 
 
 const updateQuizById = async (req, res) => {

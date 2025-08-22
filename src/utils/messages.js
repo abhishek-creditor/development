@@ -305,6 +305,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  EXCEPTION_NOT_FOUND : "exception not found to delete",
  RESOURCE_NOT_FOUND: "Resouce not found",
   USER_ALREADY_ADMIN: "All users are already admins.",
+  FAILED_TO_FETCH_QUIZ: 'Failed to fetch quiz.',
 
 
   // Validation messages

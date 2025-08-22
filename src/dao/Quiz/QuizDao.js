@@ -20,20 +20,33 @@ const createQuiz = async (quizData) => {
   }
 };
 
-
-
 const getQuizById = async (quizId) => {
-  return await prisma.quizzes.findUnique({
+  const quiz = await prisma.quizzes.findUnique({
     where: { id: quizId },
     include: {
-      questions: {
-        include: {
-          question_options: true,
-        },
+      _count: {
+        select: { questions: true },
       },
     },
   });
+
+  if (!quiz) return null;
+
+  const questionCount = quiz._count.questions;
+
+  // Assuming 3 marks per question
+  const marksPerQuestion = 3;
+  const totalScore = questionCount * marksPerQuestion;
+  const { _count, ...quizData } = quiz;
+
+  return {
+    ...quizData,
+    questionCount,
+    totalScore,
+  };
 };
+
+
 
 
 const updateQuizById = async (quizId, data) => {
