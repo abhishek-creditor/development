@@ -145,6 +145,8 @@ module.exports = {
 
   
 
+  ASSET_CREATED_SUCESS : "Asset uploaded sucessfully",
+  ASSETS_FETCHED_SUCESS : "Assets fetched sucessfully",
 
 
   // Error messages
@@ -262,6 +264,8 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   FAILED_TO_DELETE_SCORM:'Failed to delete SCORM package',
   INVALID_FILE:"Invalid file",
   START_AND_END_TIME_REQUIRED : 'startTime and endTime are required as query parameters',
+  ERROR_ON_ADDING_ASSETS: 'Error on uploading assets',
+  ERROR_UPLOADING_ASSET : 'Error while uploading asset',
 
    
 
