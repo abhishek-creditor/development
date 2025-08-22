@@ -300,6 +300,7 @@ model lessons {
   progress           user_lesson_progress[]
 
   lesson_blocks lesson_blocks[]
+  lesson_contents    lesson_contents[]
   module_id     String
   modules       modules         @relation(fields: [module_id], references: [id])
 }
@@ -1068,6 +1069,16 @@ model organizations {
   created_at    DateTime     @default(now()) @db.Timestamptz(6)
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
   asset         assets[]
+}
+
+model lesson_contents {
+  id            String      @id @default(uuid())
+  lesson_id     String      @unique
+  content       Json        
+  lesson        lessons     @relation(fields: [lesson_id], references: [id])
+  created_at    DateTime    @default(now())
+  updated_at    DateTime    @updatedAt
+
 }
 
 
