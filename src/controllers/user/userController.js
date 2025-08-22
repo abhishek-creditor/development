@@ -96,6 +96,20 @@ const deleteUser = async (req, res) => {
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
+    // Delete profile picture from S3 if it exists
+    if (user.image) {
+      try {
+        const { deleteFromS3, extractS3KeyFromUrl } = require('../../utils/s3Utils');
+        const oldKey = extractS3KeyFromUrl(user.image);
+        if (oldKey) {
+          await deleteFromS3(oldKey);
+        }
+      } catch (s3Error) {
+        console.log('Failed to delete profile picture from S3:', s3Error.message);
+        // Continue with user deletion even if S3 deletion fails
+      }
+    }
+
     await prisma.activity_log.deleteMany({ where: { userId } });
 
     await prisma.users.delete({ where: { id: userId } });

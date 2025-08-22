@@ -62,8 +62,18 @@ const uploadMiddleware = (req, res, next) => {
         next();
     });
 };
+const ticketStorage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'support_tickets',
+    allowed_formats: ['jpg', 'png', 'pdf', 'zip'],
+    resource_type: 'auto',
+  },
+});
+const ticketUpload = multer({ storage: ticketStorage });
 
 module.exports = {
     uploadMiddleware,
-    handleError
+    handleError,
+    ticketUpload
 };
