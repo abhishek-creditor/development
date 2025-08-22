@@ -35,7 +35,7 @@ const getAllUsers = async (req, res) => {
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { first_name, last_name, phone, location, bio, timezone, gender } = req.body;
+    const { first_name, last_name, phone, location, bio, timezone, gender, facebook, linkedin } = req.body;
 
     // Check if user exists
     const userExist = await findUserById(userId);
@@ -52,6 +52,11 @@ const updateUserProfile = async (req, res) => {
     if (bio) updates.bio = bio;
     if (timezone) updates.timezone = timezone;
     if (gender) updates.gender = gender; 
+    if (facebook || linkedin) {
+        updates.social_handles = {}; 
+    if (facebook) updates.social_handles.facebook = facebook;
+    if (linkedin) updates.social_handles.linkedin = linkedin;
+    }
 
     // Check if any fields were provided for update
     if (Object.keys(updates).length === 0) {
