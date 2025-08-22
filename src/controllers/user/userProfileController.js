@@ -15,6 +15,8 @@ const getUserProfile = async (req, res) => {
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
+    user.last_login = user.activity_log[0].createdAt;    
+
     return successResponse(req, res, user, 200, messages.PROFILE_FETCH);
   } catch (error) {
     return errorResponse(req, res, 500, `Error fetching user profile: ${error.message}`);
