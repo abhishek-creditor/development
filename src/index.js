@@ -15,6 +15,7 @@ const authRoutes = require("./routes/auth/auth.routes");
 const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
+const lessonRoutes = require('./routes/lesson/lessonRoutes');
 const ticketRoutes = require("./routes/supportTicket/supprtTicektRoutes");
 const courseRoutes = require("./routes/admin/adminRoutes");
 const quizzes = require("./routes/Quiz/QuizRoutes");
@@ -48,7 +49,7 @@ const io = socketIo(server, {
       "http://localhost:3000",
       "https://lmsathena.com"
     ],
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
 })
@@ -92,6 +93,8 @@ app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
+//lesson api for admin
+app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
@@ -129,12 +132,6 @@ require('./cron/jobs/refreshCron');
     await prisma.$connect();
     console.log(`Database connected!!`);
 
-    // app.listen(PORT, () => {
-    //   console.log(`Server is running on port ${PORT}`);
-    // });
-
-
-  
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
 });
