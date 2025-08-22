@@ -49,7 +49,7 @@ const io = socketIo(server, {
       "http://localhost:3000",
       "https://lmsathena.com"
     ],
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
 })
