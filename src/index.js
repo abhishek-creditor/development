@@ -30,7 +30,7 @@ const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
-
+const lessonResourceRouter = require('./routes/lesson/lessonResourceRoutes')
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
@@ -95,6 +95,7 @@ app.use("/api/quiz", quizzes);
 
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
+app.use('/api/resource',lessonResourceRouter);
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);

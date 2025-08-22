@@ -181,4 +181,4 @@ const getAllLessonTemplates = async(req, res)=>{
 
 
 module.exports = {getAllLessons, viewLesson, updatelesson, deletelesson,
-viewInImmersiveReader, createLesson, getBlockTypes,deleteEachLessonBlock, getIndividualBlockTypeTemplates, addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates, getLessonTemplate};
+viewInImmersiveReader, createLesson, getBlockTypes,deleteEachLessonBlock, getIndividualBlockTypeTemplates, addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates,};
