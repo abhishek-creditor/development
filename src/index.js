@@ -7,6 +7,7 @@ const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
 
 require("dotenv").config();
+//require("./cron/notifications/notificationsCron");
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");

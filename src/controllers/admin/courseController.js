@@ -66,7 +66,7 @@ module.exports.createCourseController = async (req, res) => {
       };
   
       const course = await courseDAO.createCourse({userId, ...courseData});   
-      try {
+        try {
   await createCourseAddedNotificationInternal(userId, course.id);
 } catch (notifError) {
   console.error('Course notification failed:', notifError);
