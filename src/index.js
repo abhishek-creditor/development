@@ -30,7 +30,8 @@ const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
-const lessonResourceRouter = require('./routes/lesson/lessonResourceRoutes')
+const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
+
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
@@ -44,25 +45,22 @@ const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: [
-      "http://localhost:8080",
-      "http://localhost:3000",
-      "https://lmsathena.com"
-    ],
+    origin: "*",
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    credentials: true,
+    // credentials: true,
   }
 })
 app.use(express.json());
-app.use(cookieParser());
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com"],
+    origin: "*",
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    credentials: true,
+    // credentials: true,
   })
 );
+
+app.use(cookieParser());
 
 
 app.use(
@@ -95,8 +93,7 @@ app.use("/api/quiz", quizzes);
 
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
-app.use('/api/resource',lessonResourceRouter);
-//assignment routes
+app.use('/api/lessoncontent', lessonContentRoutes)
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
 

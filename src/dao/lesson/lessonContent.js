@@ -1,0 +1,34 @@
+const prisma = require('../../config/prismaClient');
+
+
+const createLessonContent = async(lesson_id, content) => {
+    try{
+       const lessonContent = await prisma.lesson_contents.create({
+        data: {
+            lesson_id,
+            content
+        }
+       })
+       return lessonContent;
+    }
+    catch(err) {
+        console.log(err, 'Create lesson content dao')
+        throw new Error('Error on creating lesson content', err.message)
+    }
+}
+
+const getLessonContent = async(lesson_id) => {
+    try{
+     const lessonContent = await prisma.lesson_contents.findUnique({
+        where: {lesson_id: lesson_id}
+     })
+
+     return lessonContent;
+    }
+    catch(err){
+        throw new Error('Error on getting lesson', err.message)
+    }
+}
+
+
+module.exports = { createLessonContent, getLessonContent}
