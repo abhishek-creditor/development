@@ -1,4 +1,4 @@
-const {createLessonContent, getLessonContent} = require('../../dao/lesson/lessonContent');
+const {createLessonContent, getLessonContent,updateLessonContent} = require('../../dao/lesson/lessonContent');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const { fetchLesson } = require('../../dao/lesson/lessonDao')
 
@@ -33,6 +33,21 @@ const getLessonContentController = async (req, res) => {
         return errorResponse(req, res, 500, 'Error on gettign lesson content')
     }
 }
+const updateLessonContentController = async(req,res) =>{
+    try{
+        const {lesson_id} = req.params;
+        const {content} = req.body;
+
+     if (!content) {
+      return errorResponse(req, res, 400, "Content is required");
+    }
+        const updateContent = await updateLessonContent(lesson_id,content)
+        return successResponse(req,res,updateContent,200,'update lesson content')
+    }
+    catch(err){
+        return errorResponse(req, res, 500, 'Error on updating lesson content')
+    }
+}
 
 
-module.exports = { createContentController, getLessonContentController};
+module.exports = { createContentController, getLessonContentController,updateLessonContentController};

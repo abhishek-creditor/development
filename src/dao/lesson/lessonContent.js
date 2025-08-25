@@ -30,5 +30,18 @@ const getLessonContent = async(lesson_id) => {
     }
 }
 
+const updateLessonContent = async(lesson_id,content) =>{
+    try{
+       const lessonContent = await prisma.lesson_contents.update({
+       where: { lesson_id },
+              data: { content }
+});
+             return lessonContent;
+    }
+    catch(err){
+        throw new Error('error on updating lesson',err.messge)
+    }
+}
 
-module.exports = { createLessonContent, getLessonContent}
+
+module.exports = { createLessonContent, getLessonContent,updateLessonContent}
