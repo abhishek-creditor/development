@@ -1,7 +1,13 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { uploadToS3 } = require('../../utils/assetsAws');
-const {createAndStoreAsset, fetchOrganization, fetchCategory, fetchAssets, createAndStoreOrganization} = require('../../dao/assets/assetsDao');
+const {createAndStoreAsset, 
+       fetchOrganization, 
+       fetchCategory, 
+       fetchAssets, 
+       createAndStoreOrganization, 
+       createAndStoreCategory,
+       deleteAssetFromDBandAws } = require('../../dao/assets/assetsDao');
 
 const createAsset = async(req, res)=>{
     try{
@@ -86,7 +92,13 @@ const createAsset = async(req, res)=>{
         try{
             let {name} = req.body;
             let userId = req.user.id;
+            
+            if(!name){
+                return errorResponse(req, res, 500 , "Category name is not valid");
+            }
 
+            let createdCategory = createAndStoreCategory(name, userId);
+            return successResponse(req, res, createdCategory, 200,  messages.CATEGORY_CREATED);
         }
         catch(err){
             console.log("Error in creating category", err);
@@ -94,10 +106,61 @@ const createAsset = async(req, res)=>{
         }
     } 
 
+    const getOrganization = async(req, res)=>{
+        try{
+          let organizationid =  req.params.organizationid;
+
+          if(!organizationid){
+            return errorResponse(req, res, 500 , "organization id is not valid");
+          }
+
+          const fetchedOrganization = await fetchOrganization(organizationid);
+          return successResponse(req, res, fetchedOrganization, 200, messages.ORGANIZATIONS_FETCHED);
+        }catch(err){
+            console.log("error in fetching organization", err);
+            return errorResponse(req, res , 500, messages.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    const getCategory = async(req, res)=>{
+        try{
+            let categoryid = req.params.categoryid;
+
+            if(!categoryid){
+            return errorResponse(req, res, 500 , "category id is not valid");
+            }
+
+            const fetchedCategory = await fetchCategory(categoryid);
+            return successResponse(req, res, fetchedCategory, 200, messages.CATEGORY_FETCHED);
+        }catch(err){
+            console.log("error in fetching Category", err);
+            return errorResponse(req, res , 500, messages.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    const deleteAsset = async(req, res)=>{
+        try{
+            let assetid = req.params.assetid;
+
+            if(!assetid){
+                return errorResponse(req, res, 500, "assetid id not valid");
+            }
+
+            const deletedAsset = await deleteAssetFromDBandAws(assetid);
+            return successResponse(req, res, deletedAsset , 200, messages.ASSET_DELETED);
+
+        }catch(err){
+            console.log("error in deleting asset", err);
+            return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+        }
+    }
 
 module.exports = {
     createAsset,
     getAssets,
     createcategory,
     createOrganization,
+    getOrganization,
+    getCategory,
+    deleteAsset,
 }
