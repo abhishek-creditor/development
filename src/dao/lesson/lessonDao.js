@@ -95,6 +95,7 @@ const createLessonBlock = async(lessonid, templateid, blocktypeid , order)=>{
       })
 }
 
+
 const updateLessonBlock = async(lessonblockid, custom_data, order)=>{
       return await prisma.lesson_blocks.update({
             where : {
