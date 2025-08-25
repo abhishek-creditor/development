@@ -95,7 +95,6 @@ const findUserById = async (id) => {
         email: true,
         phone: true,
         gender: true,
-        last_login: true,
         created_at: true,
         updated_at: true,
         image: true,
@@ -103,8 +102,18 @@ const findUserById = async (id) => {
         bio: true,
         location: true,
         timezone: true,
+        social_handles : true,
         user_roles: {
           select: {role: true}
+        },
+        activity_log: {
+          where: {
+            userId : id,
+            action: 'USER_LOGIN' 
+            },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { createdAt: true }
         }
       }
     });

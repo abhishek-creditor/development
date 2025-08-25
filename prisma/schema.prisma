@@ -7,7 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model users {
+model users { 
   id                     String                  @id @default(uuid())
   first_name             String                  @db.VarChar(100)
   last_name              String                  @default("") @db.VarChar(100)
@@ -28,6 +28,7 @@ model users {
   createdBy              String?                 @db.VarChar(150)
   updatedBy              String?                 @db.VarChar(150)
   timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
+  social_handles         Json?                   @db.Json
 
   receiver               chat_message[]          @relation("receiver_messages")
   sender                 chat_message[]          @relation("sender_messages")
@@ -296,9 +297,9 @@ model lessons {
   chatbot_questions  chatbot_questions[]
   progress           user_lesson_progress[]
 
-  lesson_blocks lesson_blocks[]
-  module_id     String
-  modules       modules         @relation(fields: [module_id], references: [id])
+  lesson_contents    lesson_contents[]
+  module_id          String
+  modules            modules         @relation(fields: [module_id], references: [id])
 }
 
 model resource {
@@ -947,41 +948,14 @@ model activity_log {
   @@index([createdAt])
 }
 
-model block_types {
-  id           String          @id @default(uuid())
-  name         String
-  template     templates[]
-  lesson_block lesson_blocks[]
-  created_at   DateTime        @default(now())
-  updated_at   DateTime        @updatedAt
-}
-
-model templates {
-  id            String          @id @default(uuid())
-  block_type_id String          @map("block_type_id")
-  block_type    block_types     @relation(fields: [block_type_id], references: [id])
-  name          String
-  content       String          @map("content") // HTML/CSS with dummy data
-  fields        Json            @map("fields") // Input field definitions
-  lesson_block  lesson_blocks[]
-  created_at    DateTime        @default(now())
-  updated_at    DateTime        @updatedAt
-}
-
-model lesson_blocks {
+model lesson_contents {
   id            String      @id @default(uuid())
-  lesson_id     String      @map("lesson_id")
-  block_type_id String      @map("block_type_id")
-  template_id   String      @map("template_id")
-  order         Int
-  custom_data   Json        @map("custom_data") // User-provided data
+  lesson_id     String      @unique
+  content       Json        
   lesson        lessons     @relation(fields: [lesson_id], references: [id])
-  block_type    block_types @relation(fields: [block_type_id], references: [id])
-  template      templates   @relation(fields: [template_id], references: [id])
   created_at    DateTime    @default(now())
   updated_at    DateTime    @updatedAt
 
-  @@unique([lesson_id, order])
 }
 
 model user_course_progress {
@@ -996,8 +970,8 @@ model user_course_progress {
   updated_at    DateTime  @updatedAt
   created_at    DateTime  @default(now())
 
-  user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  course courses @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course        courses   @relation(fields: [course_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, course_id])
   @@index([user_id])
