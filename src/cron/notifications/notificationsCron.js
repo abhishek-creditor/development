@@ -1,9 +1,10 @@
 // cron/notificationCleanup.js
 const cron = require("node-cron");
 const prisma = require('../../config/prismaClient');
-cron.schedule("*/30 * * * * *", async () => {
+cron.schedule("0 0 * * *", async () => {
   try {
-    const cutoff = new Date(Date.now() - 30 * 1000); // 30 seconds ago
+    // Cutoff = 15 days ago
+    const cutoff = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
 
     const deleted = await prisma.notifications.deleteMany({
       where: {
@@ -12,9 +13,10 @@ cron.schedule("*/30 * * * * *", async () => {
     });
 
     if (deleted.count > 0) {
-      console.log(`Deleted ${deleted.count} notifications older than 30 seconds`);
+      console.log(`Deleted ${deleted.count} notifications older than 15 days`);
     }
   } catch (err) {
     console.error("Error deleting notifications:", err);
   }
 });
+
