@@ -47,8 +47,14 @@ const io = socketIo(server, {
     credentials: true,
   }
 })
+
+
+
 app.use(express.json());
 app.use(cookieParser());
+//test
+
+app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({

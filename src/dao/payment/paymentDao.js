@@ -1,7 +1,7 @@
 const prisma = require('../../config/prismaClient');
 
 // Fetch all order statuses for a user
-const getOrderStatusesByUserId = async ({ userId, status, startDate, endDate }) => {
+async function getOrderStatusesByUserId ({ userId, status, startDate, endDate }) {
    const whereClause = {
     user_id: userId,
     order_date: {
@@ -25,10 +25,10 @@ const getOrderStatusesByUserId = async ({ userId, status, startDate, endDate }) 
       order_date: 'desc'
     }
   });
-};
+}
 
 // Create a paid order with items & grant access
-const createPaidOrder = async (userId, items, paymentMethod, transactionId, paymentUrl,status) => {
+async function createPaidOrder  (userId, items, paymentMethod, transactionId, paymentUrl,status) {
   const totalAmount = items.reduce((sum, item) => sum + parseFloat(item.price), 0);
 
   // Step 1: Create order
@@ -94,9 +94,44 @@ const createPaidOrder = async (userId, items, paymentMethod, transactionId, paym
   }
 
   return order;
-};
+}
+
+
+
+
+async function grantCourseAccess(userId, courseId) {
+  return prisma.userCourse.create({
+    data: {
+      userId: Number(userId),
+      courseId: Number(courseId),
+      accessGrantedAt: new Date(),
+    },
+  });
+}
+
+async function grantModuleAccess(userId, moduleId) {
+  return prisma.userModule.create({
+    data: {
+      userId: Number(userId),
+      moduleId: Number(moduleId),
+      accessGrantedAt: new Date(),
+    },
+  });
+}
+
+async function checkPreviousModule(userId, moduleId) {
+  return prisma.userModule.findFirst({
+    where: { userId: Number(userId), moduleId: moduleId - 1 },
+  });
+}
+
+
+
 
 module.exports = {
   getOrderStatusesByUserId,
+    grantCourseAccess,
+  grantModuleAccess,
+  checkPreviousModule,
   createPaidOrder
 };

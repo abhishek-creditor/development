@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Stripe Payment Test</title>
+  <script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+  <h2>Test Payment Gateway</h2>
+  <button id="pay-btn">Pay Now</button>
+
+  <script>
+    // Replace with your Stripe publishable test key
+    const stripe = Stripe("pk_test_51Rxp68Hzk3x8zB8m5J8cBaID0rg40BSg4BFNAeoGlNFBuAlkH3qmfiQFoxkzj5iygKP2auuPDigwaeBcMiyw7o1U00HDoYfiFG");
+
+    document.getElementById('pay-btn').addEventListener('click', async function () {
+      // Example payload; set this according to your backend needs
+      const payload = {
+        userId: "test123",
+        courseId: "course987",
+        moduleId: "module456",
+        type: "course"             // or "module"
+      };
+
+      // Call your backend to create a Checkout Session
+      const response = await fetch('/api/payment/create-checkout-session', {
+        method: 'POST',
+       headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer YOUR_ACCESS_TOKEN_HERE', 
+     },        
+      body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+
+      // Redirect to Stripe Checkout
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        
+        alert("Could not start payment session: " + JSON.stringify(data));
+      }
+    });
+  </script>
+</body>
+</html>
