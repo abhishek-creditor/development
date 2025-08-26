@@ -66,7 +66,6 @@ model users {
   assignment_submission  assignment_submission[]
   activity_log           activity_log[]
   user_course_progress   user_course_progress[]
-  user_module_access     user_module_access[]
 
   @@index([email])
   @@index([last_login])
@@ -168,8 +167,6 @@ model catalogs {
   updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
   createdBy           String?               @db.VarChar(150)
   updatedBy           String?               @db.VarChar(150)
-  order               Int?              
-  category            CatalogCategory       @default(STARTER)     
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
@@ -254,7 +251,6 @@ model courses {
   user_course_access  user_course_access[]
   certificates        certificates[]
   event               event[]
-  user_module_access  user_module_access[]
 
   user_course_progress user_course_progress[]
 
@@ -275,7 +271,6 @@ model modules {
   thumbnail            String?                @db.VarChar(300)
   createdBy            String?                @db.VarChar(150)
   updatedBy            String?                @db.VarChar(150)
-  price                Decimal                @default(0.00) @db.Decimal(10, 2)
   course               courses                @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   lessons              lessons[]
   quizzes              quizzes[]
@@ -284,7 +279,7 @@ model modules {
   assignment           assignments[]
   essay                essays[]
   resources            resource[]
-  user_module_access   user_module_access[]
+
   @@index([course_id])
 }
 
@@ -302,10 +297,9 @@ model lessons {
   chatbot_questions  chatbot_questions[]
   progress           user_lesson_progress[]
 
-  lesson_blocks lesson_blocks[]
   lesson_contents    lesson_contents[]
-  module_id     String
-  modules       modules         @relation(fields: [module_id], references: [id])
+  module_id          String
+  modules            modules         @relation(fields: [module_id], references: [id])
 }
 
 model resource {
@@ -426,7 +420,6 @@ model question_options {
   matchWith  String?        @db.VarChar(300)
   isCorrect  Boolean?
   created_at DateTime?      @default(now()) @db.Timestamptz(6)
-  orderIndex Int?
   question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
@@ -955,41 +948,14 @@ model activity_log {
   @@index([createdAt])
 }
 
-model block_types {
-  id           String          @id @default(uuid())
-  name         String
-  template     templates[]
-  lesson_block lesson_blocks[]
-  created_at   DateTime        @default(now())
-  updated_at   DateTime        @updatedAt
-}
-
-model templates {
-  id            String          @id @default(uuid())
-  block_type_id String          @map("block_type_id")
-  block_type    block_types     @relation(fields: [block_type_id], references: [id])
-  name          String
-  content       String          @map("content") // HTML/CSS with dummy data
-  fields        Json            @map("fields") // Input field definitions
-  lesson_block  lesson_blocks[]
-  created_at    DateTime        @default(now())
-  updated_at    DateTime        @updatedAt
-}
-
-model lesson_blocks {
+model lesson_contents {
   id            String      @id @default(uuid())
-  lesson_id     String      @map("lesson_id")
-  block_type_id String      @map("block_type_id")
-  template_id   String      @map("template_id")
-  order        Int
-  custom_data   Json        @map("custom_data") // User-provided data
+  lesson_id     String      @unique
+  content       Json        
   lesson        lessons     @relation(fields: [lesson_id], references: [id])
-  block_type    block_types @relation(fields: [block_type_id], references: [id])
-  template      templates   @relation(fields: [template_id], references: [id])
   created_at    DateTime    @default(now())
   updated_at    DateTime    @updatedAt
 
-  @@unique([lesson_id, order])
 }
 
 model user_course_progress {
@@ -1004,8 +970,8 @@ model user_course_progress {
   updated_at    DateTime  @updatedAt
   created_at    DateTime  @default(now())
 
-  user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  course courses @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  user          users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course        courses   @relation(fields: [course_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, course_id])
   @@index([user_id])
@@ -1039,72 +1005,6 @@ model refresh_token {
 
   @@index([userId])
   @@index([tokenHash])
-}
-
-model assets {
-  id            String      @id @default(uuid())
-  title         String
-  description   String?
-  category_id   String
-  category      asset_category  @relation(fields: [category_id], references: [id])
-  uploaded_by   String?
-  url           String
-  file_size     Int?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  organization_id   String
-  organization      organizations  @relation(fields: [organization_id], references: [id])
-
-}
-
-model asset_category {
-  id      String   @id @default(uuid())
-  name    String
-  created_by    String?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  asset   assets[]
-}
-
-model organizations {
-  id            String       @id @default(uuid())
-  name          String
-  description   String?
-  created_by    String?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  asset         assets[]
-}
-
-model lesson_contents {
-  id            String      @id @default(uuid())
-  lesson_id     String      @unique
-  content       Json        
-  lesson        lessons     @relation(fields: [lesson_id], references: [id])
-  created_at    DateTime    @default(now())
-  updated_at    DateTime    @updatedAt
-
-}
-
-model user_module_access {
-  user_id            String
-  course_id          String
-  module_id          String
-  module_order       Int                    
-  granted_by         GrantType    @default(MANUAL)
-  subscription_start DateTime?    @default(now()) @db.Timestamptz(6)
-  subscription_end   DateTime?    @db.Timestamptz(6)
-  status             AccessStatus @default(ACTIVE)
-  granted_on         DateTime?    @default(now()) @db.Timestamptz(6)
-
- 
-  user   users   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  course courses @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  module modules @relation(fields: [module_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@id([user_id, module_id])     
-  @@index([user_id, status])
-  @@index([user_id])
-  @@index([course_id])
 }
 
 
@@ -1329,9 +1229,4 @@ enum CourseLevel {
   BEGINNER
   INTERMEDIATE
   ADVANCE
-}
-
-enum CatalogCategory {
-  STARTER
-  PREMIUM
 }
