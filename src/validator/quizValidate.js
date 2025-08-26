@@ -33,54 +33,41 @@ const quizUpdateSchema = Joi.object({
 }).min(1); 
 
 
-const validQuestionTypes = ['MCQ', 'TRUE_FALSE', 'FILL_BLANKS', 'MATCHING', 'DESCRIPTIVE'];
-const addQuestionSchema = Joi.object({
-  text: Joi.string().trim().min(1).required(),
-  correctAnswer: Joi.alternatives().try(Joi.string(), Joi.array(), Joi.number(), Joi.object()).required(),
-  question_type: Joi.string().valid(...validQuestionTypes).default('MCQ'),
-  question_options: Joi.array().items(Joi.object({
-        text: Joi.string().trim().min(1).required(),
-        isCorrect: Joi.boolean().optional(),
-        matchWith: Joi.string().allow(null, '').optional(),
-      })
-    ).min(1).required().messages(),
-});
-
-
-const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_BLANKS', 'MATCHING', 'DESCRIPTIVE'];
+const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_UPS', 'SCQ','ONE_WORD'];
 const questionOptionSchema = Joi.object({
   text: Joi.string().trim().required(),
   isCorrect: Joi.boolean().optional(),
   matchWith: Joi.string().allow(null, '').optional(),
 });
 
-
 const bulkUploadQuestionSchema = Joi.object({
   texts: Joi.array().items(Joi.string().trim().required()).min(1).required(),
   correctAnswers: Joi.array().items(Joi.string().allow('').optional()).required(),
   question_types: Joi.array().items(Joi.string().valid(...validTypes)).required(),
-  question_options: Joi.array().items(
-    Joi.array().items(questionOptionSchema).min(1).required()).required()}).custom((value, helpers) => {
+   question_options: Joi.array()
+    .items(Joi.array().items(questionOptionSchema))
+    .optional()
+}).custom((value, helpers) => {
   const { texts, correctAnswers, question_types, question_options } = value;
   const len = texts.length;
   if (
     correctAnswers.length !== len ||
-    question_types.length !== len ||
-    question_options.length !== len
+    question_types.length !== len
   ) {
-    return helpers.error('any.invalid', {
-      message: 'All arrays (texts, correctAnswers, question_types, question_options) must be of equal length.'
-    });
+    return helpers.error("any.invalid");
   }
   return value;
-}, 'Array length validation');
+}, "Array length validation")
+.messages({
+  "any.invalid": "All arrays (texts, correctAnswers, question_types, question_options if provided) must be of equal length."
+});
 
 
 const updateQuestionSchema = Joi.object({
   text: Joi.string().trim().required(),
   correct_answer: Joi.string().allow('').optional(),
   question_type: Joi.string().valid(...validTypes).required(),
-  question_options: Joi.array().items(questionOptionSchema).min(1).required(),
+  question_options: Joi.array().items(questionOptionSchema).optional(),
 });
 
 const questionIdParamSchema = Joi.object({
@@ -88,31 +75,11 @@ const questionIdParamSchema = Joi.object({
 });
 
 
-const addOptionsSchema = Joi.object({
-  options: Joi.array().items(
-    Joi.object({
-      text: Joi.string().required(),
-      isCorrect: Joi.boolean().required(),
-      matchWith: Joi.string().allow(null, '').optional()
-    })
-  ).min(1).required()
-});
-
-
-const updateOptionSchema = Joi.object({
-  text: Joi.string().optional(),
-  matchWith: Joi.string().optional(),
-  isCorrect: Joi.boolean().optional(),
-});
-
 
 module.exports = {
   quizSchema,
   quizUpdateSchema,
-  addQuestionSchema,
   bulkUploadQuestionSchema,
   updateQuestionSchema,
   questionIdParamSchema,
-  addOptionsSchema,
-  updateOptionSchema,
 };
