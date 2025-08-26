@@ -32,13 +32,34 @@ const fetchCategory = async(category_id)=>{
     })
 }
 
+const fetchAllOrganizations = async() => {
+    return await prisma.organizations.findMany();
+}
+
+const fetchAllCategories = async()=>{
+    return await prisma.asset_category.findMany();
+}
+
 const fetchAssets = async(organization_id , category_id) => {
-     return await prisma.assets.findFirst({
+     return await prisma.assets.findMany({
         where : {
             organization_id : organization_id,
             category_id : category_id,
         }
      })
+}
+
+const fetchGlobalAssets = async()=>{
+    return await prisma.assets.findMany();
+}
+
+
+const fetchAllAssetsOfOrganization = async(organization_id)=>{
+    return await prisma.assets.findMany({
+        where : {
+            organization_id : organization_id
+        }
+    });
 }
 
 const createAndStoreOrganization = async(name , description, userId)=>{
@@ -51,7 +72,7 @@ const createAndStoreOrganization = async(name , description, userId)=>{
     })
 }
 
-const createAndStoreCategory = async(name, userId) => {
+const createAndStoreCategory = async(name, userId)=> {
     return await prisma.asset_category.create({
         data : {
             name : name,
@@ -76,18 +97,79 @@ const deleteAssetFromDBandAws = async(assetid)=>{
         } catch (deleteError) {
           console.log('Failed to delete the asset from aws S3:', deleteError.message);
         }
-
     }
 
     return deletedAssetfromDB;
+}
+
+
+const updateAsset = async(assetid , title, description)=>{
+    return await prisma.assets.update({
+        where : {
+            id : assetid,
+        },
+        data : {
+            title : title,
+            description : description
+        }
+    })
+}
+
+const updateCategory = async(categoryid, name)=>{
+    return await prisma.asset_category.update({
+        where : {
+            id : categoryid
+        },
+        data : {
+            name : name,
+        }
+    })
+}
+
+const updateOrganization = async(organizationid, name , description)=>{
+    return await prisma.organizations.update({
+        where : {
+            id : organizationid
+        },
+        data : {
+            name : name,
+            description : description,
+        }
+    })
+}
+
+
+const  removecategory = async(categoryid)=>{
+    return await prisma.asset_category.delete({
+        where : {
+            id : categoryid
+        }
+    })
+}
+
+const removeOrganization = async(organizationid)=>{
+    return await prisma.organizations.delete({
+        where : {
+            id : organizationid
+        }
+    })
 }
 
 module.exports = {
     createAndStoreAsset,
     fetchOrganization,
     fetchCategory,
+    fetchAllCategories,
+    fetchAllOrganizations,
     fetchAssets,
+    fetchGlobalAssets,
+    fetchAllAssetsOfOrganization,
     createAndStoreOrganization,
     createAndStoreCategory,
     deleteAssetFromDBandAws, 
+    updateAsset,
+    updateCategory,
+    updateOrganization,
+    removecategory,
+    removeOrganization
 }
