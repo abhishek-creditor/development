@@ -154,3 +154,19 @@ server.listen(PORT, () => {
     process.exit(1);
   }
 })();
+
+async function shutdown() {
+  console.log("\n Shutting down...");
+  try {
+    await prisma.$disconnect();   //  Close all DB connections (idle + active)
+    console.log(" Database disconnected.");
+  } catch (err) {
+    console.error("Error during disconnection:", err.message);
+  } finally {
+    process.exit(0);  // Exit process only after cleanup
+  }
+}
+
+// Listen for termination signals
+process.on("SIGINT", shutdown);   // e.g. CTRL+C
+process.on("SIGTERM", shutdown);  // e.g. docker stop / kubernetes pod stop

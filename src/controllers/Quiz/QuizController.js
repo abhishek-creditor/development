@@ -96,6 +96,7 @@ const bulkUploadQuestions = async (req, res) => {
             text: opt.text.trim(),
             isCorrect: opt.isCorrect ?? false,
             matchWith: opt.matchWith || null,
+            orderIndex: optIndex + 1,
           }))
         : [] 
     }));
@@ -292,10 +293,10 @@ const getQuizScores = async (req, res) => {
   try {
     const { quizId } = req.params;
 
-    // 🔹 Get all attempts with user info
+    //  Get all attempts with user info
     const results = await QuizDao.getQuizScores(quizId);
 
-    // 🔹 Get total questions for this quiz
+    // Get total questions for this quiz
     const quizQuestions = await prisma.quiz_questions.findMany({
       where: { quiz_id: quizId }
     });
@@ -411,7 +412,23 @@ const submitQuiz = async (req, res) => {
         correctAnswers.every((ans, idx) => userAnswers[idx] === ans);
        }
   break;
-      }
+    case "SEQUENCE":
+    if (Array.isArray(userAns.answer)) {
+      // DB: sort by orderIndex
+      const correctOrder = question.question_options
+        .sort((a, b) => a.orderIndex - b.orderIndex)
+        .map(opt => opt.id);
+
+      // User’s submitted option IDs
+      const userOrder = userAns.answer.map(a => String(a));
+
+      // Compare both arrays in order
+      isCorrect =
+        correctOrder.length === userOrder.length &&
+        correctOrder.every((id, idx) => String(id) === userOrder[idx]);
+    }
+    break;
+}
       if (isCorrect) totalScore += question.question_score || 3;
       return {
         questionId: userAns.questionId,
