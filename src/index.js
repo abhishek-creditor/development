@@ -6,6 +6,8 @@ const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
 require("dotenv").config();
+require("./cron/notificationCron");
+
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
@@ -16,6 +18,9 @@ const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
 //const courseRoutes = require("./routes/admin/adminRoutes");
+const ticketRoutes = require("./routes/supportTicket/supprtTicektRoutes");
+const lessonRoutes = require('./routes/lesson/lessonRoutes');
+const courseRoutes = require("./routes/admin/adminRoutes");
 const quizzes = require("./routes/Quiz/QuizRoutes");
 const fileUpload = require("express-fileupload");
 const chatbotRoutes = require("./routes/chatbot/chatbotRoutes");
@@ -24,8 +29,10 @@ const userAssignmentRoutes = require('./routes/Assignment/userAssignmentRoutes')
 const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
+const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
+const instructorRoutes = require('./routes/instructor/instructorRoutes');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -33,14 +40,22 @@ const participantRoutes = require("./routes/calendar/participants/participants.r
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
+// Notifications routes
+const notificationRoutes = require('./routes/notifications/notificationsRoutes');
+
+
+//group routes
+//const groupRoutes = require('./routes/Groups/groupRoutes');
+
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
     origin: [
       "http://localhost:8080",
       "http://localhost:3000",
+      "https://lmsathena.com"
     ],
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
 })
@@ -49,7 +64,7 @@ app.use(cookieParser());
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app"],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
@@ -77,11 +92,15 @@ app.use("/api/auth", authRoutes);
 app.use("/api/course", adminCourseRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/catalog", catalogRoutes);
+app.use("/api/support-tickets", ticketRoutes);
 app.use("/api/debate",debateRoutes);
+app.use("/api/search", searchRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
 //app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
+//lesson api for admin
+app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
 //assignment routes
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
@@ -94,10 +113,11 @@ app.use("/api/chatbot",  chatbotRoutes);
 
 // app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
 
-app.use(fileUpload());
+// app.use(fileUpload());
 
 app.use("/api/scorm",scormRoutes);
-app.use('/uploads/scorm', express.static(path.join('C:/scorm_uploads')));
+app.use('/scorm', scormRoutes);
+
 
 // calendar routes
 app.use("/calendar/events", eventRoutes);
@@ -105,6 +125,15 @@ app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
 app.use('/api/pg_backup', pgbackupRoutes);
+// Notifications routes
+app.use('/api/notifications', notificationRoutes);
+
+app.use('/api/instructor', instructorRoutes);
+require('./cron/jobs/refreshCron');
+
+//group routes
+//app.use('/api/groups', groupRoutes);
+
 
 
 (async function initialize() {
@@ -112,10 +141,6 @@ app.use('/api/pg_backup', pgbackupRoutes);
     await prisma.$connect();
     console.log(`Database connected!!`);
 
-    // app.listen(PORT, () => {
-    //   console.log(`Server is running on port ${PORT}`);
-    // });
-  
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
 });

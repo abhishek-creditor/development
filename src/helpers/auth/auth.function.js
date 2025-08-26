@@ -1,6 +1,14 @@
 const nodemailer = require("nodemailer");
 const jwt = require("jsonwebtoken");
 const redisClient = require("../../config/redis");
+const {
+  createRefreshToken,
+  findRefreshTokenByHash,
+  revokeRefreshTokenById,
+  revokeAllForUser,
+} = require('../../dao/auth/refreshToken');
+const crypto = require('crypto')
+const { promisify } = require('util')
 
 
 const transporter = nodemailer.createTransport({
@@ -29,8 +37,8 @@ const sendOTP = async (email, otp, subject, text) => {
 const clearToken = (res) => {
     res.clearCookie("token", {
       httpOnly: true,
-      secure: false, //will be changed to true in production with https
-      sameSite: "Lax",
+      secure: true, 
+      sameSite: "None",
     });
 };
 
@@ -47,9 +55,9 @@ const generateToken = (res, body) => {
 
   res.cookie("token", token, {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production' ? true : false,
     expires: expiresAt,
-    sameSite: 'none',
+    sameSite: "None",
   });
   return token;
 };
@@ -116,4 +124,120 @@ const verifyOTP = async (otp, email) => {
   return { success: true, message: "OTP verified successfully" };
 };
 
-module.exports = { sendOTP, clearToken, generateToken, verifyResetToken, storeOTP, getOTP, deleteOTP, verifyOTP };
+
+
+// ************************************************************************
+
+
+
+const ACCESS_EXPIRES_MINUTES = parseInt(process.env.JWT_ACCESS_EXPIRES_MINUTES);
+const REFRESH_EXPIRES_DAYS = parseInt(process.env.JWT_REFRESH_EXPIRES_DAYS);
+const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
+const REFRESH_COOKIE_NAME = process.env.REFRESH_TOKEN_COOKIE_NAME 
+const REFRESH_HASH_PEPPER = process.env.REFRESH_TOKEN_HASH_PEPPER 
+
+
+const signAsync = promisify(jwt.sign);
+const verifyAsync = promisify(jwt.verify);
+
+
+function cookieOptionsForRefresh(expiresAt) {
+  return {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'None',
+    expires: expiresAt,
+  };
+}
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token + REFRESH_HASH_PEPPER).digest('hex');
+}
+
+async function generateAccessToken(payload) {
+  const expiresIn = `${ACCESS_EXPIRES_MINUTES}m`;
+  return signAsync(payload, ACCESS_SECRET, { expiresIn });
+}
+
+async function generateRefreshRawAndExpiry() {
+  const expiresIn = `${REFRESH_EXPIRES_DAYS}d`;
+  const token = await signAsync({}, REFRESH_SECRET, { expiresIn });
+  const expiresAt = new Date(Date.now() + REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000);
+  return { token, expiresAt };
+}
+
+async function issueRefreshToken(res, { userId }) {
+  const { token, expiresAt } = await generateRefreshRawAndExpiry();
+  const hashed = hashToken(token);
+
+  const data = {
+    userId,
+    tokenHash: hashed,
+    expiresAt,
+  }
+
+  await createRefreshToken(data);
+
+  res.cookie(REFRESH_COOKIE_NAME, token, cookieOptionsForRefresh(expiresAt));
+  return token;
+}
+
+async function verifyAndRotateRefreshToken(req, res) {
+  const raw = req.cookies?.[REFRESH_COOKIE_NAME];
+  if (!raw) throw new Error('No refresh token');
+
+  let decoded;
+  try {
+    decoded = await verifyAsync(raw, REFRESH_SECRET);
+  } catch (err) {
+    throw new Error('Invalid or expired refresh token');
+  }
+
+  const hashed = hashToken(raw);
+  const found = await findRefreshTokenByHash(hashed);
+  if (!found || found.revoked) throw new Error('Refresh token revoked or not found');
+  if (new Date(found.expiresAt) < new Date()) throw new Error('Refresh token expired');
+
+  await revokeRefreshTokenById(found.id);
+
+  const newRaw = await issueRefreshToken(res, { userId: found.userId});
+
+  return { newRaw, userId: found.userId };
+}
+
+async function revokeRefreshToken(req, res, { revokeAll = false } = {}) {
+  const raw = req.cookies?.[REFRESH_COOKIE_NAME];
+  if (raw) {
+    try {
+      const hashed = hashToken(raw);
+      const found = await findRefreshTokenByHash(hashed);
+      if (found) await revokeRefreshTokenById(found.id);
+    } catch (e) {
+      console.error('Error revoking refresh token', e);
+    }
+  }
+
+  if (revokeAll && req.user?.id) {
+    await revokeAllForUser(req.user.id);
+  }
+
+  res.clearCookie(REFRESH_COOKIE_NAME);
+}
+
+module.exports = { 
+  sendOTP, 
+  clearToken, 
+  generateToken, 
+  verifyResetToken, 
+  storeOTP, 
+  getOTP, 
+  deleteOTP, 
+  verifyOTP, 
+  generateAccessToken,
+  issueRefreshToken,
+  verifyAndRotateRefreshToken,
+  revokeRefreshToken,
+  hashToken,
+  cookieName: REFRESH_COOKIE_NAME,
+};

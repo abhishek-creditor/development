@@ -10,6 +10,9 @@ const {
   storeOTP,
   getOTP,
   deleteOTP,
+  generateAccessToken,
+  issueRefreshToken,
+  revokeRefreshToken
 } = require("../../helpers/auth/auth.function.js");
 const {
   createUser,
@@ -71,10 +74,10 @@ Email: ${user.email}
 Password: ${user.password}
 
 
-Please login and change your password after first login.
+You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-LMS Team
+Creditor LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
@@ -151,7 +154,6 @@ const verifyOtp = async (req, res) => {
   try {
     const { first_name, last_name, email, password, phone, gender, dob, otp, auth_provider = "local", provider_id } = req.body;
 
-    // Verify OTP only for local auth
     if (auth_provider === "local") {
       const verifyOptResponse = await verifyOTP(otp, email);
       if (!verifyOptResponse.success) {
@@ -160,7 +162,6 @@ const verifyOtp = async (req, res) => {
       await deleteOTP(email);
     }
 
-    // Handle password based on auth_provider
     const hashedPassword = auth_provider === "local" ? await bcrypt.hash(password, 10) : null;
 
     // Create user
@@ -176,12 +177,21 @@ const verifyOtp = async (req, res) => {
       provider_id: auth_provider === "google" ? provider_id : null,
     });
 
-    // Generate token with roles
-    const token = generateToken(res, { id: newUser.id, email: newUser.email });
+    const accessPayload = {
+      id: existingUser.id,
+      email: existingUser.email,
+      first_name: existingUser.first_name,
+      last_name: existingUser.last_name,
+    };
+
+    const accessToken = await generateAccessToken(accessPayload);
+
+
+    await issueRefreshToken(res, { userId: newUser.id });
 
     res.status(201).json({
       success: true,
-      token,
+      accessToken,
       message: "User registered successfully",
     });
   } catch (err) {
@@ -232,15 +242,16 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    const token = generateToken(res, {
+    const accessPayload = {
       id: existingUser.id,
       email: existingUser.email,
       first_name: existingUser.first_name,
       last_name: existingUser.last_name,
-      phone: existingUser.phone,
-      gender: existingUser.gender,
-    });
+    };
 
+    const accessToken = await generateAccessToken(accessPayload);
+
+    await issueRefreshToken(res, { userId: existingUser.id});
 
     await activityDao.logActivity({
       userId: existingUser.id,
@@ -250,7 +261,7 @@ const loginUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      token,
+      accessToken,
       message: 'User logged in successfully',
     });
   } catch (error) {
@@ -262,8 +273,7 @@ const loginUser = async (req, res) => {
 
 const logoutUser = async (req, res) => {
   try {
-    clearToken(res);
-
+    await revokeRefreshToken(req, res, { revokeAll: false });
     if (req.logout) {
       req.logout((err) => {
         if (err) {
@@ -293,6 +303,24 @@ const forgotPassword = async (req, res) => {
   const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
     expiresIn: "5m",
   });
+  const resetLink = `https://lmsathena.com/reset-password?token=${resetToken}`;
+    const emailSubject = "Password Reset - Athena LMS";
+    const emailBody = `
+Hi ${user.first_name || 'User'},
+
+We received a request to reset your password.
+
+Click the link below to reset your password (valid for 5 minutes):
+${resetLink}
+
+If you did not request this, please ignore this email.
+
+Thanks,
+Creditor LMS Team
+`;
+
+    // 5. Send the email
+    await sendMail(user.email, emailSubject, emailBody);
 
   res.json({ message: "Reset token generated", token: resetToken });
 };
@@ -311,7 +339,25 @@ const resetPassword = async (req, res) => {
     if (!updatedUser) {
       return res.status(500).json({ message: "Error updating password" });
     }
+    
+    // Get full user details (important for email)
+    const emailSubject = 'Password Reset';
+    const emailBody = `
+Hi ${updatedUser.first_name || 'User'},
 
+Your LMS account password has been reset successfully.
+
+Email: ${updatedUser.email}
+Password: ${password}
+
+You can log in here: https://www.creditoracademy.com/
+
+Thanks,
+Creditor LMS Team
+`;
+
+    // Send email
+    await sendMail(updatedUser.email, emailSubject, emailBody);
     res.json({ message: "Password updated successfully" });
   } catch (error) {
     res
@@ -319,6 +365,7 @@ const resetPassword = async (req, res) => {
       .json({ message: "Error updating password", error: error.message });
   }
 };
+
 
 
 module.exports = {
