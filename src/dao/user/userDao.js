@@ -37,7 +37,12 @@ async function getUserById(userId) {
                 auth_provider: true,
                 image: true,
                 bio: true,
-                social_handles: true
+                social_handles: true,
+                user_roles: {  
+                    select: {
+                        role: true
+                    }
+                }
             }
         });
     } catch (error) {
