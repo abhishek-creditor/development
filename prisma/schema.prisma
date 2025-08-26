@@ -1029,14 +1029,6 @@ model assets {
 
 }
 
-model asset_category {
-  id      String   @id @default(uuid())
-  name    String
-  created_by    String?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  asset   assets[]
-}
-
 model organizations {
   id            String       @id @default(uuid())
   name          String
@@ -1048,22 +1040,6 @@ model organizations {
 }
 
 
-model assets {
-  id            String      @id @default(uuid())
-  title         String
-  description   String?
-  category_id   String
-  category      asset_category  @relation(fields: [category_id], references: [id], onDelete: Cascade)
-  uploaded_by   String?
-  url           String
-  file_size     Int?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  organization_id   String
-  organization      organizations  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-
-}
-
 
 model asset_category {
   id      String   @id @default(uuid())
@@ -1073,16 +1049,6 @@ model asset_category {
   asset   assets[]
 }
 
-
-model organizations {
-  id            String       @id @default(uuid())
-  name          String
-  description   String?
-  created_by    String?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  asset         assets[]
-}
 
 
 model user_module_access {
