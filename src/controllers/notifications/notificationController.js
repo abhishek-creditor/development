@@ -208,6 +208,32 @@ const createSystemNotification = async (req, res) => {
     return errorResponse(res, 500, messages.ERROR_CREATE_SYSTEM_NOTIFICATION);
   }
 };
+
+const createTicketReplyNotificationInternal = async (ticketId, userId) => {
+  try {
+    const notification = await prisma.notifications.create({
+      data: {
+        user_id: userId,
+        type: "TICKET",
+        title: "New Ticket Reply",
+        message: `Your  ticket as a new reply from creditor support team.`,
+        related_id: ticketId,
+        related_type: "TICKET",
+      },
+    });
+
+    console.log(" Ticket reply notification created:", notification);
+    
+    console.log(`Notification added for user ${userId}, Ticket ID: ${ticketId}`); 
+
+    return notification;
+  } catch (error) {
+    console.error(" Error creating ticket reply notification:", error);
+    throw error;
+  }
+};
+
+
 module.exports = {
   getNotifications,
   markAsRead,
@@ -217,4 +243,5 @@ module.exports = {
   createQuizAddedNotification,
   createQuizAddedNotificationInternal,
   createModulePublishedNotificationInternal,
+  createTicketReplyNotificationInternal
 };
