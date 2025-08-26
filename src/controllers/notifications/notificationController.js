@@ -216,7 +216,7 @@ const createTicketReplyNotificationInternal = async (ticketId, userId) => {
         user_id: userId,
         type: "TICKET",
         title: "New Ticket Reply",
-        message: `Your  ticket as a new reply from creditor support team.`,
+        message: `Good news! Our support team has replied to your ticket. Check it out and let us know if you need more help.`,
         related_id: ticketId,
         related_type: "TICKET",
       },
