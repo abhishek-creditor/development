@@ -34,7 +34,10 @@ async function getUserById(userId) {
                 password: true,
                 first_name: true,
                 last_name: true,
-                auth_provider: true
+                auth_provider: true,
+                image: true,
+                bio: true,
+                social_handles: true
             }
         });
     } catch (error) {
