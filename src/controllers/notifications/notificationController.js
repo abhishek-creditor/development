@@ -169,20 +169,6 @@ const createQuizAddedNotificationInternal = async (userId, quizId) => {
     throw error;
   }
 };
-const createQuizAddedNotification = async (req, res) => {
-  try {
-    const userId = req.user?.id;
-    const { quizId } = req.body;
-
-    const notification = await createQuizAddedNotificationInternal(userId, quizId);
-
-    return res.json({ success: true, notification });
-  } catch (error) {
-    console.error("Error creating quiz notification:", error);
-    return errorResponse(res, 500, messages.ERROR_CREATE_QUIZ_NOTIFICATION);
-  }
-};
-
 const createSystemNotification = async (req, res) => {
   try {
     const userId = req.user.id; 
@@ -216,7 +202,7 @@ const createTicketReplyNotificationInternal = async (ticketId, userId) => {
         user_id: userId,
         type: "TICKET",
         title: "New Ticket Reply",
-        message: `Good news! Our support team has replied to your ticket. Check it out and let us know if you need more help.`,
+        message: `Our support team has replied to your ticket. Check it out and let us know if you need more help.`,
         related_id: ticketId,
         related_type: "TICKET",
       },
@@ -240,7 +226,6 @@ module.exports = {
   createPaymentNotification,
   createSystemNotification,
   createCourseAddedNotificationInternal,
-  createQuizAddedNotification,
   createQuizAddedNotificationInternal,
   createModulePublishedNotificationInternal,
   createTicketReplyNotificationInternal
