@@ -4,7 +4,8 @@ const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { createCourseSchema } = require('../../validator/courseValidate');
 const redisClient = require('../../config/redis')
-const { createCourseAddedNotificationInternal } = require('../../controllers/notifications/notificationsController');
+const { createCourseAddedNotificationInternal } = require('../../controllers/notifications/notificationController');
+
 
 
 module.exports.createCourseController = async (req, res) => {
@@ -63,15 +64,16 @@ module.exports.createCourseController = async (req, res) => {
         createdBy: userId,
         updatedBy: userId,
       };
-        
-      const course = await courseDAO.createCourse({userId, ...courseData}); 
-      try {
-  await createCourseAddedNotificationInternal(userId, course.id);
-} catch (notifError) {
-  console.error('Course notification failed:', notifError);
-  // Optional: don't fail course creation if notification fails
-}
+  
+      const course = await courseDAO.createCourse({userId, ...courseData});   
+        try {
+      await createCourseAddedNotificationInternal(course.id);
+    } catch (notifError) {
+      console.error(' Course notification failed:', notifError);
       
+    }
+
+
   
       return successResponse(req, res, course, 201, messages.COURSE_CREATED_SUCCESSFULLY);
     } catch (error) {
