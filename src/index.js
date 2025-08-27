@@ -54,7 +54,7 @@ const io = socketIo(server, {
       "http://localhost:3000",
       "https://lmsathena.com"
     ],
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
 })
@@ -140,12 +140,6 @@ require('./cron/jobs/refreshCron');
     await prisma.$connect();
     console.log(`Database connected!!`);
 
-    // app.listen(PORT, () => {
-    //   console.log(`Server is running on port ${PORT}`);
-    // });
-
-
-  
 server.listen(PORT, () => {
   console.log('server running at http://localhost:9000');
 });
