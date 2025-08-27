@@ -166,9 +166,7 @@ model catalogs {
   created_at          DateTime?             @default(now()) @db.Timestamptz(6)
   updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
   createdBy           String?               @db.VarChar(150)
-  updatedBy           String?               @db.VarChar(150)
-  order               Int?              
-  category            CatalogCategory       @default(STARTER)     
+  updatedBy           String?               @db.VarChar(150)                
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
@@ -1292,9 +1290,4 @@ enum CourseLevel {
   BEGINNER
   INTERMEDIATE
   ADVANCE
-}
-
-enum CatalogCategory {
-  STARTER
-  PREMIUM
 }
