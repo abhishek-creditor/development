@@ -30,7 +30,9 @@ async function createCatalog({ name, description, thumbnail, courseIds, order, c
         description,
         thumbnail,
         created_at: new Date(),
-        updated_at: new Date()
+        updated_at: new Date(),
+        order,
+        category
       },
     });
     if (courseIds.length > 0) {
@@ -85,7 +87,9 @@ async function updateCatalog(catalogId, updateData) {
       name: updateData.name,
       description: updateData.description,
       updated_at: new Date(),
-      thumbnail : updateData.thumbnail
+      thumbnail : updateData.thumbnail,
+      order: updateData.order,
+      category: updateData.category
     }
   });
 }
