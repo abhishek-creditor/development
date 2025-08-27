@@ -1,10 +1,12 @@
 // cron/notificationCleanup.js
 const cron = require("node-cron");
-const prisma = require('../../config/prismaClient');
+const { PrismaClient } = require("@prisma/client");
+const prisma = new PrismaClient();
+
+// Run every day at midnight
 cron.schedule("0 0 * * *", async () => {
   try {
-    // Cutoff = 10 days ago
-    const cutoff = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000); // 10 days ago
 
     const deleted = await prisma.notifications.deleteMany({
       where: {
