@@ -141,7 +141,15 @@ module.exports = {
   FETCHED_USERS: "All the users of course are fetched sucessfully",
   USER_UNENROLLED: "User unenrolled successfully",
   DELETED_COURSE: "The course deleted successfully",
+  USERS_UPDATED_TO_ADMIN: "Users updated to admin successfully.",
   FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
+  QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
+
+
+
+  NOTIFICATIONS_FETCHED: "All notifications fetched successfully.",
+  NOTIFICATIONS_MARKED_READ: "All notifications marked as read.",
+  NOTIFICATION_CREATED: "Notification created successfully.",
 
   
 
@@ -297,6 +305,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
  SCORM_ALREADY_EXITS: "The scorm for this module already exits",
 
+
  COURSE_ID_REQUIRED: "Course ID is required",
    
 
@@ -311,6 +320,8 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
  EXCEPTION_NOT_FOUND : "exception not found to delete",
  RESOURCE_NOT_FOUND: "Resouce not found",
+  USER_ALREADY_ADMIN: "All users are already admins.",
+  FAILED_TO_FETCH_QUIZ: 'Failed to fetch quiz.',
 
 
   // Validation messages

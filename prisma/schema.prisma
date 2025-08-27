@@ -1028,16 +1028,6 @@ model assets {
 
 }
 
-
-model asset_category {
-  id      String   @id @default(uuid())
-  name    String
-  created_by    String?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  asset   assets[]
-}
-
-
 model organizations {
   id            String       @id @default(uuid())
   name          String
@@ -1047,6 +1037,18 @@ model organizations {
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
   asset         assets[]
 }
+
+
+
+
+model asset_category {
+  id      String   @id @default(uuid())
+  name    String
+  created_by    String?
+  created_at    DateTime     @default(now()) @db.Timestamptz(6)
+  asset   assets[]
+}
+
 
 
 model user_module_access {
