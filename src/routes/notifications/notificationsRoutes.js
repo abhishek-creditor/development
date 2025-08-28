@@ -5,15 +5,15 @@ const {
   markAsRead,
   createPaymentNotification,
   createSystemNotification
-} = require("../../controllers/notifications/notificationsController");
+} = require("../../controllers/notifications/notificationController");
 const { verifyToken } = require("../../middleware/authMiddleware");
 router.get("/",verifyToken, getNotifications);
 
 
-router.put("/mark-as-read",verifyToken, markAsRead);
+//router.put("/mark-as-read",verifyToken, markAsRead);
 
 
-router.post("/payment", verifyToken,createPaymentNotification);
+//router.post("/payment", verifyToken,createPaymentNotification);
 
 
 //router.post("/course",verifyToken, createCourseAddedNotification);
@@ -22,6 +22,6 @@ router.post("/payment", verifyToken,createPaymentNotification);
 //router.post("/quiz", verifyToken,createQuizAddedNotification);
 
 
-router.post("/system",verifyToken,createSystemNotification);
+//router.post("/system",verifyToken,createSystemNotification);
 
 module.exports = router;
