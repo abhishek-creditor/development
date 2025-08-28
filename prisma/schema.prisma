@@ -1150,6 +1150,7 @@ enum QuestionType {
   FILL_UPS
   DESCRIPTIVE
   MATCHING
+  SEQUENCE
 }
 
 enum AssessmentStatus {
