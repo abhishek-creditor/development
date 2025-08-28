@@ -1018,15 +1018,12 @@ model assets {
   title         String
   description   String?
   category_id   String
-  category      asset_category  @relation(fields: [category_id], references: [id])
+  category      asset_category  @relation(fields: [category_id], references: [id], onDelete: Cascade)
   uploaded_by   String?
   url           String
   file_size     Int?
   created_at    DateTime     @default(now()) @db.Timestamptz(6)
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  organization_id   String
-  organization      organizations  @relation(fields: [organization_id], references: [id])
-
 }
 
 model organizations {
@@ -1036,17 +1033,19 @@ model organizations {
   created_by    String?
   created_at    DateTime     @default(now()) @db.Timestamptz(6)
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  asset         assets[]
+  categories    asset_category[]
 }
 
 
 
 model asset_category {
-  id      String   @id @default(uuid())
-  name    String
-  created_by    String?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  asset   assets[]
+  id              String       @id @default(uuid())
+  name            String
+  created_by      String?
+  created_at      DateTime     @default(now()) @db.Timestamptz(6)
+  organization_id String
+  organization    organizations @relation(fields: [organization_id], references : [id], onDelete : Cascade)
+  asset           assets[]
 }
 
 
@@ -1151,6 +1150,7 @@ enum QuestionType {
   FILL_UPS
   DESCRIPTIVE
   MATCHING
+  SEQUENCE
 }
 
 enum AssessmentStatus {
