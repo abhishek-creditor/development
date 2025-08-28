@@ -1,67 +1,142 @@
-const groupDao = require('../../dao/group/group_Dao.js');
+const groupDao = require("../../dao/Group/groupDao");
+const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const {
+  s3,
+   generateProfilePictureFileName,
+} = require("../../utils/s3Utils");
 
+// GROUP
 exports.createGroup = async (req, res) => {
-  const { name, description } = req.body;
-  const userId = req.user.id;
-  const group = await groupDao.createGroup({ name, description, createdBy: userId });
-  res.status(201).json(group);
+  try {
+    const { name, description } = req.body
+
+    if (!name) {
+      return errorResponse(req, res, 400, "Group name is required");
+    }
+
+    const group = await prisma.groups.create({
+      data: {
+        name,
+        description,
+        created_by: req.user.id,
+      },
+    });
+
+    return successResponse(req, res, group, 201, "Group created successfully");
+  } catch (err) {
+    console.error("CreateGroup Error:", err);
+    return errorResponse(req, res, 500, "Failed to create group");
+  }
 };
 
-exports.getGroups = async (_req, res) => {
-  const groups = await groupDao.getGroups();
-  res.json(groups);
+// GET ALL GROUPS
+exports.getGroups = async (req, res) => {
+  try {
+    const groups = await groupDao.getGroups();
+    return successResponse(req, res, groups, 200, "Groups fetched successfully");
+  } catch (err) {
+    return errorResponse(req, res, 500, err.message);
+  }
 };
 
-exports.joinGroup = async (req, res) => {
-  const groupId = req.params.groupId;
-  const userId = req.user.id;
-  const member = await groupDao.joinGroup(groupId, userId);
-  res.json(member);
+// GET GROUP BY ID
+exports.getGroupById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const group = await groupDao.getGroupById(id);
+
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+
+    return successResponse(req, res, group, 200, "Group fetched successfully");
+  } catch (err) {
+    return errorResponse(req, res, 500, err.message);
+  }
 };
 
+// CREATE POST
 exports.createPost = async (req, res) => {
-  const { groupId } = req.params;
-  const { type, title, content, media_url } = req.body;
-  const userId = req.user.id;
-  const post = await groupDao.createPost({ groupId, userId, type, title, content, media_url });
-  res.status(201).json(post);
+  try {
+    console.log("REQ BODY:", req.body);
+    console.log("REQ USER:", req.user);
+    const { content, type, title, group_id, is_pinned } = req.body;
+
+    let mediaUrl = null;
+    if (req.file) {
+      // Store under: post-media/<group>/<user>/<file>
+      const key = generateProfilePictureFileName(
+        req.user.id,
+        group_id,
+        req.file.originalname,
+        req.file.mimetype
+      );
+
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = {
+        Bucket,
+        Key: key,
+        Body: req.file.buffer,
+        ContentType: req.file.mimetype,
+      };
+
+      const result = await s3.upload(params).promise();
+      mediaUrl = result.Location; // region-correct URL
+    }
+
+    const post = await prisma.group_post.create({
+      data: {
+        group_id: group_id,
+        user_id: req.user.id,
+        type: type || "POST",
+        title: title === "null" ? null : title,
+        content: content,
+        media_url: mediaUrl,
+        is_pinned: is_pinned === "true",
+      },
+    });
+
+    return successResponse(req, res, post, 201, "Post created successfully");
+  } catch (err) {
+    console.error("CreatePost Error:", err);
+    return errorResponse(req, res, 500, "Failed to create post");
+  }
 };
 
+// GET POSTS
 exports.getPosts = async (req, res) => {
-  const { groupId } = req.params;
-  const posts = await groupDao.getPosts(groupId);
-  res.json(posts);
+  try {
+    const posts = await groupDao.getPosts(req.params.groupId);
+    return successResponse(req, res, posts, 200, "Posts fetched successfully");
+  } catch (err) {
+    return errorResponse(req, res, 500, err.message);
+  }
 };
-// Add these functions
-exports.createComment = async (req, res) => {
-    const { postId } = req.params;
-    const { content } = req.body;
-    const userId = req.user.id;
-    const comment = await groupDao.createComment({ postId, userId, content });
-    res.status(201).json(comment);
-  };
-  
-  exports.likePost = async (req, res) => {
-    const { postId } = req.params;
-    const userId = req.user.id;
-    const like = await groupDao.likePost({ postId, userId });
-    res.status(201).json(like);
-  };
-  exports.sendMessage = async (req, res) => {
-    const { groupId } = req.params;
-    const { content, type, mime_type } = req.body;
-    const senderId = req.user.id;
-    const message = await groupDao.sendMessage({ groupId, senderId, content, type, mime_type });
-    res.status(201).json(message);
-  };
-  
-  exports.getMessages = async (req, res) => {
-    const { groupId } = req.params;
-    const messages = await groupDao.getMessages(groupId);
-    res.json(messages);
-  };
-  exports.getGroupMembers = async (req, res) => {
-    const { groupId } = req.params;
-    const members = await groupDao.getGroupMembers(groupId);
-    res.json(members);
-  };
+
+// ADD COMMENT
+exports.addComment = async (req, res) => {
+  try {
+    const comment = await groupDao.addComment({
+      postId: req.params.postId,
+      userId: req.user.id,
+      content: req.body.content,
+    });
+    return successResponse(req, res, comment, 201, "Comment added");
+  } catch (err) {
+    return errorResponse(req, res, 500, err.message);
+  }
+};
+
+// ADD LIKE
+exports.addLike = async (req, res) => {
+  try {
+    const like = await groupDao.addLike({
+      post_id: req.params.postId,
+      user_id: req.user.id,
+    });
+
+    return successResponse(req, res, like, 201, "Like added");
+  } catch (err) {
+    return errorResponse(req, res, 500, err.message);
+  }
+};
