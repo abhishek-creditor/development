@@ -43,7 +43,6 @@ const createAsset = async(req, res)=>{
             }     
          );
        
-         console.log(uploadedAsset.Location);
          let AssetUrl = uploadedAsset.Location;
 
 
