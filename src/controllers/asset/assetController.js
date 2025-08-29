@@ -22,14 +22,15 @@ const createAsset = async(req, res)=>{
     try{
         const userId = req.user.id;
         const file = req.file;
-        let {title, description, category_id, organization_id } = req.body;
+        let {title, description, category_id } = req.body;
         const filesize = req.file.size;
 
         if(!file){
             return errorResponse(req, res, 500, "file is not added completely");
         }
 
-        let fileName = file.originalname;
+        const randomString = Math.random().toString(36).substring(2);
+        let fileName = `${randomString}-${file.originalname}`;
 
          const uploadedAsset = await uploadToS3(
          file.buffer,
@@ -46,7 +47,7 @@ const createAsset = async(req, res)=>{
          let AssetUrl = uploadedAsset.Location;
 
 
-         let createdAsset = await createAndStoreAsset(title, description, category_id, organization_id, AssetUrl, userId, filesize);
+         let createdAsset = await createAndStoreAsset(title, description, category_id, AssetUrl, userId, filesize);
          return successResponse(req, res , createdAsset , 200, messages.ASSET_CREATED_SUCESS );
     }
     catch(err){
@@ -58,28 +59,18 @@ const createAsset = async(req, res)=>{
     const getAssets = async(req, res)=>{
          try{
             let {organization_id , category_id } = req.body;
-            
-            // if(!organization_id || !category_id){
-            //     return errorResponse(req, res, 500 , "Organization or category is not present");
-            // }
 
-            const Organization = await fetchOrganization(organization_id);
-            if (!Organization) return errorResponse(req, res, 404, "Organization not found");
-            
-            if(Organization.name ==  "Global"){
+            if(organization_id ==  "Global"){
                 const gloabalAssets = await fetchGlobalAssets();
                 return successResponse(req, res, gloabalAssets, 200, messages.ASSETS_FETCHED_SUCESS);
             }
 
-            const Category = await fetchCategory(category_id);
-            if (!Category) return errorResponse(req, res, 404, "Category not found");
-
-            if(Category.name == "All"){
+            if(category_id == "All"){
                 const getAllAssetsOfOrganization = await fetchAllAssetsOfOrganization(organization_id);
                 return successResponse(req, res, getAllAssetsOfOrganization, 200, messages.ASSETS_FETCHED_SUCESS );
             }
 
-            let Assets = await fetchAssets(organization_id , category_id);
+            let Assets = await fetchAssets(category_id);
 
             return successResponse(req, res , Assets , 200, messages.ASSETS_FETCHED_SUCESS );
          }
@@ -109,14 +100,14 @@ const createAsset = async(req, res)=>{
 
     const createcategory = async(req, res)=>{
         try{
-            let {name} = req.body;
+            let {name, organization_id} = req.body;
             let userId = req.user.id;
             
             if(!name){
                 return errorResponse(req, res, 500 , "Category name is not valid");
             }
 
-            const createdCategory = createAndStoreCategory(name, userId);
+            const createdCategory = createAndStoreCategory(name, userId, organization_id);
             return successResponse(req, res, createdCategory, 200,  messages.CATEGORY_CREATED);
         }
         catch(err){
@@ -137,7 +128,8 @@ const createAsset = async(req, res)=>{
 
     const getCategory = async(req, res)=>{
         try{
-            const fetchedCategory = await fetchAllCategories();
+            let organizationid = req.params.organizationid;
+            const fetchedCategory = await fetchAllCategories(organizationid);
             return successResponse(req, res, fetchedCategory, 200, messages.CATEGORY_FETCHED);
         }catch(err){
             console.log("error in fetching Category", err);

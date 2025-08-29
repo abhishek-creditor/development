@@ -11,7 +11,7 @@ router.post('/getAssets', getAssets);
 router.post('/createcategory', createcategory );
 router.post('/createOrganization', createOrganization);
 router.get('/getOrganizations', getOrganization);
-router.get('/getCategories', getCategory);
+router.get('/organizations/:organizationid/getCategories', getCategory);
 
 router.delete('/delete-asset/:assetid', deleteAsset);
 router.put('/editasset/:assetid', editasset);
