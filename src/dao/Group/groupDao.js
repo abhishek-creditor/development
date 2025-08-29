@@ -2,7 +2,7 @@ const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
 // GROUP
-exports.createGroup = (data) => prisma.group.create({ data });
+exports.createGroup = (data) => prisma.groups.create({ data });
 exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
 exports.getGroupById = async (id) => {
   return await prisma.groups.findUnique({
@@ -16,13 +16,56 @@ exports.getGroupById = async (id) => {
 }
 exports.addMember = (data) => prisma.group_member.create({ data });
 
+// GROUP MEMBERS
+exports.getGroupMembers = (groupId) => prisma.group_member.findMany({
+  where: { group_id: groupId },
+  include: {
+    user: {
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        image: true,
+        created_at: true
+      }
+    }
+  },
+  orderBy: { joined_at: 'asc' }
+});
+
+// GROUP MESSAGES
+exports.createGroupMessage = (data) => prisma.group_message.create({ data });
+exports.getGroupMessages = (groupId, skip, take) => prisma.group_message.findMany({
+  where: { group_id: groupId },
+  include: {
+    sender: {
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        image: true
+      }
+    }
+  },
+  orderBy: { timeStamp: 'desc' },
+  skip,
+  take
+});
+exports.countGroupMessages = (groupId) => prisma.group_message.count({
+  where: { group_id: groupId }
+});
+exports.deleteGroupMessage = (messageId) => prisma.group_message.delete({
+  where: { id: messageId }
+});
+
 // POSTS
 exports.createPost = (data) =>
   prisma.group_post.create({
     data: {
-      group_id: data.group_id,   // ✅ must match model field
-      user_id: data.user_id,     // ✅ must match model field
-      type: data.type || "POST", // default to POST
+      group_id: data.group_id,
+      user_id: data.user_id,
+      type: data.type || "POST",
       title: data.title || null,
       content: data.content,
       media_url: data.media_url || null,
@@ -32,7 +75,7 @@ exports.createPost = (data) =>
 exports.getPosts = (groupId) =>
   prisma.group_post.findMany({
     where: {
-      group_id: groupId,   // ✅ use correct column name
+      group_id: groupId,
     },
     include: {
       comments: true,
@@ -46,7 +89,7 @@ exports.getPosts = (groupId) =>
       },
     },
     orderBy: {
-      createdAt: "desc",   // ✅ latest first
+      createdAt: "desc",
     },
   });
 
@@ -56,7 +99,7 @@ exports.addComment = (data) => {
     data: {
       post_id: data.postId,
       user_id: data.userId,
-      content: data.content, // <-- String ki jagah actual value
+      content: data.content,
     },
   });
 };
@@ -65,6 +108,3 @@ exports.addLike = (data) => {
     data,
   });
 };
-
-// MESSAGES
-exports.createMessage = (data) => prisma.group_message.create({ data });

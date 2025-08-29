@@ -1,8 +1,12 @@
 const groupDao = require("../../dao/Group/groupDao");
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const {
   s3,
-   generateProfilePictureFileName,
+   generateProfilePictureFileName
+   ,uploadToS3
+
 } = require("../../utils/s3Utils");
 
 // GROUP
@@ -52,6 +56,180 @@ exports.getGroupById = async (req, res) => {
     return successResponse(req, res, group, 200, "Group fetched successfully");
   } catch (err) {
     return errorResponse(req, res, 500, err.message);
+  }
+};
+
+// GET GROUP MEMBERS
+exports.getGroupMembers = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+
+    // Check if group exists
+    const group = await prisma.groups.findUnique({ where: { id: groupId } });
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+
+    // Get all members with user details
+    const members = await groupDao.getGroupMembers(groupId);
+
+    return successResponse(req, res, members, 200, "Group members fetched successfully");
+  } catch (err) {
+    console.error("GetGroupMembers Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch group members");
+  }
+};
+
+// SEND GROUP MESSAGE
+// SEND GROUP MESSAGE
+exports.sendGroupMessage = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    let { content, type = 'TEXT' } = req.body;
+    const userId = req.user.id;
+
+    // At least one (content or file) is required
+    if (!content && !req.file) {
+      return errorResponse(req, res, 400, "Message content or file is required");
+    }
+
+    // Check if user is member of the group
+    const isMember = await prisma.group_member.findFirst({
+      where: { group_id: groupId, user_id: userId }
+    });
+
+    if (!isMember) {
+      return errorResponse(req, res, 403, "You are not a member of this group");
+    }
+
+    let mimeType = null;
+    if (req.file) {
+      // Upload media file to S3
+      const key = generateProfilePictureFileName(
+        userId,
+        groupId,
+        req.file.originalname,
+        req.file.mimetype
+      );
+
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = {
+        Bucket,
+        Key: key,
+        Body: req.file.buffer,
+        ContentType: req.file.mimetype,
+      };
+
+      const result = await s3.upload(params).promise();
+
+      // Replace content with uploaded file URL
+      content = result.Location;
+      mimeType = req.file.mimetype;
+    }
+
+    // Create group message
+    const groupMessage = await prisma.group_message.create({
+      data: {
+        group_id: groupId,
+        sender_id: userId,
+        content,
+        type,
+        mime_type: mimeType,
+        timeStamp: new Date()
+      },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        }
+      }
+    });
+
+    return successResponse(req, res, groupMessage, 201, "Message sent successfully");
+  } catch (err) {
+    console.error("SendGroupMessage Error:", err);
+    return errorResponse(req, res, 500, "Failed to send message");
+  }
+};
+
+
+// GET GROUP MESSAGES
+exports.getGroupMessages = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const { page = 1, limit = 50 } = req.query;
+    const userId = req.user.id;
+
+    // Check if user is member of the group
+    const isMember = await prisma.group_member.findFirst({
+      where: { group_id: groupId, user_id: userId }
+    });
+
+    if (!isMember) {
+      return errorResponse(req, res, 403, "You are not a member of this group");
+    }
+
+    const skip = (page - 1) * limit;
+
+    // Get messages with pagination
+    const messages = await groupDao.getGroupMessages(groupId, skip, parseInt(limit));
+
+    // Get total count for pagination
+    const totalMessages = await groupDao.countGroupMessages(groupId);
+
+    const response = {
+      messages: messages.reverse(), // Show oldest first
+      pagination: {
+        currentPage: parseInt(page),
+        totalPages: Math.ceil(totalMessages / limit),
+        totalMessages,
+        hasNext: page * limit < totalMessages,
+        hasPrev: page > 1
+      }
+    };
+
+    return successResponse(req, res, response, 200, "Messages fetched successfully");
+  } catch (err) {
+    console.error("GetGroupMessages Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch messages");
+  }
+};
+
+// DELETE GROUP MESSAGE
+exports.deleteGroupMessage = async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const userId = req.user.id;
+
+    // Find the message
+    const message = await prisma.group_message.findUnique({
+      where: { id: messageId }
+    });
+
+    if (!message) {
+      return errorResponse(req, res, 404, "Message not found");
+    }
+
+    // Check if user is the message sender or group admin
+    const group = await prisma.groups.findUnique({
+      where: { id: message.group_id }
+    });
+
+    if (message.sender_id !== userId && group.created_by !== userId) {
+      return errorResponse(req, res, 403, "You can only delete your own messages");
+    }
+
+    // Delete the message
+    await groupDao.deleteGroupMessage(messageId);
+
+    return successResponse(req, res, null, 200, "Message deleted successfully");
+  } catch (err) {
+    console.error("DeleteGroupMessage Error:", err);
+    return errorResponse(req, res, 500, "Failed to delete message");
   }
 };
 
@@ -138,5 +316,52 @@ exports.addLike = async (req, res) => {
     return successResponse(req, res, like, 201, "Like added");
   } catch (err) {
     return errorResponse(req, res, 500, err.message);
+  }
+};
+
+exports.addMember = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const { userId } = req.body; // optional
+    const currentUserId = req.user.id;
+
+    // Fetch group info
+    const group = await prisma.groups.findUnique({ where: { id: groupId } });
+    if (!group) {
+      return res.status(404).json({ success: false, message: "Group not found" });
+    }
+
+    // Determine which user to add
+    let memberToAdd;
+
+    if (userId) {
+      // Only admin can add other users
+      if (group.created_by !== currentUserId) {
+        return res.status(403).json({ success: false, message: "Only admin can add other users" });
+      }
+      memberToAdd = userId;
+    } else {
+      // Regular user joining themselves
+      memberToAdd = currentUserId;
+    }
+
+    // Check if already a member
+    const existingMember = await prisma.group_member.findFirst({
+      where: { group_id: groupId, user_id: memberToAdd },
+    });
+
+    if (existingMember) {
+      return res.status(400).json({ success: false, message: "User already in the group" });
+    }
+
+    // Add member
+    const newMember = await prisma.group_member.create({
+      data: { group_id: groupId, user_id: memberToAdd, joined_at: new Date() },
+    });
+
+    return res.status(200).json({ success: true, data: newMember });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Failed to add member", error: error.message });
   }
 };
