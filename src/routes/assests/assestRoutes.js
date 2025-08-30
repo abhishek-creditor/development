@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {verifyToken , accessTo } = require('../../middleware/authMiddleware');
-const {createAsset, getAssets, createcategory, createOrganization, getOrganization, getCategory, deleteAsset, editasset, editCategory, editOrganization, deletecategory, deleteorganization} = require('../../controllers/asset/assetController');
+const {createAsset, getAssets, createcategory, createOrganization, getOrganization, getCategory, deleteAsset, editasset, editCategory, editOrganization, deletecategory, deleteorganization, SearchAssets} = require('../../controllers/asset/assetController');
 const {uploadAssetfiles} = require('../../middleware/uploadAsset');
 
 router.use(verifyToken);
@@ -20,6 +20,8 @@ router.put('/editorganization/:organizationid', editOrganization);
 
 router.delete('/deletecategory/:categoryid', deletecategory);
 router.delete('/deleteorganization/:organizationid', deleteorganization );
+
+router.post('/search', SearchAssets);
 
 
 module.exports = router;

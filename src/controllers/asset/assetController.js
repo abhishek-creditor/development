@@ -16,7 +16,8 @@ const {createAndStoreAsset,
        updateCategory,
        updateOrganization,
        removecategory,
-       removeOrganization } = require('../../dao/assets/assetsDao');
+       removeOrganization,
+       fetchQueryAssets } = require('../../dao/assets/assetsDao');
 
 const createAsset = async(req, res)=>{
     try{
@@ -245,6 +246,23 @@ const createAsset = async(req, res)=>{
     }
 
 
+    const SearchAssets = async(req, res)=>{
+        try{
+            let {query} = req.body;
+
+            if(!query){
+                return errorResponse(req, res, 500, "search field is empty" );
+            }
+
+            let fetchedassets = await fetchQueryAssets(query);
+            return successResponse(req, res, fetchedassets, 200, messages.ASSETS_SEARCHED);
+        }
+        catch(err){
+            console.log("error in global searching assets", err);
+            return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+        }
+    }
+
 module.exports = {
     createAsset,
     getAssets,
@@ -258,4 +276,5 @@ module.exports = {
     editOrganization, 
     deletecategory, 
     deleteorganization,
+    SearchAssets,
 }

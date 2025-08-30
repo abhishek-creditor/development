@@ -156,6 +156,7 @@ module.exports = {
   ASSET_CREATED_SUCESS : "Asset uploaded sucessfully",
   ASSETS_FETCHED_SUCESS : "Assets fetched sucessfully",
 
+  ASSETS_SEARCHED : "All searched assets are sent",
   ORGANIZATION_CREATED : "Organization created sucessfully" ,
   CATEGORY_CREATED : "Category created suceesfully",
   ORGANIZATIONS_FETCHED: "Organizations fetched sucessfully",

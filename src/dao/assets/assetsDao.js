@@ -217,6 +217,19 @@ const removeOrganization = async(organizationid)=>{
     return deletedorg;
 }
 
+const fetchQueryAssets = async(query)=>{
+    return await prisma.assets.findMany({
+        where : {
+            OR : [
+                {title : { contains : query , mode: 'insensitive' }},
+                {description : { contains : query , mode: 'insensitive'}},
+                {url : {contains : query , mode: 'insensitive' }}
+            ]
+        }
+    })
+}
+
+
 module.exports = {
     createAndStoreAsset,
     fetchOrganization,
@@ -233,5 +246,6 @@ module.exports = {
     updateCategory,
     updateOrganization,
     removecategory,
-    removeOrganization
+    removeOrganization,
+    fetchQueryAssets,
 }
