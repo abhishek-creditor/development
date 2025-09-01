@@ -51,9 +51,9 @@ const notificationRoutes = require('./routes/notifications/notificationsRoutes')
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: "*",
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    // credentials: true,
+    credentials: true,
   }
 })
 app.use(express.json());
@@ -62,7 +62,7 @@ app.use(
   cors({
     origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    // credentials: true,
+    credentials: true,
   })
 );
 
