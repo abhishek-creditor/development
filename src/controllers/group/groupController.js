@@ -9,7 +9,7 @@ const {
 
 } = require("../../utils/s3Utils");
 
-// GROUP
+// GROUP - EXISTING FUNCTIONALITY (UNIVERSAL GROUPS)
 exports.createGroup = async (req, res) => {
   try {
     const { name, description } = req.body
@@ -23,13 +23,108 @@ exports.createGroup = async (req, res) => {
         name,
         description,
         created_by: req.user.id,
+        group_type: 'UNIVERSAL' // Explicitly set as universal
       },
     });
 
-    return successResponse(req, res, group, 201, "Group created successfully");
+    // Automatically add creator as member
+    await prisma.group_member.create({
+      data: {
+        group_id: group.id,
+        user_id: req.user.id,
+        role: 'ADMIN'
+      }
+    });
+
+    return successResponse(req, res, group, 201, "Universal group created successfully");
   } catch (err) {
     console.error("CreateGroup Error:", err);
     return errorResponse(req, res, 500, "Failed to create group");
+  }
+};
+
+// CREATE COURSE GROUP - NEW FUNCTIONALITY
+exports.createCourseGroup = async (req, res) => {
+  try {
+    const { name, description, course_id } = req.body;
+    const userId = req.user.id;
+
+    if (!name || !course_id) {
+      return errorResponse(req, res, 400, "Group name and course ID are required");
+    }
+
+    // Check if course exists
+    const course = await prisma.courses.findUnique({
+      where: { id: course_id }
+    });
+
+    if (!course) {
+      return errorResponse(req, res, 404, "Course not found");
+    }
+
+    // Check if user has access to the course (either as student, instructor, or admin)
+    const courseAccess = await prisma.user_course_access.findFirst({
+      where: { 
+        user_id: userId, 
+        course_id: course_id 
+      }
+    });
+
+    const isInstructor = await prisma.course_instructors.findFirst({
+      where: { 
+        user_id: userId, 
+        course_id: course_id 
+      }
+    });
+
+    const isAdmin = await prisma.course_admins.findFirst({
+      where: { 
+        user_id: userId, 
+        course_id: course_id 
+      }
+    });
+
+    if (!courseAccess && !isInstructor && !isAdmin) {
+      return errorResponse(req, res, 403, "You don't have access to this course");
+    }
+
+    // Check if group with same name already exists for this course
+    const existingGroup = await prisma.groups.findFirst({
+      where: {
+        name: name,
+        course_id: course_id,
+        group_type: 'COURSE'
+      }
+    });
+
+    if (existingGroup) {
+      return errorResponse(req, res, 400, "A group with this name already exists for this course");
+    }
+
+    // Create the course group
+    const group = await groupDao.createCourseGroup({
+      name,
+      description,
+      course_id,
+      created_by: userId,
+    });
+
+    // Automatically add the creator as a member with ADMIN role
+    await prisma.group_member.create({
+      data: {
+        group_id: group.id,
+        user_id: userId,
+        role: 'ADMIN'
+      }
+    });
+
+    // Get the created group with members and course info
+    const groupWithDetails = await groupDao.getGroupById(group.id);
+
+    return successResponse(req, res, groupWithDetails, 201, "Course group created successfully");
+  } catch (err) {
+    console.error("CreateCourseGroup Error:", err);
+    return errorResponse(req, res, 500, "Failed to create course group");
   }
 };
 
@@ -40,6 +135,128 @@ exports.getGroups = async (req, res) => {
     return successResponse(req, res, groups, 200, "Groups fetched successfully");
   } catch (err) {
     return errorResponse(req, res, 500, err.message);
+  }
+};
+
+// GET COURSE GROUPS - NEW FUNCTIONALITY
+exports.getCourseGroups = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const userId = req.user.id;
+
+    // Check if course exists
+    const course = await prisma.courses.findUnique({
+      where: { id: courseId }
+    });
+
+    if (!course) {
+      return errorResponse(req, res, 404, "Course not found");
+    }
+
+    // Check if user has access to the course
+    const courseAccess = await prisma.user_course_access.findFirst({
+      where: { 
+        user_id: userId, 
+        course_id: courseId 
+      }
+    });
+
+    if (!courseAccess) {
+      return errorResponse(req, res, 403, "You don't have access to this course");
+    }
+
+    // Get all course groups
+    const groups = await groupDao.getCourseGroups(courseId);
+
+    return successResponse(req, res, groups, 200, "Course groups fetched successfully");
+  } catch (err) {
+    console.error("GetCourseGroups Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch course groups");
+  }
+};
+
+// GET USER'S COURSE GROUPS - NEW FUNCTIONALITY
+exports.getUserCourseGroups = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const userId = req.user.id;
+
+    // Check if course exists
+    const course = await prisma.courses.findUnique({
+      where: { id: courseId }
+    });
+
+    if (!course) {
+      return errorResponse(req, res, 404, "Course not found");
+    }
+
+    // Check if user has access to the course
+    const courseAccess = await prisma.user_course_access.findFirst({
+      where: { 
+        user_id: userId, 
+        course_id: courseId 
+      }
+    });
+
+    if (!courseAccess) {
+      return errorResponse(req, res, 403, "You don't have access to this course");
+    }
+
+    // Get groups where user is a member
+    const groups = await groupDao.getUserCourseGroups(userId, courseId);
+
+    return successResponse(req, res, groups, 200, "User course groups fetched successfully");
+  } catch (err) {
+    console.error("GetUserCourseGroups Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch user course groups");
+  }
+};
+
+// GET GROUPS BY TYPE - NEW FUNCTIONALITY
+exports.getGroupsByType = async (req, res) => {
+  try {
+    const { type } = req.params;
+    const userId = req.user.id;
+
+    if (!['UNIVERSAL', 'COURSE'].includes(type)) {
+      return errorResponse(req, res, 400, "Invalid group type. Must be UNIVERSAL or COURSE");
+    }
+
+    let groups;
+    if (type === 'COURSE') {
+      // For course groups, only show groups from courses user has access to
+      const userCourses = await prisma.user_course_access.findMany({
+        where: { user_id: userId },
+        select: { course_id: true }
+      });
+
+      const courseIds = userCourses.map(uc => uc.course_id);
+      
+      groups = await prisma.groups.findMany({
+        where: { 
+          group_type: 'COURSE',
+          course_id: { in: courseIds }
+        },
+        include: { 
+          members: true,
+          course: {
+            select: {
+              id: true,
+              title: true,
+              thumbnail: true
+            }
+          }
+        }
+      });
+    } else {
+      // Universal groups
+      groups = await groupDao.getGroupsByType(type);
+    }
+
+    return successResponse(req, res, groups, 200, `${type} groups fetched successfully`);
+  } catch (err) {
+    console.error("GetGroupsByType Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch groups by type");
   }
 };
 
@@ -81,16 +298,14 @@ exports.getGroupMembers = async (req, res) => {
 };
 
 // SEND GROUP MESSAGE
-// SEND GROUP MESSAGE
 exports.sendGroupMessage = async (req, res) => {
   try {
     const { groupId } = req.params;
-    let { content, type = 'TEXT' } = req.body;
+    const { content, type = 'TEXT' } = req.body;
     const userId = req.user.id;
 
-    // At least one (content or file) is required
-    if (!content && !req.file) {
-      return errorResponse(req, res, 400, "Message content or file is required");
+    if (!content) {
+      return errorResponse(req, res, 400, "Message content is required");
     }
 
     // Check if user is member of the group
@@ -104,7 +319,7 @@ exports.sendGroupMessage = async (req, res) => {
 
     let mimeType = null;
     if (req.file) {
-      // Upload media file to S3
+      // Upload media file
       const key = generateProfilePictureFileName(
         userId,
         groupId,
@@ -121,8 +336,7 @@ exports.sendGroupMessage = async (req, res) => {
       };
 
       const result = await s3.upload(params).promise();
-
-      // Replace content with uploaded file URL
+      // Update content with file URL
       content = result.Location;
       mimeType = req.file.mimetype;
     }
@@ -132,8 +346,8 @@ exports.sendGroupMessage = async (req, res) => {
       data: {
         group_id: groupId,
         sender_id: userId,
-        content,
-        type,
+        content: content,
+        type: type,
         mime_type: mimeType,
         timeStamp: new Date()
       },
@@ -155,7 +369,6 @@ exports.sendGroupMessage = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to send message");
   }
 };
-
 
 // GET GROUP MESSAGES
 exports.getGroupMessages = async (req, res) => {
@@ -319,6 +532,7 @@ exports.addLike = async (req, res) => {
   }
 };
 
+// ADD MEMBER
 exports.addMember = async (req, res) => {
   try {
     const { groupId } = req.params;
