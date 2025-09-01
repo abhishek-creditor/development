@@ -5,9 +5,12 @@ const path = require('path');
 const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
+
 require("dotenv").config();
 const bodyParser = require("body-parser");
 const paymentController = require("./controllers/payment/paymentController");
+require("./cron/notificationCron");
+
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
@@ -17,8 +20,8 @@ const authRoutes = require("./routes/auth/auth.routes");
 const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
-const lessonRoutes = require('./routes/lesson/lessonRoutes');
 const ticketRoutes = require("./routes/supportTicket/supprtTicektRoutes");
+const lessonRoutes = require('./routes/lesson/lessonRoutes');
 const courseRoutes = require("./routes/admin/adminRoutes");
 const quizzes = require("./routes/Quiz/QuizRoutes");
 const fileUpload = require("express-fileupload");
@@ -32,6 +35,7 @@ const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
+const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
 
 const orderRoutes = require('./routes/payment/orderRoutes');
 const paymentRoutes = require('./routes/payment/paymentRoutes');
@@ -40,8 +44,10 @@ const paymentRoutes = require('./routes/payment/paymentRoutes');
 const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
-
 const scormRoutes = require("./routes/scorm/scormRoutes")
+// Notifications routes
+const notificationRoutes = require('./routes/notifications/notificationsRoutes');
+
 
 //group routes
 //const groupRoutes = require('./routes/Groups/groupRoutes');
@@ -49,13 +55,9 @@ const scormRoutes = require("./routes/scorm/scormRoutes")
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: [
-      "http://localhost:8080",
-      "http://localhost:3000",
-      "https://lmsathena.com"
-    ],
+    origin: "*",
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    credentials: true,
+    // credentials: true,
   }
 })
 //test
@@ -74,11 +76,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com"],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    credentials: true,
+    // credentials: true,
   })
 );
+
+app.use(cookieParser());
 
 
 app.use(
@@ -113,7 +117,7 @@ app.use("/api/payment/order",orderRoutes);
 app.use("/api/payment",paymentRoutes);
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
-//assignment routes
+app.use('/api/lessoncontent', lessonContentRoutes)
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
 
@@ -136,14 +140,19 @@ app.use("/calendar/events", eventRoutes);
 app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
+// Notifications routes
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);
+// Notifications routes
+app.use('/api/notifications', notificationRoutes);
+
+app.use('/api/instructor', instructorRoutes);
+require('./cron/jobs/refreshCron');
 
 //group routes
 //app.use('/api/groups', groupRoutes);
 
 
-app.use('/api/instructor', instructorRoutes);
-require('./cron/jobs/refreshCron');
 
 (async function initialize() {
   try {
@@ -161,15 +170,15 @@ server.listen(PORT, () => {
 async function shutdown() {
   console.log("\n Shutting down...");
   try {
-    await prisma.$disconnect();   //  Close all DB connections (idle + active)
+    await prisma.$disconnect();   
     console.log(" Database disconnected.");
   } catch (err) {
     console.error("Error during disconnection:", err.message);
   } finally {
-    process.exit(0);  // Exit process only after cleanup
+    process.exit(0);  
   }
 }
 
-// Listen for termination signals
-process.on("SIGINT", shutdown);   // e.g. CTRL+C
-process.on("SIGTERM", shutdown);  // e.g. docker stop / kubernetes pod stop
+
+process.on("SIGINT", shutdown);  
+process.on("SIGTERM", shutdown); 

@@ -143,7 +143,15 @@ module.exports = {
   DELETED_COURSE: "The course deleted successfully",
   DATA_FETCHED_SUCCESSFULLY:"Data fetched successfully",
   PAYMENT_STATUS_POSTED:"Payment status posted successfully",
+  USERS_UPDATED_TO_ADMIN: "Users updated to admin successfully.",
   FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
+  QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
+
+
+
+  NOTIFICATIONS_FETCHED: "All notifications fetched successfully.",
+  NOTIFICATIONS_MARKED_READ: "All notifications marked as read.",
+  NOTIFICATION_CREATED: "Notification created successfully.",
 
   
 
@@ -283,6 +291,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  NEED_RESPONSE_FOR_SUBMITTING:"You must submit at least one response before submitting the debate.",
  SCORM_ALREADY_EXITS: "The scorm for this module already exits",
 
+
  COURSE_ID_REQUIRED: "Course ID is required",
    
 
@@ -300,6 +309,8 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  INVALID_DATE_FORMAT:"Invalid endDate format",
  NO_ORDER_FOUND:"No order found",
  
+  USER_ALREADY_ADMIN: "All users are already admins.",
+  FAILED_TO_FETCH_QUIZ: 'Failed to fetch quiz.',
 
 
   // Validation messages
