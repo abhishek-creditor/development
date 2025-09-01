@@ -6,6 +6,8 @@ const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
 require("dotenv").config();
+const bodyParser = require("body-parser");
+const paymentController = require("./controllers/payment/paymentController");
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
@@ -31,7 +33,8 @@ const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
 
-const paymentRoutes = require('./routes/payment/orderRoutes');
+const orderRoutes = require('./routes/payment/orderRoutes');
+const paymentRoutes = require('./routes/payment/paymentRoutes');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -55,7 +58,12 @@ const io = socketIo(server, {
     credentials: true,
   }
 })
-
+//test
+app.post(
+  "/api/payment/webhook",
+  bodyParser.raw({ type: "application/json" }),
+  paymentController.handleStripeWebhook
+);
 
 
 app.use(express.json());
@@ -101,8 +109,8 @@ app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
+app.use("/api/payment/order",orderRoutes);
 app.use("/api/payment",paymentRoutes);
-
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
 //assignment routes
@@ -150,3 +158,18 @@ server.listen(PORT, () => {
     process.exit(1);
   }
 })();
+async function shutdown() {
+  console.log("\n Shutting down...");
+  try {
+    await prisma.$disconnect();   //  Close all DB connections (idle + active)
+    console.log(" Database disconnected.");
+  } catch (err) {
+    console.error("Error during disconnection:", err.message);
+  } finally {
+    process.exit(0);  // Exit process only after cleanup
+  }
+}
+
+// Listen for termination signals
+process.on("SIGINT", shutdown);   // e.g. CTRL+C
+process.on("SIGTERM", shutdown);  // e.g. docker stop / kubernetes pod stop

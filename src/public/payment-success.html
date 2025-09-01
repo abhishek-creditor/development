@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Payment Success</title>
+</head>
+<body>
+  <h2> Payment Successful</h2>
+  <p>Thank you! Your payment has been completed.</p>
+  <p>You can now access your purchased course/module.</p>
+  <a href="/">Go back to Home</a>
+
+  <script>
+    // Capture session_id from Stripe redirect
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get("session_id");
+    console.log("Stripe session:", sessionId);
+
+    // OPTIONAL: Call backend API to confirm details if needed
+    // fetch(`/api/payment/session/${sessionId}`)
+    //   .then(res => res.json())
+    //   .then(data => console.log("Payment details:", data));
+  </script>
+</body>
+</html>

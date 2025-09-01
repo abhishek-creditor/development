@@ -8,6 +8,6 @@ const router = express.Router();
 router.post("/create-checkout-session", paymentController.createCheckoutSession);
 
 // Stripe webhook (must use raw body parser)
-router.post("/webhook", bodyParser.raw({ type: "application/json" }), paymentController.handleStripeWebhook);
+// router.post("/webhook", bodyParser.raw({ type: "application/json" }), paymentController.handleStripeWebhook);
 
 module.exports = router;
