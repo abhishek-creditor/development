@@ -256,6 +256,7 @@ model courses {
   event               event[]
   user_module_access  user_module_access[]
   user_course_progress user_course_progress[]
+  groups               groups[]
 
   @@index([instructor_id])
   @@index([course_status])
@@ -612,6 +613,9 @@ model groups {
   createdAt   DateTime @default(now())
   createdBy   String?  @db.VarChar(150)
   updatedBy   String?  @db.VarChar(150)
+  group_type  GroupType @default(UNIVERSAL)
+  course_id   String?
+  course      courses?  @relation(fields: [course_id], references: [id])
 
   members   group_member[]
   post      group_post[]
@@ -1298,4 +1302,9 @@ enum CourseLevel {
 enum CatalogCategory {
   STARTER
   PREMIUM
+}
+
+enum GroupType {
+  UNIVERSAL
+  COURSE
 }
