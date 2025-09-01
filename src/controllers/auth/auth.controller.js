@@ -178,10 +178,10 @@ const verifyOtp = async (req, res) => {
     });
 
     const accessPayload = {
-      id: existingUser.id,
-      email: existingUser.email,
-      first_name: existingUser.first_name,
-      last_name: existingUser.last_name,
+      id: newUser.id,
+      email: newUser.email,
+      first_name: newUser.first_name,
+      last_name: newUser.last_name,
     };
 
     const accessToken = await generateAccessToken(accessPayload);
