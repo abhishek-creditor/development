@@ -95,6 +95,7 @@ const createLessonBlock = async(lessonid, templateid, blocktypeid , order)=>{
       })
 }
 
+
 const updateLessonBlock = async(lessonblockid, custom_data, order)=>{
       return await prisma.lesson_blocks.update({
             where : {
@@ -126,13 +127,11 @@ const submitlesson = async(lessonid)=>{
       })
 }
 
-const fetchAllLessonTemplates = async()=>{
 
-}
 
 
 
 module.exports = {fetchAllLessons, fetchLesson , updateLesson, 
       deleteLesson,fetchLessonContent, createlesson, 
       fetchBlockTypes, fetchBlockTemplates, fetchIndividualTemplate, 
-      createLessonBlock, updateLessonBlock,deleteLessonBlock, submitlesson, fetchAllLessonTemplates};
+      createLessonBlock, updateLessonBlock,deleteLessonBlock, submitlesson,};

@@ -15,6 +15,8 @@ const getUserProfile = async (req, res) => {
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
+    user.last_login = user.activity_log[0].createdAt;    
+
     return successResponse(req, res, user, 200, messages.PROFILE_FETCH);
   } catch (error) {
     return errorResponse(req, res, 500, `Error fetching user profile: ${error.message}`);
@@ -35,7 +37,7 @@ const getAllUsers = async (req, res) => {
 const updateUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { first_name, last_name, phone, location, bio, timezone, facebook, linkedin } = req.body;
+    const { first_name, last_name, phone, location, bio, timezone, gender, facebook, linkedin } = req.body;
 
     // Check if user exists
     const userExist = await findUserById(userId);
@@ -51,6 +53,7 @@ const updateUserProfile = async (req, res) => {
     if (location) updates.location = location;
     if (bio) updates.bio = bio;
     if (timezone) updates.timezone = timezone;
+    if (gender) updates.gender = gender; 
     if (facebook || linkedin) {
         updates.social_handles = {}; 
     if (facebook) updates.social_handles.facebook = facebook;

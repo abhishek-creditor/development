@@ -43,7 +43,52 @@ async function getUserById(userId) {
     }
 }
 
+
+
+const convertUsersOrInstructorsToAdmin = async (userIds) => {
+  try {
+    const users = await prisma.user_roles.findMany({
+      where: { user_id: { in: userIds } },
+      select: {
+        user_id: true,
+        role: true,
+        user: { select: { email: true } } 
+      }
+    });
+    const alreadyAdmins = [];
+    const toBeUpdated = [];
+    users.forEach(user => {
+      if (user.role === 'admin') {
+        alreadyAdmins.push(user.user.email);
+      } else {
+        toBeUpdated.push(user.user_id);
+      }
+    });
+    let updateCount = 0;
+    if (toBeUpdated.length > 0) {
+      const updated = await prisma.user_roles.updateMany({
+        where: { user_id: { in: toBeUpdated } },
+        data: { role: 'admin' }
+      });
+      updateCount = updated.count;
+    }
+    const messages = users.map(user => {
+      if (user.role === 'admin') {
+        return `${user.user.email} is already an admin.`;
+      } else {
+        return `${user.user.email} converted to admin.`;
+      }
+    });
+    return { count: updateCount, messages, allAlreadyAdmins: toBeUpdated.length === 0 };
+  } catch (error) {
+    console.error("DAO Error in converting to admin:", error);
+    throw error;
+  }
+};
+
+
 module.exports = { 
     updateUserPassword,
-    getUserById 
+    getUserById,
+    convertUsersOrInstructorsToAdmin
 };
