@@ -9,8 +9,6 @@ const createContentController = async (req, res) => {
 
      const lessonExist = await fetchLesson(lesson_id);
 
-    //  console.log(lessonExist, "CHECKNING LESSON ")
-
      if(!lessonExist) return errorResponse(req, res, 404, 'Lesson not found');
 
      const data = await createLessonContent(lesson_id, content);
@@ -18,7 +16,7 @@ const createContentController = async (req, res) => {
      return successResponse(req, res, data, 200, 'Lesson Content created successfully')
     }
     catch(error){
-        console.log(error)
+        // console.log(error)
         return errorResponse(req, res, 500, 'Error on creating content controller')
     }
 };
