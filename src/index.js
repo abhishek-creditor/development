@@ -5,6 +5,7 @@ const path = require('path');
 const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
+
 require("dotenv").config();
 require("./cron/notificationCron");
 
@@ -38,7 +39,6 @@ const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
 const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
-
 const scormRoutes = require("./routes/scorm/scormRoutes")
 const assetRoutes = require("./routes/assests/assestRoutes");
 // Notifications routes
@@ -122,6 +122,8 @@ app.use("/calendar/events", eventRoutes);
 app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
+// Notifications routes
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);
 // Notifications routes
 app.use('/api/notifications', notificationRoutes);
@@ -149,19 +151,18 @@ server.listen(PORT, () => {
     process.exit(1);
   }
 })();
-
 async function shutdown() {
   console.log("\n Shutting down...");
   try {
-    await prisma.$disconnect();   //  Close all DB connections (idle + active)
+    await prisma.$disconnect();   
     console.log(" Database disconnected.");
   } catch (err) {
     console.error("Error during disconnection:", err.message);
   } finally {
-    process.exit(0);  // Exit process only after cleanup
+    process.exit(0);  
   }
 }
 
-// Listen for termination signals
-process.on("SIGINT", shutdown);   // e.g. CTRL+C
-process.on("SIGTERM", shutdown);  // e.g. docker stop / kubernetes pod stop
+
+process.on("SIGINT", shutdown);  
+process.on("SIGTERM", shutdown); 
