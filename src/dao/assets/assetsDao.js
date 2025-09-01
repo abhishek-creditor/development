@@ -1,7 +1,7 @@
 const prisma = require('../../config/prismaClient');
 const {extractS3KeyFromUrl, deleteFromS3} = require('../../utils/s3Utils');
 
-const createAndStoreAsset = async(title, description, category_id, AssetUrl, userId, filesize)=>{
+const createAndStoreAsset = async(title, description, category_id, AssetUrl, userId, filesize, file_type)=>{
     return await prisma.assets.create({
         data : {
             title : title,
@@ -9,7 +9,8 @@ const createAndStoreAsset = async(title, description, category_id, AssetUrl, use
             category_id : category_id,
             url : AssetUrl,
             uploaded_by: userId,
-            file_size : filesize
+            file_size : filesize,
+            file_type : file_type,
         }
     })
 }

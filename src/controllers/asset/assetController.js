@@ -23,7 +23,7 @@ const createAsset = async(req, res)=>{
     try{
         const userId = req.user.id;
         const file = req.file;
-        let {title, description, category_id } = req.body;
+        let {title, description, category_id , file_type } = req.body;
         const filesize = req.file.size;
 
         if(!file){
@@ -47,7 +47,7 @@ const createAsset = async(req, res)=>{
          let AssetUrl = uploadedAsset.Location;
 
 
-         let createdAsset = await createAndStoreAsset(title, description, category_id, AssetUrl, userId, filesize);
+         let createdAsset = await createAndStoreAsset(title, description, category_id, AssetUrl, userId, filesize, file_type);
          return successResponse(req, res , createdAsset , 200, messages.ASSET_CREATED_SUCESS );
     }
     catch(err){
