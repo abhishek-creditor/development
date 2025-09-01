@@ -38,6 +38,7 @@ const participantRoutes = require("./routes/calendar/participants/participants.r
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 
 const scormRoutes = require("./routes/scorm/scormRoutes")
+const scorm = require("./routes/scorm/scorm")
 
 //group routes
 //const groupRoutes = require('./routes/Groups/groupRoutes');
@@ -73,6 +74,7 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
+app.use("/src", express.static(path.join(__dirname, "src")));
 
 require("./config/passport")(passport);
 
@@ -109,6 +111,8 @@ app.use("/api/chatbot",  chatbotRoutes);
 
 app.use("/api/scorm",scormRoutes);
 app.use('/scorm', scormRoutes);
+
+app.use("/api/scorm_upload",scorm);
 
 
 // calendar routes

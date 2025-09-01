@@ -39,6 +39,7 @@ const resourceUpload = multer({
   fileFilter: lessonResource,
 }).single("resource");
 
+
 module.exports ={
   scormUpload,resourceUpload,
 };
