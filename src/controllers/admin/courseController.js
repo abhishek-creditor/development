@@ -364,15 +364,11 @@ module.exports.getAllCoursesController = async (req, res) => {
       }
      }
 
-     // Generate cache key based on filters
      const cacheKey = generateAllCoursesCacheKey(filters);
-     console.log(cacheKey, 'CACHE KEY')
 
-     // Check Redis cache first
      const cachedCourses = await getCache(cacheKey);
      if (cachedCourses) {
        console.log('Cache hit for all courses with filters:', filters);
-       console.log(cachedCourses, 'CACHED COURSES')
        return successResponse(req, res, cachedCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
      }
 
