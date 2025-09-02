@@ -223,7 +223,7 @@ const getUserCourses = async (userId) => {
         // },
       });
     
-      console.log(`User courses - ${userCourses}`)
+      // console.log(`User courses - ${userCourses}`)
       return userCourses;
     }
     catch(err){
