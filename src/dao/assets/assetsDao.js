@@ -16,21 +16,6 @@ const createAndStoreAsset = async(title, description, category_id, AssetUrl, use
 }
 
 
-const fetchOrganization = async(organization_id) => {
-    return await prisma.organizations.findUnique({
-        where : {
-            id : organization_id
-        }
-    })
-}
-
-const fetchCategory = async(category_id)=>{
-    return await prisma.asset_category.findUnique({
-        where : {
-            id : category_id
-        }
-    })
-}
 
 const fetchAllOrganizations = async() => {
     return await prisma.organizations.findMany();
@@ -233,8 +218,6 @@ const fetchQueryAssets = async(query)=>{
 
 module.exports = {
     createAndStoreAsset,
-    fetchOrganization,
-    fetchCategory,
     fetchAllCategories,
     fetchAllOrganizations,
     fetchAssets,

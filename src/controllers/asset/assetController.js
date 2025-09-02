@@ -2,8 +2,6 @@ const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { uploadToS3 } = require('../../utils/assetsAws');
 const {createAndStoreAsset, 
-       fetchOrganization, 
-       fetchCategory,
        fetchAllCategories,
        fetchAllOrganizations, 
        fetchAssets,
@@ -19,12 +17,24 @@ const {createAndStoreAsset,
        removeOrganization,
        fetchQueryAssets } = require('../../dao/assets/assetsDao');
 
+
+const {
+    AssetSchema,
+    getAssetSchema,
+    updateAsssetSchema,
+    organizationSchema,
+    categorySchema,
+    querySchema, } = require('../../validator/assetValidate');       
+
 const createAsset = async(req, res)=>{
     try{
         const userId = req.user.id;
         const file = req.file;
-        let {title, description, category_id , file_type } = req.body;
         const filesize = req.file.size;
+        const { error, value } = AssetSchema.validate(req.body);
+        if (error) return errorResponse(req, res, 400, error.details[0].message);
+
+        let {title, description, category_id , file_type } = value;
 
         if(!file){
             return errorResponse(req, res, 500, "file is not added completely");
@@ -58,11 +68,18 @@ const createAsset = async(req, res)=>{
 
     const getAssets = async(req, res)=>{
          try{
-            let {organization_id , category_id } = req.body;
-
+            const { error, value } = getAssetSchema.validate(req.body);
+             if (error) return errorResponse(req, res, 400, error.details[0].message);
+            
+            let {organization_id , category_id } = value;
+            
             if(organization_id ==  "Global"){
                 const gloabalAssets = await fetchGlobalAssets();
                 return successResponse(req, res, gloabalAssets, 200, messages.ASSETS_FETCHED_SUCESS);
+            }
+
+            if(!category_id) {
+                return errorResponse(req, res, 400, "category_id is required");
             }
 
             if(category_id == "All"){
@@ -82,12 +99,12 @@ const createAsset = async(req, res)=>{
 
     const createOrganization = async(req, res)=>{
         try{
-            let {name , description} = req.body;
+            const { error, value } = organizationSchema.validate(req.body);
+            if (error) return errorResponse(req, res, 400, error.details[0].message);
+
+            let {name , description} = value;
             let userId = req.user.id;
 
-            if(!name){
-                return errorResponse(req, res, 500 , "organization name is not valid");
-            }
 
             let createdOrganization = await createAndStoreOrganization(name , description, userId);
             return successResponse(req, res, createdOrganization , 200 , messages.ORGANIZATION_CREATED);
@@ -100,12 +117,11 @@ const createAsset = async(req, res)=>{
 
     const createcategory = async(req, res)=>{
         try{
-            let {name, organization_id} = req.body;
+            const { error, value } = categorySchema.validate(req.body);
+            if (error) return errorResponse(req, res, 400, error.details[0].message);
+
+            let {name, organization_id} = value;
             let userId = req.user.id;
-            
-            if(!name){
-                return errorResponse(req, res, 500 , "Category name is not valid");
-            }
 
             const createdCategory = createAndStoreCategory(name, userId, organization_id);
             return successResponse(req, res, createdCategory, 200,  messages.CATEGORY_CREATED);
@@ -158,7 +174,10 @@ const createAsset = async(req, res)=>{
     const editasset = async(req, res)=>{
         try{
             let assetid =  req.params.assetid;
-            let {title, description} = req.body;
+            const { error, value } = updateAsssetSchema.validate(req.body);
+            if (error) return errorResponse(req, res, 400, error.details[0].message);
+
+            let {title, description} = value;
 
             if(!assetid){
             return errorResponse(req, res, 500, "asset id is not valid");
@@ -195,7 +214,10 @@ const createAsset = async(req, res)=>{
     const editOrganization = async(req, res)=>{
         try{
             let organizationid = req.params.organizationid;
-            let {name , description} =req.body;
+            const { error, value } = organizationSchema.validate(req.body);
+            if (error) return errorResponse(req, res, 400, error.details[0].message);
+
+            let {name , description} = value;
 
             if(!organizationid){
             return errorResponse(req, res, 500, "organization id is not valid");
@@ -248,11 +270,9 @@ const createAsset = async(req, res)=>{
 
     const SearchAssets = async(req, res)=>{
         try{
-            let {query} = req.body;
-
-            if(!query){
-                return errorResponse(req, res, 500, "search field is empty" );
-            }
+            const {error , value} = querySchema.validate(req.body);
+            if(error) return errorResponse(req, res, 400, error.details[0].message )
+            let {query} = value;
 
             let fetchedassets = await fetchQueryAssets(query);
             return successResponse(req, res, fetchedassets, 200, messages.ASSETS_SEARCHED);
