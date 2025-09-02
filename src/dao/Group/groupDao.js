@@ -108,3 +108,6 @@ exports.addLike = (data) => {
     data,
   });
 };
+exports.deleteGroup = (groupId) => prisma.groups.delete({
+  where: { id: groupId }
+});

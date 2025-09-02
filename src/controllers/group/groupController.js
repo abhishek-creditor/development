@@ -411,6 +411,34 @@ exports.getGroupMessages = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to fetch messages");
   }
 };
+exports.deleteGroup = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const userId = req.user.id;
+
+    // Check if group exists
+    const group = await prisma.groups.findUnique({
+      where: { id: groupId }
+    });
+
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+
+    // Check if user is the group creator (admin)
+    if (group.created_by !== userId) {
+      return errorResponse(req, res, 403, "Only group admin can delete the group");
+    }
+
+    // Delete the group (cascade will handle related records)
+    await groupDao.deleteGroup(groupId);
+
+    return successResponse(req, res, null, 200, "Group deleted successfully");
+  } catch (err) {
+    console.error("DeleteGroup Error:", err);
+    return errorResponse(req, res, 500, "Failed to delete group");
+  }
+};
 
 // DELETE GROUP MESSAGE
 exports.deleteGroupMessage = async (req, res) => {

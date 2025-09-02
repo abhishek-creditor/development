@@ -9,6 +9,7 @@ router.post("/course", verifyToken, groupCtrl.createCourseGroup); // Course grou
 router.get("/", verifyToken, groupCtrl.getGroups); // All groups
 router.get("/type/:type", verifyToken, groupCtrl.getGroupsByType); // Groups by type (UNIVERSAL/COURSE)
 router.get("/:id", verifyToken, groupCtrl.getGroupById); // Get specific group
+router.delete("/:groupId", verifyToken, groupCtrl.deleteGroup);
 
 // Course Groups - NEW FUNCTIONALITY
 router.get("/course/:courseId", verifyToken, groupCtrl.getCourseGroups); // Get all groups for a specific course
