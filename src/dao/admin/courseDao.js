@@ -255,6 +255,11 @@ const getAllCourses = async (filters) => {
       orderBy: {
         created_at: 'desc',
       },
+       include: {
+      _count: {
+        select: { modules: true } 
+      }
+    }
     });
 
     return courses;
