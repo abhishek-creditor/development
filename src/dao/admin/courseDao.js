@@ -218,6 +218,11 @@ const getUserCourses = async (userId) => {
           },
           course_status : 'PUBLISHED',
         },
+           include: {
+      _count: {
+        select: { modules: true } 
+      }
+    }
         // include: {
         //   user_course_access: true,
         // },
