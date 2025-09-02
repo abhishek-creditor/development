@@ -50,7 +50,7 @@ exports.createCourseGroup = async (req, res) => {
     const userId = req.user.id;
 
     if (!name || !course_id) {
-      return errorResponse(req, res, 400, "Group name and course ID are required");
+      return errorResponse(req, res, 400,"Group name and course ID are required");
     }
 
     // Check if course exists
@@ -605,5 +605,65 @@ exports.addMember = async (req, res) => {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ success: false, message: "Failed to add member", error: error.message });
+  }
+};
+exports.makeGroupAdmin = async (req, res) => {
+  try {
+    const { groupId, userId } = req.body;
+    const requesterId = req.user.id; // logged-in user
+
+    // Check if requester is already an admin
+    const requester = await prisma.group_member.findFirst({
+      where: {
+        group_id: groupId,
+        user_id: requesterId,
+        role: "ADMIN"
+      }
+    });
+
+    if (!requester) {
+      return res.status(403).json({
+        success: false,
+        errorMessage: "Only admins can promote others"
+      });
+    }
+
+    // Update user role to ADMIN
+    const updated = await prisma.group_member.updateMany({
+      where: {
+        group_id: groupId,
+        user_id: userId
+      },
+      data: { role: "ADMIN" }
+    });
+
+    return res.json({
+      success: true,
+      message: "User promoted to admin",
+      data: updated
+    });
+  } catch (err) {
+    console.error("MakeAdmin Error:", err);
+    res.status(500).json({
+      success: false,
+      errorMessage: "Failed to promote user"
+    });
+  }
+};
+// Fetch admins of a group
+exports.getGroupAdmins = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const admins = await groupDao.getGroupAdmins(groupId);
+
+    return res.json({
+      success: true,
+      admins
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      errorMessage: error.message
+    });
   }
 };

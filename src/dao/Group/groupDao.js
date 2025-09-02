@@ -1,6 +1,3 @@
-const { PrismaClient } = require("@prisma/client");
-const prisma = new PrismaClient();
-
 // GROUP
 exports.createGroup = (data) => prisma.groups.create({ data });
 exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
@@ -15,6 +12,67 @@ exports.getGroupById = async (id) => {
   });
 }
 exports.addMember = (data) => prisma.group_member.create({ data });
+
+// COURSE GROUPS - NEW FUNCTIONALITY
+exports.createCourseGroup = (data) => prisma.groups.create({ 
+  data: {
+    ...data,
+    group_type: 'COURSE'
+  }
+});
+
+exports.getCourseGroups = (courseId) => prisma.groups.findMany({
+  where: { 
+    course_id: courseId,
+    group_type: 'COURSE'
+  },
+  include: { 
+    members: true,
+    course: {
+      select: {
+        id: true,
+        title: true,
+        thumbnail: true
+      }
+    }
+  }
+});
+
+exports.getGroupsByType = (type) => prisma.groups.findMany({
+  where: { group_type: type },
+  include: { 
+    members: true,
+    course: type === 'COURSE' ? {
+      select: {
+        id: true,
+        title: true,
+        thumbnail: true
+      }
+    } : false
+  }
+});
+
+exports.getUserCourseGroups = (userId, courseId) => prisma.groups.findMany({
+  where: { 
+    course_id: courseId,
+    group_type: 'COURSE',
+    members: {
+      some: {
+        user_id: userId
+      }
+    }
+  },
+  include: { 
+    members: true,
+    course: {
+      select: {
+        id: true,
+        title: true,
+        thumbnail: true
+      }
+    }
+  }
+});
 
 // GROUP MEMBERS
 exports.getGroupMembers = (groupId) => prisma.group_member.findMany({
@@ -111,3 +169,15 @@ exports.addLike = (data) => {
 exports.deleteGroup = (groupId) => prisma.groups.delete({
   where: { id: groupId }
 });
+// Get all admins of a group
+exports.getGroupAdmins = async (groupId) => {
+  return await prisma.group_member.findMany({
+    where: {
+      group_id: groupId,
+      role: "ADMIN"
+    },
+    include: {
+      user: true // optional: fetch user details
+    }
+  });
+};

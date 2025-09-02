@@ -8,8 +8,9 @@ router.post("/", verifyToken, groupCtrl.createGroup); // Universal groups
 router.post("/course", verifyToken, groupCtrl.createCourseGroup); // Course groups
 router.get("/", verifyToken, groupCtrl.getGroups); // All groups
 router.get("/type/:type", verifyToken, groupCtrl.getGroupsByType); // Groups by type (UNIVERSAL/COURSE)
-router.get("/:id", verifyToken, groupCtrl.getGroupById); // Get specific group
 router.delete("/:groupId", verifyToken, groupCtrl.deleteGroup);
+router.get("/:id", verifyToken, groupCtrl.getGroupById); // Get specific group
+
 
 // Course Groups - NEW FUNCTIONALITY
 router.get("/course/:courseId", verifyToken, groupCtrl.getCourseGroups); // Get all groups for a specific course
@@ -31,5 +32,10 @@ router.get("/:groupId/posts", verifyToken, groupCtrl.getPosts);
 // Comments & Likes
 router.post("/posts/:postId/comments", verifyToken, groupCtrl.addComment);
 router.post("/posts/:postId/likes", verifyToken, groupCtrl.addLike);
+
+router.post("/make-admin", verifyToken, groupCtrl.makeGroupAdmin);
+
+// get admins (must come before ":id")
+router.get("/:groupId/admins", verifyToken, groupCtrl.getGroupAdmins);
 
 module.exports = router;
