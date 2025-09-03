@@ -2,7 +2,7 @@ const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const {fetchAllLessons, fetchLesson , updateLesson, 
       deleteLesson,fetchLessonContent, createlesson, 
-      fetchBlockTypes, fetchBlockTemplates, fetchIndividualTemplate, 
+      fetchBlockTypes,saveLesson, fetchBlockTemplates, fetchIndividualTemplate, 
       createLessonBlock, updateLessonBlock,deleteLessonBlock, submitlesson, fetchAllLessonTemplates} = require('../../dao/lesson/lessonDao');
 
 const getAllLessons = async(req, res)=>{
@@ -163,8 +163,7 @@ const publishLesson = async(req, res)=>{
         console.log('error in publishing Lessons', err);
         return errorResponse(req, res, 500, messages.SERVER_ERROR);        
       }
-  }
-
+    }
 
 
 // For fetching all the premaid templates 
@@ -179,10 +178,7 @@ const getAllLessonTemplates = async(req, res)=>{
       }
   }
 
-const getLessonTemplate = async(req, res)=>{
-  
-}
 
 
 module.exports = {getAllLessons, viewLesson, updatelesson, deletelesson,
-viewInImmersiveReader, createLesson, getBlockTypes,deleteEachLessonBlock, getIndividualBlockTypeTemplates, addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates, getLessonTemplate};
+viewInImmersiveReader, createLesson, getBlockTypes,deleteEachLessonBlock, getIndividualBlockTypeTemplates, addLessonBlock, editLessonBlock, publishLesson, getAllLessonTemplates,};
