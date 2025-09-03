@@ -12,7 +12,8 @@ const {
   updateProfileImage,
   updateProfileAvatar,
   getProfileAvatar,
-  updateProfilePictureS3
+  updateProfilePictureS3,
+  getUserDetailById
 } = require('../../controllers/user/userProfileController');
 const { uploadMiddleware } = require('../../middleware/uploadMiddleware');
 const { profilePictureUploadMiddleware } = require('../../middleware/profilePictureUpload');
@@ -25,6 +26,7 @@ router.use(verifyToken);
 // Profile routes
 router.get('/getUserProfile', getUserProfile);
 router.get('/getProfileAvatar', getProfileAvatar);
+router.get('/profile/:userId', getUserDetailById);
 router.put('/updateUserProfile', updateUserProfile);
 router.post('/emailUpdate', emailUpdate);
 router.post('/verifyEmail', verifyEmail);

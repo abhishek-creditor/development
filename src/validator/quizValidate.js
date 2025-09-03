@@ -33,11 +33,12 @@ const quizUpdateSchema = Joi.object({
 }).min(1); 
 
 
-const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_UPS', 'SCQ','ONE_WORD'];
+const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_UPS', 'SCQ','ONE_WORD', 'SEQUENCE'];
 const questionOptionSchema = Joi.object({
   text: Joi.string().trim().required(),
-  isCorrect: Joi.boolean().optional(),
+  isCorrect: Joi.boolean().allow(null).optional(),
   matchWith: Joi.string().allow(null, '').optional(),
+  orderIndex: Joi.number().integer().min(0).optional(),
 });
 
 const bulkUploadQuestionSchema = Joi.object({

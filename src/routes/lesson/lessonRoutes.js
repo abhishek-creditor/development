@@ -28,6 +28,6 @@ router.patch('/:lessonid/publish-lesson',  accessTo('instructor','admin'), publi
 
 //for pre-builded lesson templates 
 router.get('/all-lesson-templates', accessTo('instructor','admin'), getAllLessonTemplates);
-router.get('/lesson-templates/:lessontemplateid', accessTo('instructor','admin'), getLessonTemplate);
+// router.get('/lesson-templates/:lessontemplateid', accessTo('instructor','admin'), getLessonTemplate);
 
 module.exports = router;
