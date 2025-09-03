@@ -86,11 +86,12 @@ const bulkUploadQuestions = async (req, res) => {
       correctAnswer: correctAnswers[index] || '',
       question_type: question_types[index] || 'MCQ',
       question_options: (question_options && question_options[index])
-        ? question_options[index].map((opt) => ({
+        ? question_options[index].map((opt,optIndex) => ({
             text: opt.text.trim(),
-            isCorrect: opt.isCorrect ?? false,
+            isCorrect: opt.isCorrect ?? null,
             matchWith: opt.matchWith || null,
-            orderIndex: optIndex + 1,
+            orderIndex: question_types[index] === 'SEQUENCE' ? optIndex : null,
+
           }))
         : [] 
     }));
@@ -406,22 +407,23 @@ const submitQuiz = async (req, res) => {
         correctAnswers.every((ans, idx) => userAnswers[idx] === ans);
        }
   break;
-    case "SEQUENCE":
-    if (Array.isArray(userAns.answer)) {
-      // DB: sort by orderIndex
-      const correctOrder = question.question_options
-        .sort((a, b) => a.orderIndex - b.orderIndex)
-        .map(opt => opt.id);
+   case "SEQUENCE":
+  if (Array.isArray(userAns.selectedOptionId)) {
+    // Extract only optionIds in order of `order`
+    const userOrder = userAns.selectedOptionId
+      .sort((a, b) => a.order - b.order)
+      .map(a => a.optionId);
 
-      // User’s submitted option IDs
-      const userOrder = userAns.answer.map(a => String(a));
+    const correctOrder = question.question_options
+      .sort((a, b) => a.orderIndex - b.orderIndex)
+      .map(opt => opt.id);
 
-      // Compare both arrays in order
-      isCorrect =
-        correctOrder.length === userOrder.length &&
-        correctOrder.every((id, idx) => String(id) === userOrder[idx]);
-    }
-    break;
+    isCorrect =
+      correctOrder.length === userOrder.length &&
+      correctOrder.every((id, idx) => id === userOrder[idx]);
+  }
+  break;
+
 }
       if (isCorrect) totalScore += question.question_score || 3;
       return {

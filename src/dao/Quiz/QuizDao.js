@@ -116,7 +116,7 @@ const bulkUploadQuestions = async (quizId, questions) => {
         const optionData = q.question_options.map((opt) => ({
           questionId: createdQuestion.id,
           text: opt.text || '',
-          isCorrect: opt.isCorrect ?? false,
+          isCorrect: opt.isCorrect ?? null,
           matchWith: opt.matchWith || null,
           orderIndex: opt.orderIndex, 
         }));
@@ -157,7 +157,7 @@ const updateQuestionWithOptions = async (quizId, questionId, {question, correct_
     const formattedOptions = question_options.map((opt) => ({
       questionId,
       text: opt.text,
-      isCorrect: opt.isCorrect ?? false,
+      isCorrect: opt.isCorrect ?? null,
       matchWith: opt.matchWith || null,
       orderIndex: opt.orderIndex ?? idx + 1, 
     }));
