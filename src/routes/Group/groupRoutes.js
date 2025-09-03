@@ -27,6 +27,7 @@ router.post("/:groupId/leave", verifyToken, groupCtrl.leaveGroup); // Leave grou
 router.post("/:groupId/messages", verifyToken, mediaUploadMiddleware, groupCtrl.sendGroupMessage);
 router.get("/:groupId/messages", verifyToken, groupCtrl.getGroupMessages);
 router.delete("/:groupId/messages/:messageId", verifyToken, groupCtrl.deleteGroupMessage);
+router.put("/:groupId/messages/:messageId", verifyToken, groupCtrl.updateGroupMessage);
 
 // Posts
 router.post("/createPost", verifyToken, mediaUploadMiddleware, groupCtrl.createPost);
