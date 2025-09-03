@@ -256,6 +256,7 @@ model courses {
   event               event[]
   user_module_access  user_module_access[]
   user_course_progress user_course_progress[]
+  groups               groups[]
 
   @@index([instructor_id])
   @@index([course_status])
@@ -612,6 +613,9 @@ model groups {
   createdAt   DateTime @default(now())
   createdBy   String?  @db.VarChar(150)
   updatedBy   String?  @db.VarChar(150)
+  group_type  GroupType @default(UNIVERSAL)
+  course_id   String?
+  course      courses?  @relation(fields: [course_id], references: [id])
 
   members   group_member[]
   post      group_post[]
@@ -1018,15 +1022,13 @@ model assets {
   title         String
   description   String?
   category_id   String
-  category      asset_category  @relation(fields: [category_id], references: [id])
+  category      asset_category  @relation(fields: [category_id], references: [id], onDelete: Cascade)
   uploaded_by   String?
   url           String
   file_size     Int?
+  file_type     FileType
   created_at    DateTime     @default(now()) @db.Timestamptz(6)
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  organization_id   String
-  organization      organizations  @relation(fields: [organization_id], references: [id])
-
 }
 
 model organizations {
@@ -1036,17 +1038,19 @@ model organizations {
   created_by    String?
   created_at    DateTime     @default(now()) @db.Timestamptz(6)
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
-  asset         assets[]
+  categories    asset_category[]
 }
 
 
 
 model asset_category {
-  id      String   @id @default(uuid())
-  name    String
-  created_by    String?
-  created_at    DateTime     @default(now()) @db.Timestamptz(6)
-  asset   assets[]
+  id              String       @id @default(uuid())
+  name            String
+  created_by      String?
+  created_at      DateTime     @default(now()) @db.Timestamptz(6)
+  organization_id String
+  organization    organizations @relation(fields: [organization_id], references : [id], onDelete : Cascade)
+  asset           assets[]
 }
 
 
@@ -1151,6 +1155,7 @@ enum QuestionType {
   FILL_UPS
   DESCRIPTIVE
   MATCHING
+  SEQUENCE
 }
 
 enum AssessmentStatus {
@@ -1298,4 +1303,17 @@ enum CourseLevel {
 enum CatalogCategory {
   STARTER
   PREMIUM
+}
+
+enum GroupType {
+  UNIVERSAL
+  COURSE
+}
+
+enum FileType {
+  IMAGE
+  VIDEO
+  AUDIO
+  TEXT_FILE
+  PDF
 }
