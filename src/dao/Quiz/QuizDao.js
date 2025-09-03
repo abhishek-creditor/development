@@ -364,7 +364,7 @@ const startOrResumeAttempt = async (userId, quizId) => {
     include: {
       questions: {
         include: {
-          question_options: true
+          question_options: true,
         }
       }
     }
@@ -428,6 +428,7 @@ const startOrResumeAttempt = async (userId, quizId) => {
     questions: quiz.questions.map(q => ({
       id: q.id,
       text: q.question,
+      question_type: q.question_type, 
       options: q.question_options.map(opt => ({
         id: opt.id,
         text: opt.text,
