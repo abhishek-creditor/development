@@ -1,3 +1,6 @@
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
 // GROUP
 exports.createGroup = (data) => prisma.groups.create({ data });
 exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
@@ -169,6 +172,7 @@ exports.addLike = (data) => {
 exports.deleteGroup = (groupId) => prisma.groups.delete({
   where: { id: groupId }
 });
+
 // Get all admins of a group
 exports.getGroupAdmins = async (groupId) => {
   return await prisma.group_member.findMany({
@@ -180,4 +184,85 @@ exports.getGroupAdmins = async (groupId) => {
       user: true // optional: fetch user details
     }
   });
+};
+
+// UPDATE GROUP
+exports.updateGroup = (groupId, data) => prisma.groups.update({
+  where: { id: groupId },
+  data
+});
+
+// UPDATE POST
+exports.updatePost = (postId, data) => prisma.group_post.update({
+  where: { id: postId },
+  data
+});
+
+// DELETE POST
+exports.deletePost = (postId) => prisma.group_post.delete({
+  where: { id: postId }
+});
+
+// UPDATE COMMENT
+exports.updateComment = (commentId, data) => prisma.comment.update({
+  where: { id: commentId },
+  data
+});
+
+// DELETE COMMENT
+exports.deleteComment = (commentId) => prisma.comment.delete({
+  where: { id: commentId }
+});
+
+// REMOVE LIKE
+exports.removeLike = (postId, userId) => prisma.like.delete({
+  where: {
+    post_id_user_id: {
+      post_id: postId,
+      user_id: userId
+    }
+  }
+});
+
+// REMOVE MEMBER
+exports.removeMember = (groupId, userId) => prisma.group_member.delete({
+  where: {
+    user_id_group_id: {
+      user_id: userId,
+      group_id: groupId
+    }
+  }
+});
+
+// LEAVE GROUP (same as removeMember but different context)
+exports.leaveGroup = (groupId, userId) => prisma.group_member.delete({
+  where: {
+    user_id_group_id: {
+      user_id: userId,
+      group_id: groupId
+    }
+  }
+});
+
+// CHECK IF USER IS ADMIN
+exports.isUserAdmin = async (groupId, userId) => {
+  const member = await prisma.group_member.findFirst({
+    where: {
+      group_id: groupId,
+      user_id: userId,
+      role: 'ADMIN'
+    }
+  });
+  return !!member;
+};
+
+// CHECK IF USER IS MEMBER
+exports.isUserMember = async (groupId, userId) => {
+  const member = await prisma.group_member.findFirst({
+    where: {
+      group_id: groupId,
+      user_id: userId
+    }
+  });
+  return !!member;
 };

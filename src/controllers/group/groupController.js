@@ -456,11 +456,8 @@ exports.deleteGroupMessage = async (req, res) => {
     }
 
     // Check if user is the message sender or group admin
-    const group = await prisma.groups.findUnique({
-      where: { id: message.group_id }
-    });
-
-    if (message.sender_id !== userId && group.created_by !== userId) {
+    const isAdmin = await groupDao.isUserAdmin(message.group_id, userId);
+    if (message.sender_id !== userId && !isAdmin) {
       return errorResponse(req, res, 403, "You can only delete your own messages");
     }
 
@@ -665,5 +662,276 @@ exports.getGroupAdmins = async (req, res) => {
       success: false,
       errorMessage: error.message
     });
+  }
+};
+
+// UPDATE GROUP
+exports.updateGroup = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const { name, description } = req.body;
+    const userId = req.user.id;
+
+    // Check if group exists
+    const group = await prisma.groups.findUnique({
+      where: { id: groupId }
+    });
+
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+
+    // Check if user is admin
+    const isAdmin = await groupDao.isUserAdmin(groupId, userId);
+    if (!isAdmin) {
+      return errorResponse(req, res, 403, "Only group admins can edit the group");
+    }
+
+    // Update group
+    const updatedGroup = await groupDao.updateGroup(groupId, {
+      name: name || group.name,
+      description: description !== undefined ? description : group.description
+    });
+
+    return successResponse(req, res, updatedGroup, 200, "Group updated successfully");
+  } catch (err) {
+    console.error("UpdateGroup Error:", err);
+    return errorResponse(req, res, 500, "Failed to update group");
+  }
+};
+
+// UPDATE POST
+exports.updatePost = async (req, res) => {
+  try {
+    const { postId } = req.params;
+    const { content, title, type } = req.body;
+    const userId = req.user.id;
+
+    // Check if post exists
+    const post = await prisma.group_post.findUnique({
+      where: { id: postId }
+    });
+
+    if (!post) {
+      return errorResponse(req, res, 404, "Post not found");
+    }
+
+    // Check if user is the post creator or group admin
+    const isAdmin = await groupDao.isUserAdmin(post.group_id, userId);
+    if (post.user_id !== userId && !isAdmin) {
+      return errorResponse(req, res, 403, "You can only edit your own posts");
+    }
+
+    // Update post
+    const updatedPost = await groupDao.updatePost(postId, {
+      content: content || post.content,
+      title: title !== undefined ? title : post.title,
+      type: type || post.type
+    });
+
+    return successResponse(req, res, updatedPost, 200, "Post updated successfully");
+  } catch (err) {
+    console.error("UpdatePost Error:", err);
+    return errorResponse(req, res, 500, "Failed to update post");
+  }
+};
+
+// DELETE POST
+exports.deletePost = async (req, res) => {
+  try {
+    const { postId } = req.params;
+    const userId = req.user.id;
+
+    // Check if post exists
+    const post = await prisma.group_post.findUnique({
+      where: { id: postId }
+    });
+
+    if (!post) {
+      return errorResponse(req, res, 404, "Post not found");
+    }
+
+    // Check if user is the post creator or group admin
+    const isAdmin = await groupDao.isUserAdmin(post.group_id, userId);
+    if (post.user_id !== userId && !isAdmin) {
+      return errorResponse(req, res, 403, "You can only delete your own posts");
+    }
+
+    // Delete post (cascade will handle comments and likes)
+    await groupDao.deletePost(postId);
+
+    return successResponse(req, res, null, 200, "Post deleted successfully");
+  } catch (err) {
+    console.error("DeletePost Error:", err);
+    return errorResponse(req, res, 500, "Failed to delete post");
+  }
+};
+
+// UPDATE COMMENT
+exports.updateComment = async (req, res) => {
+  try {
+    const { commentId } = req.params;
+    const { content } = req.body;
+    const userId = req.user.id;
+
+    // Check if comment exists
+    const comment = await prisma.comment.findUnique({
+      where: { id: commentId },
+      include: { post: true }
+    });
+
+    if (!comment) {
+      return errorResponse(req, res, 404, "Comment not found");
+    }
+
+    // Check if user is the comment creator or group admin
+    const isAdmin = await groupDao.isUserAdmin(comment.post.group_id, userId);
+    if (comment.user_id !== userId && !isAdmin) {
+      return errorResponse(req, res, 403, "You can only edit your own comments");
+    }
+
+    // Update comment
+    const updatedComment = await groupDao.updateComment(commentId, {
+      content: content || comment.content
+    });
+
+    return successResponse(req, res, updatedComment, 200, "Comment updated successfully");
+  } catch (err) {
+    console.error("UpdateComment Error:", err);
+    return errorResponse(req, res, 500, "Failed to update comment");
+  }
+};
+
+// DELETE COMMENT
+exports.deleteComment = async (req, res) => {
+  try {
+    const { commentId } = req.params;
+    const userId = req.user.id;
+
+    // Check if comment exists
+    const comment = await prisma.comment.findUnique({
+      where: { id: commentId },
+      include: { post: true }
+    });
+
+    if (!comment) {
+      return errorResponse(req, res, 404, "Comment not found");
+    }
+
+    // Check if user is the comment creator or group admin
+    const isAdmin = await groupDao.isUserAdmin(comment.post.group_id, userId);
+    if (comment.user_id !== userId && !isAdmin) {
+      return errorResponse(req, res, 403, "You can only delete your own comments");
+    }
+
+    // Delete comment
+    await groupDao.deleteComment(commentId);
+
+    return successResponse(req, res, null, 200, "Comment deleted successfully");
+  } catch (err) {
+    console.error("DeleteComment Error:", err);
+    return errorResponse(req, res, 500, "Failed to delete comment");
+  }
+};
+
+// REMOVE LIKE
+exports.removeLike = async (req, res) => {
+  try {
+    const { postId } = req.params;
+    const userId = req.user.id;
+
+    // Check if like exists
+    const like = await prisma.like.findUnique({
+      where: {
+        post_id_user_id: {
+          post_id: postId,
+          user_id: userId
+        }
+      }
+    });
+
+    if (!like) {
+      return errorResponse(req, res, 404, "Like not found");
+    }
+
+    // Remove like
+    await groupDao.removeLike(postId, userId);
+
+    return successResponse(req, res, null, 200, "Like removed successfully");
+  } catch (err) {
+    console.error("RemoveLike Error:", err);
+    return errorResponse(req, res, 500, "Failed to remove like");
+  }
+};
+
+// REMOVE MEMBER
+exports.removeMember = async (req, res) => {
+  try {
+    const { groupId, userId } = req.params;
+    const requesterId = req.user.id;
+
+    // Check if group exists
+    const group = await prisma.groups.findUnique({
+      where: { id: groupId }
+    });
+
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+
+    // Check if requester is admin
+    const isAdmin = await groupDao.isUserAdmin(groupId, requesterId);
+    if (!isAdmin) {
+      return errorResponse(req, res, 403, "Only group admins can remove members");
+    }
+
+    // Check if trying to remove the group creator
+    if (group.created_by === userId) {
+      return errorResponse(req, res, 400, "Cannot remove the group creator");
+    }
+
+    // Remove member
+    await groupDao.removeMember(groupId, userId);
+
+    return successResponse(req, res, null, 200, "Member removed successfully");
+  } catch (err) {
+    console.error("RemoveMember Error:", err);
+    return errorResponse(req, res, 500, "Failed to remove member");
+  }
+};
+
+// LEAVE GROUP
+exports.leaveGroup = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const userId = req.user.id;
+
+    // Check if group exists
+    const group = await prisma.groups.findUnique({
+      where: { id: groupId }
+    });
+
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+
+    // Check if user is member
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 400, "You are not a member of this group");
+    }
+
+    // Check if user is the group creator
+    if (group.created_by === userId) {
+      return errorResponse(req, res, 400, "Group creator cannot leave. Transfer ownership or delete the group");
+    }
+
+    // Leave group
+    await groupDao.removeMember(groupId, userId);
+
+    return successResponse(req, res, null, 200, "Left group successfully");
+  } catch (err) {
+    console.error("LeaveGroup Error:", err);
+    return errorResponse(req, res, 500, "Failed to leave group");
   }
 };
