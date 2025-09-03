@@ -44,7 +44,7 @@ const notificationRoutes = require('./routes/notifications/notificationsRoutes')
 
 
 //group routes
-const groupRoutes = require("./routes/Group/groupRoutes");
+const groupRoutes = require("./routes/group/groupRoutes");
 
 const server = http.createServer(app);
 const io = socketIo(server, {

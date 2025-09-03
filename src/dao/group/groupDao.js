@@ -1,5 +1,3 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
 
 // GROUP
 exports.createGroup = (data) => prisma.groups.create({ data });
