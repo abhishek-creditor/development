@@ -470,6 +470,38 @@ exports.deleteGroupMessage = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to delete message");
   }
 };
+exports.updateGroupMessage = async (req, res) => {
+  try {
+    const { groupId, messageId } = req.params;
+    const { content } = req.body;
+    const userId = req.user.id;
+
+    if (!content || typeof content !== 'string' || !content.trim()) {
+      return errorResponse(req, res, 400, "Message content is required");
+    }
+
+    const message = await prisma.group_message.findUnique({ where: { id: messageId } });
+    if (!message) return errorResponse(req, res, 404, "Message not found");
+    if (message.group_id !== groupId) {
+      return errorResponse(req, res, 400, "Message does not belong to this group");
+    }
+
+    const isAdmin = await groupDao.isUserAdmin(groupId, userId);
+    if (message.sender_id !== userId && !isAdmin) {
+      return errorResponse(req, res, 403, "You can only edit your own messages");
+    }
+
+    const updated = await prisma.group_message.update({
+      where: { id: messageId },
+      data: { content: content.trim() }
+    });
+
+    return successResponse(req, res, updated, 200, "Message updated successfully");
+  } catch (err) {
+    console.error("UpdateGroupMessage Error:", err);
+    return errorResponse(req, res, 500, "Failed to update message");
+  }
+};
 
 // CREATE POST
 exports.createPost = async (req, res) => {
