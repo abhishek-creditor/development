@@ -118,6 +118,7 @@ const bulkUploadQuestions = async (quizId, questions) => {
           text: opt.text || '',
           isCorrect: opt.isCorrect ?? false,
           matchWith: opt.matchWith || null,
+          orderIndex: opt.orderIndex, 
         }));
         await tx.question_options.createMany({ data: optionData });
       }
@@ -158,6 +159,7 @@ const updateQuestionWithOptions = async (quizId, questionId, {question, correct_
       text: opt.text,
       isCorrect: opt.isCorrect ?? false,
       matchWith: opt.matchWith || null,
+      orderIndex: opt.orderIndex ?? idx + 1, 
     }));
     await tx.question_options.createMany({
       data: formattedOptions,
@@ -428,7 +430,8 @@ const startOrResumeAttempt = async (userId, quizId) => {
       text: q.question,
       options: q.question_options.map(opt => ({
         id: opt.id,
-        text: opt.text
+        text: opt.text,
+        orderIndex: opt.orderIndex
       }))
     }))
   };

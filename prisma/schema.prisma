@@ -169,7 +169,7 @@ model catalogs {
   createdBy           String?               @db.VarChar(150)
   updatedBy           String?               @db.VarChar(150)
   order               Int?              
-  category            CatalogCategory       @default(STARTER)     
+  category            CatalogCategory       @default(STARTER)                 
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
