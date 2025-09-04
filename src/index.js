@@ -41,6 +41,7 @@ const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 const scormRoutes = require("./routes/scorm/scormRoutes")
+const assetRoutes = require("./routes/assests/assestRoutes");
 // Notifications routes
 const notificationRoutes = require('./routes/notifications/notificationsRoutes');
 
@@ -130,6 +131,8 @@ app.use('/api/notifications', notificationRoutes);
 
 app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
+
+app.use('/api/assets', assetRoutes);
 
 //group routes
 //app.use('/api/groups', groupRoutes);

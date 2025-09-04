@@ -1017,6 +1017,7 @@ model refresh_token {
   @@index([tokenHash])
 }
 
+
 model assets {
   id            String      @id @default(uuid())
   title         String
@@ -1040,6 +1041,7 @@ model organizations {
   updated_at    DateTime     @updatedAt @db.Timestamptz(6)
   categories    asset_category[]
 }
+
 
 
 
