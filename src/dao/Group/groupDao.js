@@ -266,3 +266,80 @@ exports.isUserMember = async (groupId, userId) => {
   });
   return !!member;
 };
+
+exports.createAnnouncement = (data) => prisma.group_post.create({
+  data: {
+    group_id: data.group_id,
+    user_id: data.user_id,
+    type: "ANNOUNCEMENT",
+    title: data.title,
+    content: data.content,
+    media_url: data.media_url || null,
+    is_pinned: data.is_pinned || false,
+  },
+});
+
+exports.getAnnouncements = (groupId) => prisma.group_post.findMany({
+  where: {
+    group_id: groupId,
+    type: "ANNOUNCEMENT"
+  },
+  include: {
+    user: {
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        image: true
+      }
+    }
+  },
+  orderBy: {
+    createdAt: "desc"
+  }
+});
+
+exports.getAnnouncementById = (announcementId) => prisma.group_post.findUnique({
+  where: { id: announcementId },
+  include: {
+    user: {
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        image: true
+      }
+    },
+    group: {
+      select: {
+        id: true,
+        name: true
+      }
+    }
+  }
+});
+
+exports.updateAnnouncement = (announcementId, data) => prisma.group_post.update({
+  where: { id: announcementId },
+  data,
+  include: {
+    user: {
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        image: true
+      }
+    },
+    group: {
+      select: {
+        id: true,
+        name: true
+      }
+    }
+  }
+});
+
+exports.deleteAnnouncement = (announcementId) => prisma.group_post.delete({
+  where: { id: announcementId }
+});

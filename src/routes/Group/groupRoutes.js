@@ -35,6 +35,13 @@ router.get("/:groupId/posts", verifyToken, groupCtrl.getPosts);
 router.put("/posts/:postId", verifyToken, groupCtrl.updatePost); // Update post
 router.delete("/posts/:postId", verifyToken, groupCtrl.deletePost); // Delete post
 
+router.post("/:groupId/announcements", verifyToken, mediaUploadMiddleware, groupCtrl.createAnnouncement);
+router.get("/:groupId/announcements", verifyToken, groupCtrl.getAnnouncements);
+router.get("/announcements/:announcementId", verifyToken, groupCtrl.getAnnouncementById);
+router.put("/announcements/:announcementId", verifyToken, mediaUploadMiddleware, groupCtrl.updateAnnouncement);
+router.delete("/announcements/:announcementId", verifyToken, groupCtrl.deleteAnnouncement);
+
+
 // Comments & Likes
 router.post("/posts/:postId/comments", verifyToken, groupCtrl.addComment);
 router.put("/comments/:commentId", verifyToken, groupCtrl.updateComment); // Update comment
