@@ -451,17 +451,34 @@ const getQuizQuestionsWithOptions = async (quizId) => {
 };
 
 const saveUserQuizAttempt = async (data) => {
-  return await prisma.user_quiz_attempts.create({
-    data: {
+  // Find the existing pending attempt
+  const existingAttempt = await prisma.user_quiz_attempts.findFirst({
+    where: {
       quiz_id: data.quiz_id,
       user_id: data.user_id,
-      score: data.score,
-      submitted_at: data.submitted_at,
-      status: data.status,
-      passed : data.passed,
+      status: "PENDING"
     }
   });
+
+  if (existingAttempt) {
+    // Update that pending attempt
+    return await prisma.user_quiz_attempts.update({
+      where: { id: existingAttempt.id },
+      data: {
+        score: data.score,
+        submitted_at: data.submitted_at,
+        status: data.status,
+        passed: data.passed
+      }
+    });
+  }
+
+  // If no pending attempt found
+  return await prisma.user_quiz_attempts.create({
+    data
+  });
 };
+
 
 const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
   const responses = evaluatedAnswers.map(ans => ({
