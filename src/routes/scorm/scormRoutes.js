@@ -4,7 +4,7 @@ const router = express.Router();
 
 const scormController = require('../../controllers/scorm/scormController');
 const { verifyToken } = require('../../middleware/authMiddleware');
-const scormUpload = require('../../middleware/multerAws'); // Your multer config
+const {scormUpload} = require('../../middleware/multerAws'); // Your multer config
 
 // Secure routes
 router.use(verifyToken);
