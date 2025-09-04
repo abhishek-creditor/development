@@ -80,7 +80,7 @@ module.exports.createCourseController = async (req, res) => {
     }
 
     // Invalidate all courses cache when new course is created
-    await invalidateAllCoursesCache();
+    // await invalidateAllCoursesCache();
 
   
       return successResponse(req, res, course, 201, messages.COURSE_CREATED_SUCCESSFULLY);
@@ -154,7 +154,7 @@ module.exports.editCourseController = async (req, res) => {
     const course = await courseDAO.editCourse(courseId, updatedData);
 
     // Invalidate all courses cache when course is updated
-    await invalidateAllCoursesCache();
+    // await invalidateAllCoursesCache();
 
     return successResponse(req, res, course, 200, messages.COURSE_UPDATED_SUCCESSFULLY)
    }
@@ -300,7 +300,7 @@ module.exports.addAdminController = async (req, res) => {
     await courseDAO.addAdminsToCourse(courseId, adminIds);
 
     // Invalidate all courses cache when admins are added
-    await invalidateAllCoursesCache();
+    // await invalidateAllCoursesCache();
 
     return res.status(201).json({ message: 'Admins added successfully' });
   } catch (error) {
@@ -313,16 +313,16 @@ module.exports.addAdminController = async (req, res) => {
 module.exports.getUserCoursesController = async (req, res) => {
   try {
     const userId = req.user.id;
-    const cacheKey = `user-courses:${userId}`;
+    // const cacheKey = `user-courses:${userId}`;
 
     // Check Redis cache first
-    const cachedCourses = await getCache(cacheKey);
-    if (cachedCourses && Array.isArray(cachedCourses) && cachedCourses.length > 0) {
-      console.log('Cache hit for user:', userId);
-      return successResponse(req, res, cachedCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
-    }
+    // const cachedCourses = await getCache(cacheKey);
+    // if (cachedCourses && Array.isArray(cachedCourses) && cachedCourses.length > 0) {
+    //   console.log('Cache hit for user:', userId);
+    //   return successResponse(req, res, cachedCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
+    // }
 
-    console.log('Cache miss for user:', userId);
+    // console.log('Cache miss for user:', userId);
 
     if (!userId || typeof userId !== 'string') {
       return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
@@ -333,12 +333,12 @@ module.exports.getUserCoursesController = async (req, res) => {
 
     const courses = await courseDAO.getUserCourses(userId);
 
-    if (courses.length > 0) {
-      await setCache(cacheKey, courses, 3600);
-      console.log(`Cache stored for ${cacheKey}`);
-    } else {
-      console.log('No courses to cache for user:', userId);
-    }
+    // if (courses.length > 0) {
+    //   await setCache(cacheKey, courses, 3600);
+    //   console.log(`Cache stored for ${cacheKey}`);
+    // } else {
+    //   console.log('No courses to cache for user:', userId);
+    // }
 
     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
   } catch (error) {
@@ -364,20 +364,20 @@ module.exports.getAllCoursesController = async (req, res) => {
       }
      }
 
-     const cacheKey = generateAllCoursesCacheKey(filters);
+    //  const cacheKey = generateAllCoursesCacheKey(filters);
 
-     const cachedCourses = await getCache(cacheKey);
-     if (cachedCourses) {
-       console.log('Cache hit for all courses with filters:', filters);
-       return successResponse(req, res, cachedCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
-     }
+    //  const cachedCourses = await getCache(cacheKey);
+    //  if (cachedCourses) {
+    //    console.log('Cache hit for all courses with filters:', filters);
+    //    return successResponse(req, res, cachedCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
+    //  }
 
-     // Cache miss - fetch from database
-     console.log('Cache miss for all courses with filters:', filters);
+    //  // Cache miss - fetch from database
+    //  console.log('Cache miss for all courses with filters:', filters);
      const courses = await courseDAO.getAllCourses(filters);
 
-     // Cache the results with 1-hour TTL
-     await setCache(cacheKey, courses, 3600);
+    //  // Cache the results with 1-hour TTL
+    //  await setCache(cacheKey, courses, 3600);
 
     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
   } catch (error) {
@@ -450,7 +450,7 @@ module.exports.deleteCourse = async (req, res)=>{
       let deletedCourse = await courseDAO.deleteCourse(courseId);
       
       // Invalidate all courses cache when course is deleted
-      await invalidateAllCoursesCache();
+      // await invalidateAllCoursesCache();
       
       return successResponse(req, res, deletedCourse , 200, messages.DELETED_COURSE);
   } catch (error) {
@@ -477,7 +477,7 @@ module.exports.unenrollUser = async(req, res)=>{
 
     let userRemoved = await courseDAO.unenrollUser(courseId, userId);
 
-    await invalidateUserCoursesCache(userId);
+    // await invalidateUserCoursesCache(userId);
     
     return successResponse(req, res, userRemoved, 200, messages.USER_UNENROLLED);
     
