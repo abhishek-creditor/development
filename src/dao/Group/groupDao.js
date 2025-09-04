@@ -243,6 +243,18 @@ exports.leaveGroup = (groupId, userId) => prisma.group_member.delete({
     }
   }
 });
+// ... existing code ...
+
+// CHECK IF USER IS MEMBER
+exports.isUserMember = async (groupId, userId) => {
+  const member = await prisma.group_member.findFirst({
+    where: {
+      group_id: groupId,
+      user_id: userId
+    }
+  });
+  return !!member;
+};
 
 // CHECK IF USER IS ADMIN
 exports.isUserAdmin = async (groupId, userId) => {
@@ -256,17 +268,7 @@ exports.isUserAdmin = async (groupId, userId) => {
   return !!member;
 };
 
-// CHECK IF USER IS MEMBER
-exports.isUserMember = async (groupId, userId) => {
-  const member = await prisma.group_member.findFirst({
-    where: {
-      group_id: groupId,
-      user_id: userId
-    }
-  });
-  return !!member;
-};
-
+// ANNOUNCEMENTS
 exports.createAnnouncement = (data) => prisma.group_post.create({
   data: {
     group_id: data.group_id,

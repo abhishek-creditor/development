@@ -967,79 +967,328 @@ exports.leaveGroup = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to leave group");
   }
 };
-exports.createAnnouncement = (data) => prisma.group_post.create({
-  data: {
-    group_id: data.group_id,
-    user_id: data.user_id,
-    type: "ANNOUNCEMENT",
-    title: data.title,
-    content: data.content,
-    media_url: data.media_url || null,
-    is_pinned: data.is_pinned || false,
-  },
-});
+// CREATE ANNOUNCEMENT (Only Group Admins)
+exports.createAnnouncement = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const { title, content } = req.body;
+    const userId = req.user.id;
 
-exports.getAnnouncements = (groupId) => prisma.group_post.findMany({
-  where: {
-    group_id: groupId,
-    type: "ANNOUNCEMENT"
-  },
-  include: {
-    user: {
-      select: {
-        id: true,
-        first_name: true,
-        last_name: true,
-        image: true
-      }
+    // Validate required fields
+    if (!title || !content) {
+      return errorResponse(req, res, 400, "Title and content are required for announcements");
     }
-  },
-  orderBy: {
-    createdAt: "desc"
-  }
-});
 
-exports.getAnnouncementById = (announcementId) => prisma.group_post.findUnique({
-  where: { id: announcementId },
-  include: {
-    user: {
-      select: {
-        id: true,
-        first_name: true,
-        last_name: true,
-        image: true
-      }
-    },
-    group: {
-      select: {
-        id: true,
-        name: true
-      }
+    // Check if group exists
+    const group = await prisma.groups.findUnique({
+      where: { id: groupId }
+    });
+
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
     }
-  }
-});
 
-exports.updateAnnouncement = (announcementId, data) => prisma.group_post.update({
-  where: { id: announcementId },
-  data,
-  include: {
-    user: {
-      select: {
-        id: true,
-        first_name: true,
-        last_name: true,
-        image: true
-      }
-    },
-    group: {
-      select: {
-        id: true,
-        name: true
-      }
+    // Check if user is member of the group
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, "You are not a member of this group");
     }
-  }
-});
 
-exports.deleteAnnouncement = (announcementId) => prisma.group_post.delete({
-  where: { id: announcementId }
-});
+    // Check if user is admin (only admins can create announcements)
+    const isAdmin = await groupDao.isUserAdmin(groupId, userId);
+    if (!isAdmin) {
+      return errorResponse(req, res, 403, "Only group admins can create announcements");
+    }
+
+    let mediaUrl = null;
+    if (req.file) {
+      // Upload media file to S3 using the mediaUploadMiddleware
+      const key = generateProfilePictureFileName(
+        userId,
+        groupId,
+        req.file.originalname,
+        req.file.mimetype
+      );
+
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = {
+        Bucket,
+        Key: key,
+        Body: req.file.buffer,
+        ContentType: req.file.mimetype,
+      };
+
+      const result = await s3.upload(params).promise();
+      mediaUrl = result.Location;
+    }
+
+    // Create announcement
+    const announcement = await prisma.group_post.create({
+      data: {
+        group_id: groupId,
+        user_id: userId,
+        type: "ANNOUNCEMENT",
+        title: title,
+        content: content,
+        media_url: mediaUrl,
+        is_pinned: false,
+      },
+    });
+
+    // Get the created announcement with user details
+    const announcementWithDetails = await prisma.group_post.findUnique({
+      where: { id: announcement.id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        },
+        group: {
+          select: {
+            id: true,
+            name: true
+          }
+        }
+      }
+    });
+
+    return successResponse(req, res, announcementWithDetails, 201, "Announcement created successfully");
+  } catch (err) {
+    console.error("CreateAnnouncement Error:", err);
+    return errorResponse(req, res, 500, "Failed to create announcement");
+  }
+};
+
+// GET ANNOUNCEMENTS (All Group Members)
+exports.getAnnouncements = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const userId = req.user.id;
+
+    // Check if group exists
+    const group = await prisma.groups.findUnique({
+      where: { id: groupId }
+    });
+
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+
+    // Check if user is member of the group
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, "You are not a member of this group");
+    }
+
+    // Get all announcements for the group
+    const announcements = await prisma.group_post.findMany({
+      where: {
+        group_id: groupId,
+        type: "ANNOUNCEMENT"
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: "desc"
+      }
+    });
+
+    return successResponse(req, res, announcements, 200, "Announcements fetched successfully");
+  } catch (err) {
+    console.error("GetAnnouncements Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch announcements");
+  }
+};
+
+// GET SINGLE ANNOUNCEMENT (All Group Members)
+exports.getAnnouncementById = async (req, res) => {
+  try {
+    const { announcementId } = req.params;
+    const userId = req.user.id;
+
+    // Check if announcement exists
+    const announcement = await prisma.group_post.findUnique({
+      where: { id: announcementId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        },
+        group: {
+          select: {
+            id: true,
+            name: true
+          }
+        }
+      }
+    });
+
+    if (!announcement) {
+      return errorResponse(req, res, 404, "Announcement not found");
+    }
+
+    // Check if it's actually an announcement
+    if (announcement.type !== "ANNOUNCEMENT") {
+      return errorResponse(req, res, 400, "This is not an announcement");
+    }
+
+    // Check if user is member of the group
+    const isMember = await groupDao.isUserMember(announcement.group_id, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, "You are not a member of this group");
+    }
+
+    return successResponse(req, res, announcement, 200, "Announcement fetched successfully");
+  } catch (err) {
+    console.error("GetAnnouncementById Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch announcement");
+  }
+};
+
+// UPDATE ANNOUNCEMENT (Only Group Admins)
+exports.updateAnnouncement = async (req, res) => {
+  try {
+    const { announcementId } = req.params;
+    const { title, content } = req.body;
+    const userId = req.user.id;
+
+    // Check if announcement exists
+    const announcement = await prisma.group_post.findUnique({
+      where: { id: announcementId }
+    });
+
+    if (!announcement) {
+      return errorResponse(req, res, 404, "Announcement not found");
+    }
+
+    // Check if it's actually an announcement
+    if (announcement.type !== "ANNOUNCEMENT") {
+      return errorResponse(req, res, 400, "This is not an announcement");
+    }
+
+    // Check if user is member of the group
+    const isMember = await groupDao.isUserMember(announcement.group_id, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, "You are not a member of this group");
+    }
+
+    // Check if user is admin (only admins can update announcements)
+    const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
+    if (!isAdmin) {
+      return errorResponse(req, res, 403, "Only group admins can update announcements");
+    }
+
+    let mediaUrl = announcement.media_url; // Keep existing media if no new file
+    if (req.file) {
+      // Upload new media file to S3
+      const key = generateProfilePictureFileName(
+        userId,
+        announcement.group_id,
+        req.file.originalname,
+        req.file.mimetype
+      );
+
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = {
+        Bucket,
+        Key: key,
+        Body: req.file.buffer,
+        ContentType: req.file.mimetype,
+      };
+
+      const result = await s3.upload(params).promise();
+      mediaUrl = result.Location;
+    }
+
+    // Update announcement
+    const updatedAnnouncement = await prisma.group_post.update({
+      where: { id: announcementId },
+      data: {
+        title: title || announcement.title,
+        content: content || announcement.content,
+        media_url: mediaUrl,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        },
+        group: {
+          select: {
+            id: true,
+            name: true
+          }
+        }
+      }
+    });
+
+    return successResponse(req, res, updatedAnnouncement, 200, "Announcement updated successfully");
+  } catch (err) {
+    console.error("UpdateAnnouncement Error:", err);
+    return errorResponse(req, res, 500, "Failed to update announcement");
+  }
+};
+
+// DELETE ANNOUNCEMENT (Only Group Admins)
+exports.deleteAnnouncement = async (req, res) => {
+  try {
+    const { announcementId } = req.params;
+    const userId = req.user.id;
+
+    // Check if announcement exists
+    const announcement = await prisma.group_post.findUnique({
+      where: { id: announcementId }
+    });
+
+    if (!announcement) {
+      return errorResponse(req, res, 404, "Announcement not found");
+    }
+
+    // Check if it's actually an announcement
+    if (announcement.type !== "ANNOUNCEMENT") {
+      return errorResponse(req, res, 400, "This is not an announcement");
+    }
+
+    // Check if user is member of the group
+    const isMember = await groupDao.isUserMember(announcement.group_id, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, "You are not a member of this group");
+    }
+
+    // Check if user is admin (only admins can delete announcements)
+    const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
+    if (!isAdmin) {
+      return errorResponse(req, res, 403, "Only group admins can delete announcements");
+    }
+
+    // Delete announcement
+    await prisma.group_post.delete({
+      where: { id: announcementId }
+    });
+
+    return successResponse(req, res, null, 200, "Announcement deleted successfully");
+  } catch (err) {
+    console.error("DeleteAnnouncement Error:", err);
+    return errorResponse(req, res, 500, "Failed to delete announcement");
+  }
+};
