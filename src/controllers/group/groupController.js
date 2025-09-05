@@ -1,5 +1,6 @@
 const groupDao = require("../../dao/group/groupDao");
-const prisma = require('../../config/prismaClient');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const {
   s3,
@@ -7,6 +8,11 @@ const {
    ,uploadToS3
 
 } = require("../../utils/s3Utils");
+
+// Helper function to get socket instance
+const getSocketInstance = (req) => {
+  return req.app.get('io');
+};
 
 // GROUP - EXISTING FUNCTIONALITY (UNIVERSAL GROUPS)
 exports.createGroup = async (req, res) => {
@@ -34,6 +40,19 @@ exports.createGroup = async (req, res) => {
         role: 'ADMIN'
       }
     });
+
+    // Emit socket event for group creation
+    const io = getSocketInstance(req);
+    if (io) {
+      io.emit('groupCreated', {
+        group: group,
+        creator: {
+          id: req.user.id,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
 
     return successResponse(req, res, group, 201, "Universal group created successfully");
   } catch (err) {
@@ -100,7 +119,7 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 400, "A group with this name already exists for this course");
     }
 
-    
+    // Create the course group
     const group = await groupDao.createCourseGroup({
       name,
       description,
@@ -108,7 +127,7 @@ exports.createCourseGroup = async (req, res) => {
       created_by: userId,
     });
 
-    
+    // Automatically add the creator as a member with ADMIN role
     await prisma.group_member.create({
       data: {
         group_id: group.id,
@@ -117,8 +136,21 @@ exports.createCourseGroup = async (req, res) => {
       }
     });
 
-    
+    // Get the created group with members and course info
     const groupWithDetails = await groupDao.getGroupById(group.id);
+
+    // Emit socket event for course group creation
+    const io = getSocketInstance(req);
+    if (io) {
+      io.emit('courseGroupCreated', {
+        group: groupWithDetails,
+        creator: {
+          id: req.user.id,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
 
     return successResponse(req, res, groupWithDetails, 201, "Course group created successfully");
   } catch (err) {
@@ -317,14 +349,11 @@ exports.sendGroupMessage = async (req, res) => {
     }
 
     let mimeType = null;
+        let contentToSave = content;
     if (req.file) {
       // Upload media file
-      const key = generateProfilePictureFileName(
-        userId,
-        groupId,
-        req.file.originalname,
-        req.file.mimetype
-      );
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-media/messages/${groupId}/${userId}/${fileName}`;
 
       const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
       const params = {
@@ -336,7 +365,7 @@ exports.sendGroupMessage = async (req, res) => {
 
       const result = await s3.upload(params).promise();
       // Update content with file URL
-      content = result.Location;
+      contentToSave = result.Location;
       mimeType = req.file.mimetype;
     }
 
@@ -345,7 +374,7 @@ exports.sendGroupMessage = async (req, res) => {
       data: {
         group_id: groupId,
         sender_id: userId,
-        content: content,
+        content: contentToSave,
         type: type,
         mime_type: mimeType,
         timeStamp: new Date()
@@ -361,6 +390,12 @@ exports.sendGroupMessage = async (req, res) => {
         }
       }
     });
+
+    // Emit socket event for new message
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('newGroupMessage', groupMessage);
+    }
 
     return successResponse(req, res, groupMessage, 201, "Message sent successfully");
   } catch (err) {
@@ -410,6 +445,7 @@ exports.getGroupMessages = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to fetch messages");
   }
 };
+
 exports.deleteGroup = async (req, res) => {
   try {
     const { groupId } = req.params;
@@ -431,6 +467,19 @@ exports.deleteGroup = async (req, res) => {
 
     // Delete the group (cascade will handle related records)
     await groupDao.deleteGroup(groupId);
+
+    // Emit socket event for group deletion
+    const io = getSocketInstance(req);
+    if (io) {
+      io.emit('groupDeleted', {
+        groupId: groupId,
+        deletedBy: {
+          id: userId,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
 
     return successResponse(req, res, null, 200, "Group deleted successfully");
   } catch (err) {
@@ -463,12 +512,64 @@ exports.deleteGroupMessage = async (req, res) => {
     // Delete the message
     await groupDao.deleteGroupMessage(messageId);
 
+    // Emit socket event for message deletion
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${message.group_id}`).emit('groupMessageDeleted', {
+        messageId: messageId,
+        groupId: message.group_id
+      });
+    }
+
     return successResponse(req, res, null, 200, "Message deleted successfully");
   } catch (err) {
     console.error("DeleteGroupMessage Error:", err);
     return errorResponse(req, res, 500, "Failed to delete message");
   }
 };
+
+exports.updateGroupMessage = async (req, res) => {
+  try {
+    const { groupId, messageId } = req.params;
+    const { content } = req.body;
+    const userId = req.user.id;
+
+    if (!content || typeof content !== 'string' || !content.trim()) {
+      return errorResponse(req, res, 400, "Message content is required");
+    }
+
+    const message = await prisma.group_message.findUnique({ where: { id: messageId } });
+    if (!message) return errorResponse(req, res, 404, "Message not found");
+    if (message.group_id !== groupId) {
+      return errorResponse(req, res, 400, "Message does not belong to this group");
+    }
+
+    const isAdmin = await groupDao.isUserAdmin(groupId, userId);
+    if (message.sender_id !== userId && !isAdmin) {
+      return errorResponse(req, res, 403, "You can only edit your own messages");
+    }
+
+    const updated = await prisma.group_message.update({
+      where: { id: messageId },
+      data: { content: content.trim() }
+    });
+
+    // Emit socket event for message update
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('groupMessageUpdated', {
+        message: updated,
+        groupId: groupId
+      });
+    }
+
+    return successResponse(req, res, updated, 200, "Message updated successfully");
+  } catch (err) {
+    console.error("UpdateGroupMessage Error:", err);
+    return errorResponse(req, res, 500, "Failed to update message");
+  }
+};
+// ... existing code ...
 
 // CREATE POST
 exports.createPost = async (req, res) => {
@@ -480,12 +581,8 @@ exports.createPost = async (req, res) => {
     let mediaUrl = null;
     if (req.file) {
       // Store under: post-media/<group>/<user>/<file>
-      const key = generateProfilePictureFileName(
-        req.user.id,
-        group_id,
-        req.file.originalname,
-        req.file.mimetype
-      );
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-media/posts/${group_id}/${req.user.id}/${fileName}`;
 
       const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
       const params = {
@@ -511,6 +608,29 @@ exports.createPost = async (req, res) => {
       },
     });
 
+    // Get post with user details
+    const postWithDetails = await prisma.group_post.findUnique({
+      where: { id: post.id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        },
+        comments: true,
+        likes: true
+      }
+    });
+
+    // Emit socket event for new post
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${group_id}`).emit('groupPostCreated', postWithDetails);
+    }
+
     return successResponse(req, res, post, 201, "Post created successfully");
   } catch (err) {
     console.error("CreatePost Error:", err);
@@ -531,11 +651,49 @@ exports.getPosts = async (req, res) => {
 // ADD COMMENT
 exports.addComment = async (req, res) => {
   try {
-    const comment = await groupDao.addComment({
-      postId: req.params.postId,
-      userId: req.user.id,
-      content: req.body.content,
+    const { postId } = req.params;
+    const { content } = req.body;
+    const userId = req.user.id;
+
+    // Get post to find group_id
+    const post = await prisma.group_post.findUnique({
+      where: { id: postId }
     });
+
+    if (!post) {
+      return errorResponse(req, res, 404, "Post not found");
+    }
+
+    const comment = await groupDao.addComment({
+      postId: postId,
+      userId: userId,
+      content: content,
+    });
+
+    // Get comment with user details
+    const commentWithDetails = await prisma.comment.findUnique({
+      where: { id: comment.id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        }
+      }
+    });
+
+    // Emit socket event for new comment
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${post.group_id}`).emit('commentAdded', {
+        comment: commentWithDetails,
+        postId: postId
+      });
+    }
+
     return successResponse(req, res, comment, 201, "Comment added");
   } catch (err) {
     return errorResponse(req, res, 500, err.message);
@@ -545,12 +703,75 @@ exports.addComment = async (req, res) => {
 // ADD LIKE
 exports.addLike = async (req, res) => {
   try {
-    const like = await groupDao.addLike({
-      post_id: req.params.postId,
-      user_id: req.user.id,
+    const { postId } = req.params;
+    const userId = req.user.id;
+
+    // Get post to find group_id
+    const post = await prisma.group_post.findUnique({
+      where: { id: postId }
     });
 
-    return successResponse(req, res, like, 201, "Like added");
+    if (!post) {
+      return errorResponse(req, res, 404, "Post not found");
+    }
+
+    // Check if user already liked the post
+    const existingLike = await prisma.like.findUnique({
+      where: {
+        post_id_user_id: {
+          post_id: postId,
+          user_id: userId
+        }
+      }
+    });
+
+    if (existingLike) {
+      // Remove like
+      await groupDao.removeLike(postId, userId);
+      
+      // Emit socket event for like removal
+      const io = getSocketInstance(req);
+      if (io) {
+        io.to(`group_${post.group_id}`).emit('likeRemoved', {
+          postId: postId,
+          userId: userId
+        });
+      }
+
+      return successResponse(req, res, null, 200, "Like removed");
+    } else {
+      // Add like
+      const like = await groupDao.addLike({
+        post_id: postId,
+        user_id: userId,
+      });
+
+      // Get like with user details
+      const likeWithDetails = await prisma.like.findUnique({
+        where: { id: like.id },
+        include: {
+          user: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              image: true
+            }
+          }
+        }
+      });
+
+      // Emit socket event for new like
+      const io = getSocketInstance(req);
+      if (io) {
+        io.to(`group_${post.group_id}`).emit('likeAdded', {
+          like: likeWithDetails,
+          postId: postId
+        });
+      }
+
+      return successResponse(req, res, like, 201, "Like added");
+    }
   } catch (err) {
     return errorResponse(req, res, 500, err.message);
   }
@@ -597,12 +818,35 @@ exports.addMember = async (req, res) => {
       data: { group_id: groupId, user_id: memberToAdd, joined_at: new Date() },
     });
 
+    // Get member with user details
+    const memberWithDetails = await prisma.group_member.findUnique({
+      where: { id: newMember.id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            email: true,
+            image: true
+          }
+        }
+      }
+    });
+
+    // Emit socket event for new member
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('memberAdded', memberWithDetails);
+    }
+
     return res.status(200).json({ success: true, data: newMember });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ success: false, message: "Failed to add member", error: error.message });
   }
 };
+
 exports.makeGroupAdmin = async (req, res) => {
   try {
     const { groupId, userId } = req.body;
@@ -633,6 +877,20 @@ exports.makeGroupAdmin = async (req, res) => {
       data: { role: "ADMIN" }
     });
 
+    // Emit socket event for admin promotion
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('memberPromotedToAdmin', {
+        userId: userId,
+        groupId: groupId,
+        promotedBy: {
+          id: requesterId,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
+
     return res.json({
       success: true,
       message: "User promoted to admin",
@@ -646,6 +904,7 @@ exports.makeGroupAdmin = async (req, res) => {
     });
   }
 };
+
 // Fetch admins of a group
 exports.getGroupAdmins = async (req, res) => {
   try {
@@ -692,6 +951,12 @@ exports.updateGroup = async (req, res) => {
       description: description !== undefined ? description : group.description
     });
 
+    // Emit socket event for group update
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('groupInfoUpdated', updatedGroup);
+    }
+
     return successResponse(req, res, updatedGroup, 200, "Group updated successfully");
   } catch (err) {
     console.error("UpdateGroup Error:", err);
@@ -728,6 +993,12 @@ exports.updatePost = async (req, res) => {
       type: type || post.type
     });
 
+    // Emit socket event for post update
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${post.group_id}`).emit('groupPostUpdated', updatedPost);
+    }
+
     return successResponse(req, res, updatedPost, 200, "Post updated successfully");
   } catch (err) {
     console.error("UpdatePost Error:", err);
@@ -758,6 +1029,15 @@ exports.deletePost = async (req, res) => {
 
     // Delete post (cascade will handle comments and likes)
     await groupDao.deletePost(postId);
+
+    // Emit socket event for post deletion
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${post.group_id}`).emit('groupPostDeleted', {
+        postId: postId,
+        groupId: post.group_id
+      });
+    }
 
     return successResponse(req, res, null, 200, "Post deleted successfully");
   } catch (err) {
@@ -794,6 +1074,15 @@ exports.updateComment = async (req, res) => {
       content: content || comment.content
     });
 
+    // Emit socket event for comment update
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${comment.post.group_id}`).emit('commentUpdated', {
+        comment: updatedComment,
+        postId: comment.post_id
+      });
+    }
+
     return successResponse(req, res, updatedComment, 200, "Comment updated successfully");
   } catch (err) {
     console.error("UpdateComment Error:", err);
@@ -826,6 +1115,15 @@ exports.deleteComment = async (req, res) => {
     // Delete comment
     await groupDao.deleteComment(commentId);
 
+    // Emit socket event for comment deletion
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${comment.post.group_id}`).emit('commentDeleted', {
+        commentId: commentId,
+        postId: comment.post_id
+      });
+    }
+
     return successResponse(req, res, null, 200, "Comment deleted successfully");
   } catch (err) {
     console.error("DeleteComment Error:", err);
@@ -838,6 +1136,15 @@ exports.removeLike = async (req, res) => {
   try {
     const { postId } = req.params;
     const userId = req.user.id;
+
+    // Get post to find group_id
+    const post = await prisma.group_post.findUnique({
+      where: { id: postId }
+    });
+
+    if (!post) {
+      return errorResponse(req, res, 404, "Post not found");
+    }
 
     // Check if like exists
     const like = await prisma.like.findUnique({
@@ -855,6 +1162,15 @@ exports.removeLike = async (req, res) => {
 
     // Remove like
     await groupDao.removeLike(postId, userId);
+
+    // Emit socket event for like removal
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${post.group_id}`).emit('likeRemoved', {
+        postId: postId,
+        userId: userId
+      });
+    }
 
     return successResponse(req, res, null, 200, "Like removed successfully");
   } catch (err) {
@@ -892,6 +1208,20 @@ exports.removeMember = async (req, res) => {
     // Remove member
     await groupDao.removeMember(groupId, userId);
 
+    // Emit socket event for member removal
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('memberRemoved', {
+        userId: userId,
+        groupId: groupId,
+        removedBy: {
+          id: requesterId,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
+
     return successResponse(req, res, null, 200, "Member removed successfully");
   } catch (err) {
     console.error("RemoveMember Error:", err);
@@ -928,13 +1258,28 @@ exports.leaveGroup = async (req, res) => {
     // Leave group
     await groupDao.removeMember(groupId, userId);
 
+    // Emit socket event for leaving group
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('userLeftGroup', {
+        userId: userId,
+        groupId: groupId,
+        user: {
+          id: userId,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
+
     return successResponse(req, res, null, 200, "Left group successfully");
   } catch (err) {
     console.error("LeaveGroup Error:", err);
     return errorResponse(req, res, 500, "Failed to leave group");
   }
 };
-// CREATE ANNOUNCEMENT (Only Group Admins)
+
+// CREATE ANNOUNCEMENT
 exports.createAnnouncement = async (req, res) => {
   try {
     const { groupId } = req.params;
@@ -970,13 +1315,8 @@ exports.createAnnouncement = async (req, res) => {
     let mediaUrl = null;
     if (req.file) {
       // Upload media file to S3 using the mediaUploadMiddleware
-      const key = generateProfilePictureFileName(
-        userId,
-        groupId,
-        req.file.originalname,
-        req.file.mimetype
-      );
-
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-media/announcements/${groupId}/${userId}/${fileName}`;
       const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
       const params = {
         Bucket,
@@ -1023,6 +1363,12 @@ exports.createAnnouncement = async (req, res) => {
       }
     });
 
+    // Emit socket event for new announcement
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('groupAnnouncementCreated', announcementWithDetails);
+    }
+
     return successResponse(req, res, announcementWithDetails, 201, "Announcement created successfully");
   } catch (err) {
     console.error("CreateAnnouncement Error:", err);
@@ -1030,7 +1376,7 @@ exports.createAnnouncement = async (req, res) => {
   }
 };
 
-// GET ANNOUNCEMENTS (All Group Members)
+// GET ANNOUNCEMENTS
 exports.getAnnouncements = async (req, res) => {
   try {
     const { groupId } = req.params;
@@ -1079,183 +1425,194 @@ exports.getAnnouncements = async (req, res) => {
   }
 };
 
-// GET SINGLE ANNOUNCEMENT (All Group Members)
-exports.getAnnouncementById = async (req, res) => {
-  try {
-    const { announcementId } = req.params;
-    const userId = req.user.id;
-
-    // Check if announcement exists
-    const announcement = await prisma.group_post.findUnique({
-      where: { id: announcementId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            image: true
-          }
-        },
-        group: {
-          select: {
-            id: true,
-            name: true
-          }
-        }
-      }
-    });
-
-    if (!announcement) {
-      return errorResponse(req, res, 404, "Announcement not found");
-    }
-
-    // Check if it's actually an announcement
-    if (announcement.type !== "ANNOUNCEMENT") {
-      return errorResponse(req, res, 400, "This is not an announcement");
-    }
-
-    // Check if user is member of the group
-    const isMember = await groupDao.isUserMember(announcement.group_id, userId);
-    if (!isMember) {
-      return errorResponse(req, res, 403, "You are not a member of this group");
-    }
-
-    return successResponse(req, res, announcement, 200, "Announcement fetched successfully");
-  } catch (err) {
-    console.error("GetAnnouncementById Error:", err);
-    return errorResponse(req, res, 500, "Failed to fetch announcement");
-  }
-};
-
 // UPDATE ANNOUNCEMENT (Only Group Admins)
 exports.updateAnnouncement = async (req, res) => {
-  try {
-    const { announcementId } = req.params;
-    const { title, content } = req.body;
-    const userId = req.user.id;
+try {
+  const { announcementId } = req.params;
+  const { title, content } = req.body;
+  const userId = req.user.id;
 
-    // Check if announcement exists
-    const announcement = await prisma.group_post.findUnique({
-      where: { id: announcementId }
-    });
+  // Check if announcement exists
+  const announcement = await prisma.group_post.findUnique({
+    where: { id: announcementId }
+  });
 
-    if (!announcement) {
-      return errorResponse(req, res, 404, "Announcement not found");
-    }
+  if (!announcement) {
+    return errorResponse(req, res, 404, "Announcement not found");
+  }
 
-    // Check if it's actually an announcement
-    if (announcement.type !== "ANNOUNCEMENT") {
-      return errorResponse(req, res, 400, "This is not an announcement");
-    }
+  // Check if it's actually an announcement
+  if (announcement.type !== "ANNOUNCEMENT") {
+    return errorResponse(req, res, 400, "This is not an announcement");
+  }
 
-    // Check if user is member of the group
-    const isMember = await groupDao.isUserMember(announcement.group_id, userId);
-    if (!isMember) {
-      return errorResponse(req, res, 403, "You are not a member of this group");
-    }
+  // Check if user is member of the group
+  const isMember = await groupDao.isUserMember(announcement.group_id, userId);
+  if (!isMember) {
+    return errorResponse(req, res, 403, "You are not a member of this group");
+  }
 
-    // Check if user is admin (only admins can update announcements)
-    const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
-    if (!isAdmin) {
-      return errorResponse(req, res, 403, "Only group admins can update announcements");
-    }
+  // Check if user is admin (only admins can update announcements)
+  const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
+  if (!isAdmin) {
+    return errorResponse(req, res, 403, "Only group admins can update announcements");
+  }
 
-    let mediaUrl = announcement.media_url; // Keep existing media if no new file
-    if (req.file) {
-      // Upload new media file to S3
-      const key = generateProfilePictureFileName(
-        userId,
-        announcement.group_id,
-        req.file.originalname,
-        req.file.mimetype
-      );
+  let mediaUrl = announcement.media_url; // Keep existing media if no new file
+  if (req.file) {
+    // Upload new media file to S3
+    const fileName = `${Date.now()}-${req.file.originalname}`;
+    const key = `group-media/announcements/${announcement.group_id}/${userId}/${fileName}`;
 
-      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
-      const params = {
-        Bucket,
-        Key: key,
-        Body: req.file.buffer,
-        ContentType: req.file.mimetype,
-      };
+    const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+    const params = {
+      Bucket,
+      Key: key,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype,
+    };
 
-      const result = await s3.upload(params).promise();
-      mediaUrl = result.Location;
-    }
+    const result = await s3.upload(params).promise();
+    mediaUrl = result.Location;
+  }
 
-    // Update announcement
-    const updatedAnnouncement = await prisma.group_post.update({
-      where: { id: announcementId },
-      data: {
-        title: title || announcement.title,
-        content: content || announcement.content,
-        media_url: mediaUrl,
+  // Update announcement
+  const updatedAnnouncement = await prisma.group_post.update({
+    where: { id: announcementId },
+    data: {
+      title: title || announcement.title,
+      content: content || announcement.content,
+      media_url: mediaUrl,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          image: true
+        }
       },
-      include: {
-        user: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            image: true
-          }
-        },
-        group: {
-          select: {
-            id: true,
-            name: true
-          }
+      group: {
+        select: {
+          id: true,
+          name: true
         }
       }
-    });
+    }
+  });
 
-    return successResponse(req, res, updatedAnnouncement, 200, "Announcement updated successfully");
-  } catch (err) {
-    console.error("UpdateAnnouncement Error:", err);
-    return errorResponse(req, res, 500, "Failed to update announcement");
+  // Emit socket event for announcement update
+  const io = getSocketInstance(req);
+  if (io) {
+    io.to(`group_${announcement.group_id}`).emit('groupAnnouncementUpdated', updatedAnnouncement);
   }
+
+  return successResponse(req, res, updatedAnnouncement, 200, "Announcement updated successfully");
+} catch (err) {
+  console.error("UpdateAnnouncement Error:", err);
+  return errorResponse(req, res, 500, "Failed to update announcement");
+}
 };
 
 // DELETE ANNOUNCEMENT (Only Group Admins)
 exports.deleteAnnouncement = async (req, res) => {
-  try {
-    const { announcementId } = req.params;
-    const userId = req.user.id;
+try {
+  const { announcementId } = req.params;
+  const userId = req.user.id;
 
-    // Check if announcement exists
-    const announcement = await prisma.group_post.findUnique({
-      where: { id: announcementId }
-    });
+  // Check if announcement exists
+  const announcement = await prisma.group_post.findUnique({
+    where: { id: announcementId }
+  });
 
-    if (!announcement) {
-      return errorResponse(req, res, 404, "Announcement not found");
-    }
-
-    // Check if it's actually an announcement
-    if (announcement.type !== "ANNOUNCEMENT") {
-      return errorResponse(req, res, 400, "This is not an announcement");
-    }
-
-    // Check if user is member of the group
-    const isMember = await groupDao.isUserMember(announcement.group_id, userId);
-    if (!isMember) {
-      return errorResponse(req, res, 403, "You are not a member of this group");
-    }
-
-    // Check if user is admin (only admins can delete announcements)
-    const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
-    if (!isAdmin) {
-      return errorResponse(req, res, 403, "Only group admins can delete announcements");
-    }
-
-    // Delete announcement
-    await prisma.group_post.delete({
-      where: { id: announcementId }
-    });
-
-    return successResponse(req, res, null, 200, "Announcement deleted successfully");
-  } catch (err) {
-    console.error("DeleteAnnouncement Error:", err);
-    return errorResponse(req, res, 500, "Failed to delete announcement");
+  if (!announcement) {
+    return errorResponse(req, res, 404, "Announcement not found");
   }
+
+  // Check if it's actually an announcement
+  if (announcement.type !== "ANNOUNCEMENT") {
+    return errorResponse(req, res, 400, "This is not an announcement");
+  }
+
+  // Check if user is member of the group
+  const isMember = await groupDao.isUserMember(announcement.group_id, userId);
+  if (!isMember) {
+    return errorResponse(req, res, 403, "You are not a member of this group");
+  }
+
+  // Check if user is admin (only admins can delete announcements)
+  const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
+  if (!isAdmin) {
+    return errorResponse(req, res, 403, "Only group admins can delete announcements");
+  }
+
+  // Delete announcement
+  await prisma.group_post.delete({
+    where: { id: announcementId }
+  });
+
+  // Emit socket event for announcement deletion
+  const io = getSocketInstance(req);
+  if (io) {
+    io.to(`group_${announcement.group_id}`).emit('groupAnnouncementDeleted', {
+      announcementId: announcementId,
+      groupId: announcement.group_id
+    });
+  }
+
+  return successResponse(req, res, null, 200, "Announcement deleted successfully");
+} catch (err) {
+  console.error("DeleteAnnouncement Error:", err);
+  return errorResponse(req, res, 500, "Failed to delete announcement");
+}
+};
+
+// GET SINGLE ANNOUNCEMENT (All Group Members)
+exports.getAnnouncementById = async (req, res) => {
+try {
+  const { announcementId } = req.params;
+  const userId = req.user.id;
+
+  // Check if announcement exists
+  const announcement = await prisma.group_post.findUnique({
+    where: { id: announcementId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          image: true
+        }
+      },
+      group: {
+        select: {
+          id: true,
+          name: true
+        }
+      }
+    }
+  });
+
+  if (!announcement) {
+    return errorResponse(req, res, 404, "Announcement not found");
+  }
+
+  // Check if it's actually an announcement
+  if (announcement.type !== "ANNOUNCEMENT") {
+    return errorResponse(req, res, 400, "This is not an announcement");
+  }
+
+  // Check if user is member of the group
+  const isMember = await groupDao.isUserMember(announcement.group_id, userId);
+  if (!isMember) {
+    return errorResponse(req, res, 403, "You are not a member of this group");
+  }
+
+  return successResponse(req, res, announcement, 200, "Announcement fetched successfully");
+} catch (err) {
+  console.error("GetAnnouncementById Error:", err);
+  return errorResponse(req, res, 500, "Failed to fetch announcement");
+}
 };
