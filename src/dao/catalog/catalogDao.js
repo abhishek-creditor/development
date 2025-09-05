@@ -4,7 +4,13 @@ const { catalogSchema } = require('../../validator/catalogValidate');
 
 
 async function getAllCatalogs() {
-  return await prisma.catalogs.findMany();
+  return await prisma.catalogs.findMany({
+       include: {
+      _count: {
+        select: { catalog_courses: true } 
+      }
+    }
+  });
 }
 
 
