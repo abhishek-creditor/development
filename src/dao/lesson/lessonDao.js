@@ -9,15 +9,15 @@ const fetchAllLessons = async(moduleid)=>{
   })
 }
  
-const fetchLesson = async(lessonid)=>{
+const fetchLesson = async(lesson_id)=>{
   return await prisma.lessons.findUnique({
       where : {
-            id : lessonid,
+            id : lesson_id,
       }
   })
 }
 
-const updateLesson = async(lessonid , title, description , order)=>{
+const updateLesson = async(lessonid , title, description , order,lesson_status)=>{
       return await prisma.lessons.update({
             where : {
                   id : lessonid
@@ -26,6 +26,7 @@ const updateLesson = async(lessonid , title, description , order)=>{
                   title : title,
                   description : description,
                   order : order,
+                  lesson_status:lesson_status,
             }
       })
 }
@@ -50,7 +51,7 @@ const fetchLessonContent = async(lessonid)=>{
 }
 
 const createlesson = async(value)=>{
-     let {title, description , order, module_id, created_by, updated_by } =  value;
+     let {title, description , order, module_id, created_by, updated_by,lesson_status} =  value;
   return await prisma.lessons.create({
       data : {
             title : title,
@@ -59,7 +60,16 @@ const createlesson = async(value)=>{
             createdBy : created_by,
             updatedBy : updated_by,
             module_id : module_id,
+            lesson_status: lesson_status || "DRAFT",
+            lesson_contents: {
+              create: {
+          content: []
+        }
       }
+      },
+       include: {
+      lesson_contents: true 
+    }
   })
 }
 

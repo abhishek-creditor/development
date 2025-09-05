@@ -51,13 +51,14 @@ const deleteFromS3 = async (key) => {
  * @returns {string|null} S3 key
  */
 const extractS3KeyFromUrl = (url) => {
-  if (!url || !url.includes('s3.amazonaws.com')) {
+  if (!url || !url.includes('amazonaws.com')) {
     return null;
   }
   
   try {
     const urlParts = url.split('.com/');
-    return urlParts[1] || null;
+    const key = urlParts[1] || null;
+    return key ? decodeURIComponent(key) : null;
   } catch (error) {
     return null;
   }
