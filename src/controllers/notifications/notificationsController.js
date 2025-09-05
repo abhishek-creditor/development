@@ -1,5 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../../config/prismaClient');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const e = require('express');
