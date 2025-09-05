@@ -305,7 +305,7 @@ model lessons {
 
   lesson_contents    lesson_contents[]
   module_id          String
-  modules            modules         @relation(fields: [module_id], references: [id])
+  modules            modules         @relation(fields: [module_id], references: [id], onDelete: Cascade)
 }
 
 model resource {
