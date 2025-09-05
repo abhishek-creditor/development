@@ -8,7 +8,6 @@ const setupSockets = require('./sockets/socket');
 
 require("dotenv").config();
 require("./cron/notificationCron");
-const groupSocket = require('./sockets/groupSocket');
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
@@ -78,8 +77,6 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
-groupSocket(io);
-
 require("./config/passport")(passport);
 
 app.get("/", (req, res) => {

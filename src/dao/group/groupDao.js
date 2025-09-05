@@ -1,4 +1,4 @@
-
+const prisma = require('../../config/prismaClient');
 // GROUP
 exports.createGroup = (data) => prisma.groups.create({ data });
 exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
@@ -131,6 +131,7 @@ exports.createPost = (data) =>
       is_pinned: data.is_pinned || false,
     },
   });
+
 exports.getPosts = (groupId) =>
   prisma.group_post.findMany({
     where: {
@@ -241,7 +242,6 @@ exports.leaveGroup = (groupId, userId) => prisma.group_member.delete({
     }
   }
 });
-// ... existing code ...
 
 // CHECK IF USER IS MEMBER
 exports.isUserMember = async (groupId, userId) => {
