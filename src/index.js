@@ -45,6 +45,8 @@ const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 const scormRoutes = require("./routes/scorm/scormRoutes")
+
+
 // Notifications routes
 const notificationRoutes = require('./routes/notifications/notificationsRoutes');
 
@@ -140,6 +142,8 @@ app.use("/calendar/events", eventRoutes);
 app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
+//payment-order routes
+app.use("/payment-order", orderRoutes);
 // Notifications routes
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);
