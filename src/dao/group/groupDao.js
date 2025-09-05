@@ -1,5 +1,5 @@
 const prisma = require('../../config/prismaClient');
-// GROUP
+
 exports.createGroup = (data) => prisma.groups.create({ data });
 exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
 exports.getGroupById = async (id) => {
@@ -14,7 +14,7 @@ exports.getGroupById = async (id) => {
 }
 exports.addMember = (data) => prisma.group_member.create({ data });
 
-// COURSE GROUPS - NEW FUNCTIONALITY
+
 exports.createCourseGroup = (data) => prisma.groups.create({ 
   data: {
     ...data,
@@ -75,7 +75,7 @@ exports.getUserCourseGroups = (userId, courseId) => prisma.groups.findMany({
   }
 });
 
-// GROUP MEMBERS
+
 exports.getGroupMembers = (groupId) => prisma.group_member.findMany({
   where: { group_id: groupId },
   include: {
@@ -93,7 +93,7 @@ exports.getGroupMembers = (groupId) => prisma.group_member.findMany({
   orderBy: { joined_at: 'asc' }
 });
 
-// GROUP MESSAGES
+
 exports.createGroupMessage = (data) => prisma.group_message.create({ data });
 exports.getGroupMessages = (groupId, skip, take) => prisma.group_message.findMany({
   where: { group_id: groupId },
@@ -180,18 +180,18 @@ exports.getGroupAdmins = async (groupId) => {
       role: "ADMIN"
     },
     include: {
-      user: true // optional: fetch user details
+      user: true 
     }
   });
 };
 
-// UPDATE GROUP
+
 exports.updateGroup = (groupId, data) => prisma.groups.update({
   where: { id: groupId },
   data
 });
 
-// UPDATE POST
+
 exports.updatePost = (postId, data) => prisma.group_post.update({
   where: { id: postId },
   data

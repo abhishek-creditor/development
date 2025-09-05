@@ -100,7 +100,7 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 400, "A group with this name already exists for this course");
     }
 
-    // Create the course group
+    
     const group = await groupDao.createCourseGroup({
       name,
       description,
@@ -108,7 +108,7 @@ exports.createCourseGroup = async (req, res) => {
       created_by: userId,
     });
 
-    // Automatically add the creator as a member with ADMIN role
+    
     await prisma.group_member.create({
       data: {
         group_id: group.id,
@@ -117,7 +117,7 @@ exports.createCourseGroup = async (req, res) => {
       }
     });
 
-    // Get the created group with members and course info
+    
     const groupWithDetails = await groupDao.getGroupById(group.id);
 
     return successResponse(req, res, groupWithDetails, 201, "Course group created successfully");
