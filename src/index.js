@@ -42,7 +42,7 @@ const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
 const scormRoutes = require("./routes/scorm/scormRoutes")
 // Notifications routes
 const notificationRoutes = require('./routes/notifications/notificationsRoutes');
-
+const privateMessagingRoutes = require('./routes/message/privateMessagingRoutes');
 
 //group routes
 //const groupRoutes = require('./routes/Groups/groupRoutes');
@@ -50,7 +50,7 @@ const notificationRoutes = require('./routes/notifications/notificationsRoutes')
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app"],
+    origin: "*",
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
@@ -108,7 +108,7 @@ app.use('/api/user/course/:courseid/modules/:moduleid/assessment/essay', userEss
 
 app.use("/api/chatbot",  chatbotRoutes);
 
-// app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
+app.use("/api/private-messaging" , privateMessagingRoutes); //all the Private messages routes are in the socketRouter file 
 
 // app.use(fileUpload());
 

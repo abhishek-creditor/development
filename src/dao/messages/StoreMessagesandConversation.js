@@ -7,12 +7,12 @@ const userConversations = await prisma.users.findUnique({
     id: userid,
   },
   select: {
-    conversations_as_user1: {
+    conversations_sender: {
       select: {
         conv_id: true,
       },
     },
-    conversations_as_user2: {
+    conversations_receiver: {
       select: {
         conv_id: true,
       },
@@ -23,8 +23,8 @@ const userConversations = await prisma.users.findUnique({
 
 
 const allConversationIds = [
-  ...userConversations.conversations_as_user1.map(c => c.conv_id),
-  ...userConversations.conversations_as_user2.map(c => c.conv_id),
+  ...userConversations.conversations_sender.map(c => c.conv_id),
+  ...userConversations.conversations_receiver.map(c => c.conv_id),
 ];
 
 return allConversationIds;

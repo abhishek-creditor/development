@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { prisma } = require('../config/prismaClient');
+const  prisma  = require('../config/prismaClient');
 const { findUserById } = require('../dao/auth/auth');
 
 
@@ -11,7 +11,7 @@ let user_socketMap = {};
 
 
 const setupSockets = (io) => {
-    io.use( async (socket, next) => {
+    // io.use( async (socket, next) => {
         // const token = socket.handshake.auth.token;
         // if (!token) {
         //     return next(new Error('Authentication error: No token provied'));
@@ -31,25 +31,28 @@ const setupSockets = (io) => {
             //     last_name: user.last_name,
             //     role: user.user_roles[0].role,
             // };
-            next();
+            // next();
         // }
         // catch(err){
         //     console.error('Socket authentication error:', err.message);
         //     return next(new Error('Authentication error: Invalid token'));
         // }
-        console.log(socket.id);
+        // console.log(socket.id);
         
-    });
+    // });
 
     io.on('connection', (socket) => {
- if (socket.user) {
-    console.log(
-      `User connected: ${socket.user.first_name} ${socket.user.last_name}`
-    );
-  }
+//  if (socket.user) {
+//     console.log(
+//       `User connected: ${socket.user.first_name} ${socket.user.last_name}`
+//     );
+//   }
+    console.log("socket id after connection : ", socket.id);
+
         // console.log(`User connected: ${socket.user.first_name} ${socket.user.last_name}`);
-        socket.on('testConnection', () => {
-            socket.emit('testResponse', { message: `Hello ${socket.user.first_name}, socket server is working!`})
+        socket.on('testConnection', (message) => {
+          console.log("testconnection event is triggered successfully.. msg --> ", message);
+            socket.emit('testResponse', { message: `Hello ${socket.id}, socket server is working!`})
         })
 
         // my logic start here 
@@ -71,17 +74,28 @@ const setupSockets = (io) => {
         //  })
         
         
-         socket.on("startConversation", ({from , to})=>{
+         socket.on("startConversation", async({from , to})=>{
             let roomId = getRoomId(from, to);  //get room id if not exists
-            let conversation = {user1 : from , user2 : to , roomid : roomId};
-            conversations.push(conversation);
-            console.log("a new conversation is stored in conversation table");
+
+            // let conversation = {user1 : from , user2 : to , roomid : roomId};
+            // conversations.push(conversation);
+
+          //  let conversationCreated = await prisma.conversations.create({
+          //     data : {
+          //       conv_id : roomId,
+          //       subject : `conversation- ${roomId}  user1 : ${from} , user2 : ${to} `,
+          //       user1_id : from,
+          //       user2_id : to
+          //     }
+          //   })
+
+            console.log("a new conversation is stored in conversation table..  from ", from ," to ", to, " roomid ", roomId);
             
             socket.join(roomId);
         
-            let sender_SocketId = user_socketMap[from];
-            io.to(sender_SocketId).emit("roomidforsender", roomId); //send the roomid to client who initiated the chat
-            console.log("user who initated joined the room and room id is sent to sender: ", sender_SocketId, "roomid:", roomId, "from: ",from );
+            // let sender_SocketId = user_socketMap[from];
+            io.to(socket.id).emit("roomidforsender", roomId); //send the roomid to client who initiated the chat
+            console.log("user who initated joined the room and room id is sent to sender: ", socket.id, "roomid:", roomId, "from: ",from );
          })
         
           socket.on("joinRoom", (roomID)=>{
@@ -99,7 +113,7 @@ const setupSockets = (io) => {
         
 
         socket.on('disconnect', () => {
-            console.log(`User disconnected: ${socket.user.first_name}, id - ${socket.user.id}`);
+            // console.log(`User disconnected: ${socket.user.first_name}, id - ${socket.user.id}`);
         });
     });
 };
