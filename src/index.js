@@ -35,6 +35,7 @@ const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
 const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
+const lessonResource = require('./routes/lesson/lessonResourceRoutes')
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -80,6 +81,7 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
+app.use("/src", express.static(path.join(__dirname, "src")));
 
 require("./config/passport")(passport);
 
@@ -101,6 +103,7 @@ app.use("/api/quiz", quizzes);
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
 app.use('/api/lessoncontent', lessonContentRoutes)
+app.use('/api/resource',lessonResource)
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
 
@@ -116,6 +119,7 @@ app.use("/api/chatbot",  chatbotRoutes);
 
 app.use("/api/scorm",scormRoutes);
 app.use('/scorm', scormRoutes);
+
 
 
 // calendar routes
