@@ -218,6 +218,11 @@ const getUserCourses = async (userId) => {
           },
           course_status : 'PUBLISHED',
         },
+           include: {
+      _count: {
+        select: { modules: true } 
+      }
+    }
         // include: {
         //   user_course_access: true,
         // },
@@ -255,6 +260,11 @@ const getAllCourses = async (filters) => {
       orderBy: {
         created_at: 'desc',
       },
+       include: {
+      _count: {
+        select: { modules: true } 
+      }
+    }
     });
 
     return courses;
