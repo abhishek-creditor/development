@@ -3,9 +3,15 @@ const { S3Client, PutObjectCommand, DeleteObjectCommand } = require("@aws-sdk/cl
 
 const s3 = new S3Client({ region: process.env.AWS_REGION });
 
+function sanitizeFilename(filename) {
+  return filename
+    .replace(/\s+/g, "_")              
+    .replace(/[^a-zA-Z0-9._-]/g, ""); 
+}
+
 async function uploadToS3(file, folder = "lesson-resources") {
-  // always generate a unique name
-  const uniqueName = `${uuidv4()}-${file.originalname}`;
+  const safeName = sanitizeFilename(file.originalname);
+  const uniqueName = `${uuidv4()}-${safeName}`;
   const fileKey = `${folder}/${uniqueName}`;
 
   const params = {
@@ -17,7 +23,7 @@ async function uploadToS3(file, folder = "lesson-resources") {
 
   await s3.send(new PutObjectCommand(params));
 
-  return `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${fileKey}`;
+   return `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${encodeURIComponent(fileKey)}`;
 }
 
 async function deleteFromS3(fileUrl) {
@@ -44,4 +50,4 @@ async function replaceInS3(file, oldFileUrl, folder = "lesson-resources") {
   return await uploadToS3(file, folder);
 }
 
-module.exports = { uploadToS3, deleteFromS3, replaceInS3 };
+module.exports = { uploadToS3, deleteFromS3, replaceInS3,sanitizeFilename };

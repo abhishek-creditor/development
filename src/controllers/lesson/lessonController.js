@@ -33,8 +33,8 @@ const getAllLessons = async(req, res)=>{
   const updatelesson = async(req, res)=>{
     try{
         let lessonid = req.params.lessonid;
-        let { title, description , order} = req.body;
-        let responsedata = await updateLesson(lessonid , title, description , order);
+        let { title, description , order,lesson_status} = req.body;
+        let responsedata = await updateLesson(lessonid , title, description , order,lesson_status);
       return successResponse(req, res, responsedata, 200, "Assignment created successfully");
     }
       catch(err){
