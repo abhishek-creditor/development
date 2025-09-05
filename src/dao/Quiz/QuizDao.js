@@ -1,5 +1,5 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../../config/prismaClient');
+
 const createQuiz = async (quizData) => {
   try {
     const newQuiz = await prisma.quizzes.create({
