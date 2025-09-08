@@ -4,6 +4,8 @@ const { sendOTP, storeOTP, verifyOTP, deleteOTP } = require('../../helpers/auth/
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const cloudinary = require('../../config/cloudinaryConfig');
 const messages = require('../../utils/messages');
+const { getUserById } = require('../../dao/user/userDao');
+
 
 // Get user profile
 const getUserProfile = async (req, res) => {
@@ -301,6 +303,35 @@ const updateProfilePictureS3 = async (req, res) => {
   }
 };
 
+const getUserDetailById = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!userId) {
+      return errorResponse(req, res, 400, 'userId is required');
+    }
+
+    const user = await getUserById(userId);
+
+    if (!user) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    const payload = {
+      id: user.id,
+      first_name: user.first_name,
+      last_name: user.last_name,
+      profile_photo: user.image || null,
+      social_handles: user.social_handles || null,
+      bio: user.bio || null
+    };
+
+    return successResponse(req, res, payload, 200, 'User details fetched successfully');
+  } catch (error) {
+    return errorResponse(req, res, 500, `Error fetching user details: ${error.message}`);
+  }
+};
+
 module.exports = {
   getAllUsers,
   getUserProfile,
@@ -310,5 +341,6 @@ module.exports = {
   updateProfileImage,
   updateProfileAvatar,
   getProfileAvatar,
-  updateProfilePictureS3
+  updateProfilePictureS3,
+  getUserDetailById
 };

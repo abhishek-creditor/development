@@ -13,6 +13,33 @@ const scormFileFilter = (req, file, cb) => {
 const scormUpload = multer({
   storage,
   fileFilter: scormFileFilter
-}).single('scorm'); // Form field name should be "scorm"
+}).single('scorm');
 
-module.exports = scormUpload;
+const lessonResource = (req,file,cb)=>{
+   const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/gif",
+    "image/webp",
+    "video/mp4",
+    "video/mpeg",
+    "application/pdf",
+    "audio/mpeg",
+    "audio/wav",
+    "audio/mp3",
+  ];
+
+ if (!allowedTypes.includes(file.mimetype)) {
+    return cb(new Error("Only images, videos, PDFs, and audio files are allowed"), false);
+  }
+  cb(null, true);
+};
+const resourceUpload = multer({
+  storage:multer.memoryStorage(),
+  fileFilter: lessonResource,
+}).single("resource");
+
+
+module.exports ={
+  scormUpload,resourceUpload,
+};

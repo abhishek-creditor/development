@@ -5,6 +5,7 @@ const path = require('path');
 const http = require('http');
 const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
+
 require("dotenv").config();
 require("./cron/notificationCron");
 
@@ -32,13 +33,15 @@ const searchRoutes = require("./routes/search/searchRoutes");
 const modulesRoutes = require('./routes/modules/modulesRoutes')
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
+const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
+const lessonResource = require('./routes/lesson/lessonResourceRoutes')
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
 const participantRoutes = require("./routes/calendar/participants/participants.routes");
 const reminderRoutes = require("./routes/calendar/reminders/reminders.routes");
-
 const scormRoutes = require("./routes/scorm/scormRoutes")
+const assetRoutes = require("./routes/assests/assestRoutes");
 // Notifications routes
 const notificationRoutes = require('./routes/notifications/notificationsRoutes');
 
@@ -49,17 +52,12 @@ const notificationRoutes = require('./routes/notifications/notificationsRoutes')
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: [
-      "http://localhost:8080",
-      "http://localhost:3000",
-      "https://lmsathena.com"
-    ],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
 })
 app.use(express.json());
-app.use(cookieParser());
 
 app.use(
   cors({
@@ -68,6 +66,8 @@ app.use(
     credentials: true,
   })
 );
+
+app.use(cookieParser());
 
 
 app.use(
@@ -80,6 +80,7 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
+app.use("/src", express.static(path.join(__dirname, "src")));
 
 require("./config/passport")(passport);
 
@@ -100,7 +101,8 @@ app.use("/api/quiz", quizzes);
 
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
-//assignment routes
+app.use('/api/lessoncontent', lessonContentRoutes)
+app.use('/api/resource',lessonResource)
 app.use('/api/course/:courseid/modules/:moduleid/assessment/assignment' , adminAssignmentRoutes);
 app.use('/api/user/course/:courseid/modules/:moduleid/assessment/assignment', userAssignmentRoutes);
 
@@ -118,17 +120,22 @@ app.use("/api/scorm",scormRoutes);
 app.use('/scorm', scormRoutes);
 
 
+
 // calendar routes
 app.use("/calendar/events", eventRoutes);
 app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
+// Notifications routes
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);
 // Notifications routes
 app.use('/api/notifications', notificationRoutes);
 
 app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
+
+app.use('/api/assets', assetRoutes);
 
 //group routes
 //app.use('/api/groups', groupRoutes);
@@ -148,3 +155,18 @@ server.listen(PORT, () => {
     process.exit(1);
   }
 })();
+async function shutdown() {
+  console.log("\n Shutting down...");
+  try {
+    await prisma.$disconnect();   
+    console.log(" Database disconnected.");
+  } catch (err) {
+    console.error("Error during disconnection:", err.message);
+  } finally {
+    process.exit(0);  
+  }
+}
+
+
+process.on("SIGINT", shutdown);  
+process.on("SIGTERM", shutdown); 
