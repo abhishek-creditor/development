@@ -16,13 +16,11 @@ const setupSockets = (io) => {
         if (!token) {
             return next(new Error('Authentication error: No token provied'));
         }
-        console.log("token from frontend : ", token);
         
         try{
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            console.log("decoded token : ", decoded);
             
-            const user = await findUserById(decoded.userId);
+            const user = await findUserById(decoded.id);
 
             if (!user) {
                 return next(new Error('Authentication error: User not found'));
@@ -78,20 +76,20 @@ const setupSockets = (io) => {
         
         
          socket.on("startConversation", async({to})=>{
-            
+            let from = socket.user.id;
             let roomId = getRoomId(from, to);  //get room id if not exists
 
             // let conversation = {user1 : from , user2 : to , roomid : roomId};
             // conversations.push(conversation);
 
-          //  let conversationCreated = await prisma.conversations.create({
-          //     data : {
-          //       conv_id : roomId,
-          //       subject : `conversation- ${roomId}  user1 : ${from} , user2 : ${to} `,
-          //       user1_id : from,
-          //       user2_id : to
-          //     }
-          //   })
+           let conversationCreated = await prisma.conversations.create({
+              data : {
+                conv_id : roomId,
+                subject : `conversation- ${roomId}  user1 : ${from} , user2 : ${to} `,
+                user1_id : from,
+                user2_id : to
+              }
+            })
 
             console.log("a new conversation is stored in conversation table..  from ", from ," to ", to, " roomid ", roomId);
             
