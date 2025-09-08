@@ -98,37 +98,51 @@ const deleteQuiz = async (quizId) => {
   }
 };
 
+
 const bulkUploadQuestions = async (quizId, questions) => {
-  return await prisma.$transaction(async (tx) => {
-    const createdQuestions = [];
+  const questionData = questions.map(q => ({
+    quiz_id: quizId,
+    question: q.text,
+    correct_answer: q.correctAnswer,
+    question_type: q.question_type
+  }));
 
-    for (const q of questions) {
-      const createdQuestion = await tx.quiz_questions.create({
-        data: {
-          quiz_id: quizId,
-          question: q.text,
-          correct_answer: q.correctAnswer,
-          question_type: q.question_type,
-        },
-      });
+  // Insert all questions at once
+  const createdQuestions = await prisma.quiz_questions.createMany({
+    data: questionData,
+    skipDuplicates: true
+  });
 
-      if (q.question_options && q.question_options.length > 0) {
-        const optionData = q.question_options.map((opt) => ({
-          questionId: createdQuestion.id,
+  // Fetch inserted questions to get their IDs
+  const insertedQuestions = await prisma.quiz_questions.findMany({
+    where: { quiz_id: quizId },
+    orderBy: { id: 'asc' } // important for mapping
+  });
+
+  // Prepare all options
+  const allOptions = [];
+  questions.forEach((q, index) => {
+    if (q.question_options && q.question_options.length > 0) {
+      q.question_options.forEach(opt => {
+        allOptions.push({
+          questionId: insertedQuestions[index].id,
           text: opt.text || '',
           isCorrect: opt.isCorrect ?? null,
           matchWith: opt.matchWith || null,
-          orderIndex: opt.orderIndex, 
-        }));
-        await tx.question_options.createMany({ data: optionData });
-      }
-
-      createdQuestions.push(createdQuestion);
+          orderIndex: opt.orderIndex ?? null
+        });
+      });
     }
-
-    return createdQuestions;
   });
+
+  // Batch insert all options
+  if (allOptions.length > 0) {
+    await prisma.question_options.createMany({ data: allOptions });
+  }
+
+  return insertedQuestions;
 };
+
 
 
 
