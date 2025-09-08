@@ -16,9 +16,12 @@ const setupSockets = (io) => {
         if (!token) {
             return next(new Error('Authentication error: No token provied'));
         }
+        console.log("token from frontend : ", token);
         
         try{
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            console.log("decoded token : ", decoded);
+            
             const user = await findUserById(decoded.userId);
 
             if (!user) {
