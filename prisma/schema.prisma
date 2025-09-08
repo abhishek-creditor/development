@@ -551,13 +551,13 @@ model chat_message {
   content         String
   timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id String
-  conversation    conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
   receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
   sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
 model conversations {
-  conv_id      String         @id
+  id           String        @id @default(uuid())
   subject      String
   user1_id     String
   user2_id     String
