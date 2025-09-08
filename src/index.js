@@ -115,7 +115,7 @@ app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
-app.use("/api/payment/order",orderRoutes);
+
 app.use("/api/payment",paymentRoutes);
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
