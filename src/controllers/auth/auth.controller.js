@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const fs = require('fs');
+const { grantUserCourseAccess } = require("../../dao/admin/courseDao.js");
 const xlsx = require('xlsx');
 const {
   generateToken,
@@ -177,6 +178,16 @@ const verifyOtp = async (req, res) => {
       provider_id: auth_provider === "google" ? provider_id : null,
     });
 
+    
+    const freeCourses = [
+      "ecd7f254-0748-4fe5-aa2d-58ca75b95cbc",
+    ];
+for (const courseId of freeCourses) {
+  await grantUserCourseAccess({
+    course_id: courseId,
+    learnerIds: newUser.id,
+  });
+}
     const accessPayload = {
       id: newUser.id,
       email: newUser.email,
@@ -365,6 +376,7 @@ Creditor LMS Team
       .json({ message: "Error updating password", error: error.message });
   }
 };
+
 
 
 
