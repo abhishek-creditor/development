@@ -178,7 +178,10 @@ const verifyOtp = async (req, res) => {
       provider_id: auth_provider === "google" ? provider_id : null,
     });
 
-    
+    const subscriptionStart = new Date();
+    const subscriptionEnd = new Date(subscriptionStart);
+    subscriptionEnd.setDate(subscriptionStart.getDate() + 14);
+
     const freeCourses = [
       "ecd7f254-0748-4fe5-aa2d-58ca75b95cbc",
     ];
@@ -186,6 +189,9 @@ for (const courseId of freeCourses) {
   await grantUserCourseAccess({
     course_id: courseId,
     learnerIds: newUser.id,
+    isTrial: true,
+    subscription_start: subscriptionStart,
+    subscription_end: subscriptionEnd,
   });
 }
     const accessPayload = {

@@ -81,14 +81,16 @@ const editCourse = async (courseId, data) => {
 
 const grantUserCourseAccess = async (accessData) => {
   try{
-    const {course_id, learnerIds} = accessData;
+    const {course_id, learnerIds, isTrial, subscription_start, subscription_end} = accessData;
 
   const learnersArray = Array.isArray(learnerIds) ? learnerIds : [learnerIds];
 
   const data = learnersArray.map((learnerId) => ({
     user_id: learnerId,
     course_id,
-    subscription_start: new Date(),
+    isTrial: isTrial || false,
+    subscription_start: subscription_start || new Date(),
+    subscription_end: subscription_end || null,
     status: 'ACTIVE'
   }));
 
