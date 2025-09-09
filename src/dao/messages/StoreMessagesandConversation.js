@@ -9,12 +9,14 @@ const userConversations = await prisma.users.findUnique({
   select: {
     conversations_sender: {
       select: {
-        conv_id: true,
+        id: true,
+        subject : true,
       },
     },
     conversations_receiver: {
       select: {
-        conv_id: true,
+        id: true,
+        subject : true,
       },
     },
   },
@@ -23,8 +25,8 @@ const userConversations = await prisma.users.findUnique({
 
 
 const allConversationIds = [
-  ...userConversations.conversations_sender.map(c => c.conv_id),
-  ...userConversations.conversations_receiver.map(c => c.conv_id),
+  ...userConversations.conversations_sender.map(c => c.subject),
+  ...userConversations.conversations_receiver.map(c => c.subject),
 ];
 
 return allConversationIds;
@@ -34,7 +36,7 @@ return allConversationIds;
 async function storeToConversationDB(conversationId, sender_id, receiver_id){
 return await prisma.conversations.create({
   data: {
-    conv_id : conversationId,
+    id : conversationId,
     user1_id : sender_id,
     user2_id : receiver_id,
   },
@@ -45,7 +47,7 @@ return await prisma.conversations.create({
 async function getALlConversationMessages(roomid){
   return await prisma.conversations.findFirst({
   where: {
-    conv_id : roomid,
+    id : roomid,
   },
   include: {
     cov_messages : true,

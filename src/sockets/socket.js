@@ -84,8 +84,7 @@ const setupSockets = (io) => {
 
            let conversationCreated = await prisma.conversations.create({
               data : {
-                conv_id : roomId,
-                subject : `conversation- ${roomId}  user1 : ${from} , user2 : ${to} `,
+                subject : roomId,
                 user1_id : from,
                 user2_id : to
               }
@@ -105,7 +104,8 @@ const setupSockets = (io) => {
             console.log("A user joint");
           });
         
-           socket.on('sendMessage', ({room, from, to, message }) => {
+           socket.on('sendMessage', ({room, message }) => {
+            let from = socket.user.id;
             console.log(room);
             console.log(from);
             io.to(room).emit('receiveMessage', { from, message });
