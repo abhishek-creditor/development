@@ -182,6 +182,8 @@ const verifyOtp = async (req, res) => {
     const subscriptionEnd = new Date(subscriptionStart);
     subscriptionEnd.setDate(subscriptionStart.getDate() + 14);
 
+    console.log(`Subscription starting from ${subscriptionStart} to ${subscriptionEnd}`)
+
     const freeCourses = [
       "ecd7f254-0748-4fe5-aa2d-58ca75b95cbc",
     ];
