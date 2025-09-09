@@ -101,13 +101,13 @@ const setupSockets = (io) => {
         
           socket.on("joinRoom", (roomID)=>{
             socket.join(roomID);
-            console.log("A user joint");
+            console.log("A user joint on this room : ", roomID);
           });
         
            socket.on('sendMessage', ({room, message }) => {
             let from = socket.user.id;
-            console.log(room);
-            console.log(from);
+            console.log("this is the roomid fetched from frontend : ",room);
+            console.log("from: ", from);
             io.to(room).emit('receiveMessage', { from, message });
             console.log("message emmited to room");
             
@@ -115,7 +115,7 @@ const setupSockets = (io) => {
         
 
         socket.on('disconnect', () => {
-            // console.log(`User disconnected: ${socket.user.first_name}, id - ${socket.user.id}`);
+            console.log(`Socket User disconnected: ${socket.user.first_name}, id - ${socket.user.id}`);
         });
     });
 };
