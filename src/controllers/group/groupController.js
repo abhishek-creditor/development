@@ -9,12 +9,12 @@ const {
 
 } = require("../../utils/s3Utils");
 
-// Helper function to get socket instance
+
 const getSocketInstance = (req) => {
   return req.app.get('io');
 };
 
-// GROUP - EXISTING FUNCTIONALITY (UNIVERSAL GROUPS)
+
 exports.createGroup = async (req, res) => {
   try {
     const { name, description } = req.body
@@ -28,11 +28,11 @@ exports.createGroup = async (req, res) => {
         name,
         description,
         created_by: req.user.id,
-        group_type: 'UNIVERSAL' // Explicitly set as universal
+        group_type: 'UNIVERSAL' 
       },
     });
 
-    // Automatically add creator as member
+   
     await prisma.group_member.create({
       data: {
         group_id: group.id,
@@ -41,7 +41,7 @@ exports.createGroup = async (req, res) => {
       }
     });
 
-    // Emit socket event for group creation
+    
     const io = getSocketInstance(req);
     if (io) {
       io.emit('groupCreated', {
@@ -61,7 +61,7 @@ exports.createGroup = async (req, res) => {
   }
 };
 
-// CREATE COURSE GROUP - NEW FUNCTIONALITY
+
 exports.createCourseGroup = async (req, res) => {
   try {
     const { name, description, course_id } = req.body;
@@ -71,7 +71,7 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 400,"Group name and course ID are required");
     }
 
-    // Check if course exists
+   
     const course = await prisma.courses.findUnique({
       where: { id: course_id }
     });
@@ -80,7 +80,7 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 404, "Course not found");
     }
 
-    // Check if user has access to the course (either as student, instructor, or admin)
+    
     const courseAccess = await prisma.user_course_access.findFirst({
       where: { 
         user_id: userId, 
@@ -119,7 +119,7 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 400, "A group with this name already exists for this course");
     }
 
-    // Create the course group
+    
     const group = await groupDao.createCourseGroup({
       name,
       description,
@@ -127,7 +127,7 @@ exports.createCourseGroup = async (req, res) => {
       created_by: userId,
     });
 
-    // Automatically add the creator as a member with ADMIN role
+    
     await prisma.group_member.create({
       data: {
         group_id: group.id,
@@ -243,7 +243,7 @@ exports.getUserCourseGroups = async (req, res) => {
   }
 };
 
-// GET GROUPS BY TYPE - NEW FUNCTIONALITY
+
 exports.getGroupsByType = async (req, res) => {
   try {
     const { type } = req.params;
@@ -255,7 +255,7 @@ exports.getGroupsByType = async (req, res) => {
 
     let groups;
     if (type === 'COURSE') {
-      // For course groups, only show groups from courses user has access to
+     
       const userCourses = await prisma.user_course_access.findMany({
         where: { user_id: userId },
         select: { course_id: true }

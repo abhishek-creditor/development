@@ -35,9 +35,10 @@ const lessonResource = (req,file,cb)=>{
   cb(null, true);
 };
 const resourceUpload = multer({
-  storage,
+  storage:multer.memoryStorage(),
   fileFilter: lessonResource,
 }).single("resource");
+
 
 module.exports ={
   scormUpload,resourceUpload,
