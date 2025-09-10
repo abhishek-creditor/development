@@ -388,7 +388,7 @@ model quiz_questions {
   quiz_id           String
   question          String                    @db.VarChar(300)
   options           Json?
-  correct_answer    String                    @db.VarChar(300)
+  correct_answer    String                    
   created_at        DateTime?                 @default(now()) @db.Timestamptz(6)
   question_type     QuestionType              @default(MCQ)
   createdBy         String?                   @db.VarChar(150)
