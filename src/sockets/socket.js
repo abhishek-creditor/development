@@ -55,25 +55,6 @@ const setupSockets = (io) => {
           console.log("testconnection event is triggered successfully.. msg --> ", message);
             socket.emit('testResponse', { message: `Hello ${socket.id}, socket server is working!`})
         })
-
-        // my logic start here 
-        //  socket.on("register", (userId)=>{
-        //     user_socketMap[userId]= socket.id;
-        //     console.log("user connected and socket is stored", userId);
-            
-        //     let allPrevCoversationsRooms = [];
-        
-            // for(converst of conversations){
-            //   if(converst.user1 == userId || converst.user2 == userId){
-            //     allPrevCoversationsRooms.push(converst.roomid); 
-            //   }
-            // }
-        
-            // if(allPrevCoversationsRooms.length > 0 ){
-            //     socket.emit("all previous conversations", allPrevCoversationsRooms);
-            // }
-        //  })
-        
         
          socket.on("startConversation", async({to})=>{
             let from = socket.user.id;
@@ -106,8 +87,6 @@ const setupSockets = (io) => {
         
            socket.on('sendMessage', ({room, message }) => {
             let from = socket.user.id;
-            console.log("this is the roomid fetched from frontend : ",room);
-            console.log("from: ", from);
             io.to(room).emit('receiveMessage', { from, message });
             console.log("message emmited to room");
             
