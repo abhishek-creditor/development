@@ -435,6 +435,8 @@ model question_options {
   orderIndex Int?
   created_at DateTime?      @default(now()) @db.Timestamptz(6)
   question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  category   String?        @db.VarChar(150) 
+  isCategory Boolean?       @default(false)
 
   @@index([questionId])
 }
@@ -1201,6 +1203,7 @@ enum QuestionType {
   DESCRIPTIVE
   MATCHING
   SEQUENCE
+  CATEGORIZATION
 }
 
 enum AssessmentStatus {
