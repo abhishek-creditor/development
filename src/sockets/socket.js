@@ -18,8 +18,9 @@ const setupSockets = (io) => {
         }
         
         try {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            const user = await findUserById(decoded.userId);
+            // FIX: Use JWT_ACCESS_SECRET instead of JWT_SECRET to match your auth system
+            const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET);
+            const user = await findUserById(decoded.id); // Also fix: use 'id' instead of 'userId'
 
             if (!user) {
                 return next(new Error('Authentication error: User not found'));

@@ -128,6 +128,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
 
+app.set('io', io);
+
 //group routes
 app.use("/groups", groupRoutes);
 
