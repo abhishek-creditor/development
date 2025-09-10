@@ -98,50 +98,47 @@ const deleteQuiz = async (quizId) => {
   }
 };
 
-
 const bulkUploadQuestions = async (quizId, questions) => {
-  const questionData = questions.map(q => ({
-    quiz_id: quizId,
-    question: q.text,
-    correct_answer: q.correctAnswer,
-    question_type: q.question_type
-  }));
+  const createdQuestions = [];
 
-  // Insert all questions at once
-  const createdQuestions = await prisma.quiz_questions.createMany({
-    data: questionData,
-    skipDuplicates: true
-  });
+  // Insert each question individually to get its ID
+  for (const q of questions) {
+    const createdQuestion = await prisma.quiz_questions.create({
+      data: {
+        quiz_id: quizId,
+        question: q.text,
+        correct_answer: q.correctAnswer,
+        question_type: q.question_type,
+      },
+    });
+    createdQuestions.push(createdQuestion);
+  }
 
-  // Fetch inserted questions to get their IDs
-  const insertedQuestions = await prisma.quiz_questions.findMany({
-    where: { quiz_id: quizId },
-    orderBy: { id: 'asc' } // important for mapping
-  });
-
-  // Prepare all options
+  // Prepare all options with correct question IDs
   const allOptions = [];
-  questions.forEach((q, index) => {
+  createdQuestions.forEach((question, index) => {
+    const q = questions[index];
     if (q.question_options && q.question_options.length > 0) {
       q.question_options.forEach(opt => {
         allOptions.push({
-          questionId: insertedQuestions[index].id,
+          questionId: question.id,
           text: opt.text || '',
           isCorrect: opt.isCorrect ?? null,
           matchWith: opt.matchWith || null,
-          orderIndex: opt.orderIndex ?? null
+          orderIndex: opt.orderIndex ?? null,
         });
       });
     }
   });
 
-  // Batch insert all options
+  // Batch insert all options at once
   if (allOptions.length > 0) {
     await prisma.question_options.createMany({ data: allOptions });
   }
 
-  return insertedQuestions;
+  return createdQuestions;
 };
+
 
 
 
