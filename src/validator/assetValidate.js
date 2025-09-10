@@ -5,7 +5,8 @@ const AssetSchema = Joi.object({
     description : Joi.string().optional(),
     file_type : Joi.string().valid('IMAGE' ,'VIDEO','AUDIO','TEXT_FILE','PDF').required(),
     category_id : Joi.string().required(),
-    organization_id : Joi.string().optional()
+    organization_id : Joi.string().optional(),
+    imageUrl: Joi.string().uri().optional() // Add this line
 })
 
 const getAssetSchema = Joi.object({
