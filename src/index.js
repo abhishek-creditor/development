@@ -135,6 +135,7 @@ app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
 
 app.use('/api/assets', assetRoutes);
+app.set('io', io);
 
 //group routes
 app.use("/groups", groupRoutes);
