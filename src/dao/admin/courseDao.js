@@ -221,11 +221,17 @@ const getUserCourses = async (userId) => {
            include: {
       _count: {
         select: { modules: true } 
+      },
+      user_course_access: {
+        where: { user_id: userId }, // optional: filter by the current user
+        select: {
+          isTrial: true,
+          subscription_start: true,
+          subscription_end: true,
+          status: true,
+        }
       }
     }
-        // include: {
-        //   user_course_access: true,
-        // },
       });
     
       // console.log(`User courses - ${userCourses}`)
