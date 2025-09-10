@@ -213,7 +213,6 @@ const getUserCourses = async (userId) => {
           user_course_access: {
             some: {
               user_id: userId,
-              status: 'ACTIVE',
             }
           },
           course_status : 'PUBLISHED',
