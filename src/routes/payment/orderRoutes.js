@@ -8,7 +8,8 @@ router.use(verifyToken);
 
 // MEMBERSHIP
 
-router.post("/membership/subscribe/:userId", ordersController.subscribeMembership);
+router.post("/membership/pay/:userId", ordersController.createOrder);//create pending order
+router.post("/membership/webhook-pay-confirmation",ordersController.subscriptioncheck);
 router.patch("/membership/:userId/cancel",ordersController.cancelMembership);
 
 router.get("/membership/status/:userId", ordersController.getMembershipStatus);

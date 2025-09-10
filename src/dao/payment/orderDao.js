@@ -1,12 +1,56 @@
 const { SubscriptionStatus, OrderType } = require('@prisma/client');
 const prisma = require('../../config/prismaClient');
 
+async function createOrder(orderData) {
+  return prisma.orders.create({ data: orderData });
+}
 
-async function createSubscription(userId, orderData, subscriptionData) {
-  const order = await prisma.orders.create({ data: orderData });
-  const subscription = await prisma.subscriptions.create({
-    data: { ...subscriptionData, user_id: userId, order_id: order.id }
+// Update order status only
+async function updateOrderStatus(orderId, status) {
+  return prisma.orders.update({
+    where: { id: orderId },
+    data: { status }
   });
+}
+
+// On webhook success: mark order complete + create subscription
+async function completeOrderAndHandleSubscription(orderId, plan_type) {
+ // Update the order status
+  const order = await prisma.orders.update({
+    where: { id: orderId },
+    data: { status: "COMPLETED" }
+  });
+
+  //  Check if user already has a subscription
+  const existingSub = await prisma.subscriptions.findFirst({
+    where: { user_id: order.user_id }
+  });
+
+  let subscription;
+
+  if (existingSub) {
+    // User already subscribed → update existing
+    subscription = await prisma.subscriptions.update({
+      where: { id: existingSub.id },
+      data: {
+        status: "ACTIVE",
+        plan_type, // could update plan if changed
+        order_id: order.id,
+        canceled_at: null // reset if previously cancelled
+      }
+    });
+  } else {
+    // New subscription
+    subscription = await prisma.subscriptions.create({
+      data: {
+        user_id: order.user_id,
+        order_id: order.id,
+        plan_type,
+        status: "ACTIVE"
+      }
+    });
+  }
+
   return { order, subscription };
 }
 
@@ -119,7 +163,6 @@ async function grantFreeCredits(userIds, credits) {
 }
 
 module.exports = {
-  createSubscription,
   cancelSubscription,
   getSubscriptionStatus,
   purchaseCredits,
@@ -134,5 +177,8 @@ module.exports = {
   getAllPayments,
   getAllSubscriptions,
   getAllCredits,
-  grantFreeCredits
+  grantFreeCredits,
+   createOrder,
+  updateOrderStatus,
+  completeOrderAndHandleSubscription
 };

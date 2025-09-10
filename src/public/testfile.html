@@ -6,36 +6,43 @@
   <script src="https://js.stripe.com/v3/"></script>
 </head>
 <body>
-  <h2>Test Payment Gateway</h2>
-  <button id="pay-btn">Pay Now</button>
+  <h2>Test Stripe Gateway</h2>
+
+  <!-- Buttons -->
+  <button id="subscription-btn">Subscribe ($69/month)</button>
+  <button id="credits-btn">Buy 100 Credits ($10)</button>
 
   <script>
     const stripe = Stripe("pk_test_51Rxp68Hzk3x8zB8m5J8cBaID0rg40BSg4BFNAeoGlNFBuAlkH3qmfiQFoxkzj5iygKP2auuPDigwaeBcMiyw7o1U00HDoYfiFG");
 
-    document.getElementById('pay-btn').addEventListener('click', async function () {
-      const payload = {
-        userId: "test123",
-        courseId: "course987",
-        moduleId: "module456",
-        type: "course"
-      };
-
-      const response = await fetch('http://localhost:9000/api/payment/create-checkout-session', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-          // 'Authorization': 'Bearer <your token>'  // add only if required
-        },
+    // Helper to start a checkout
+    async function startCheckout(url, payload) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
 
       const data = await response.json();
 
       if (data.url) {
-        window.location.href = data.url; // redirect to Stripe Checkout
+        window.location.href = data.url;
       } else {
-        alert("Could not start payment session: " + JSON.stringify(data));
+        alert(" Could not start payment session: " + JSON.stringify(data));
       }
+    }
+
+    // Subscription (hardcoded monthly $69)
+    document.getElementById("subscription-btn").addEventListener("click", () => {
+      const payload = { userId: "test-user-123" };
+      startCheckout("http://localhost:9000/api/payment/create-checkout-session/subscription", payload);
+    });
+
+    // Buy credits (example: 100 credits = $10)
+    document.getElementById("credits-btn").addEventListener("click", () => {
+      const payload = { userId: "test-user-123", credits: 100, amount: 1000 }; 
+      // amount = $10.00 in cents
+      startCheckout("http://localhost:9000/api/payment/create-checkout-session/credits", payload);
     });
   </script>
 </body>
