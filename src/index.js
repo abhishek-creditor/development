@@ -133,6 +133,7 @@ app.use('/api/notifications', notificationRoutes);
 
 app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
+require('./cron/jobs/expireSubscription');
 
 app.set('io', io);
 app.use('/api/assets', assetRoutes);

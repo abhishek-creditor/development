@@ -2,7 +2,7 @@ const Joi = require('joi');
 
 const quizSchema = Joi.object({
   module_id: Joi.string().required(),
-  title: Joi.string().min(3).max(255).required(),
+  title: Joi.string().min(3).required(),
   type: Joi.string().valid('FINAL','GENERAL').required(),
   maxAttempts: Joi.number().integer().optional(),
   time_estimate: Joi.number().integer().optional(),
@@ -18,7 +18,7 @@ const quizSchema = Joi.object({
 
 
 const quizUpdateSchema = Joi.object({
-  title: Joi.string().min(3).max(255).optional(),
+  title: Joi.string().optional(),
   type: Joi.string().valid('FINAL','GENERAL').optional(),
   maxAttempts: Joi.number().integer().optional(),
   time_estimate: Joi.number().integer().optional(),
