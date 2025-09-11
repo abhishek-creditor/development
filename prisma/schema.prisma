@@ -31,10 +31,8 @@ model users {
   social_handles         Json?                   @db.Json
   total_credits          Int                     @default(0) 
 
-  receiver               chat_message[]          @relation("receiver_messages")
-  sender                 chat_message[]          @relation("sender_messages")
-  conversations_sender   conversations[]         @relation("User1Conversations")
-  conversations_receiver conversations[]         @relation("User2Conversations")
+  sent_message           chat_message[]          
+  participants           conversation_participants[]
   group_messages_sent    group_message[]         @relation("UserMessages")
   course_admins          course_admins[]
   course_instructors     course_instructors[]
@@ -394,7 +392,7 @@ model quizzes {
 model quiz_questions {
   id                String                    @id @default(uuid())
   quiz_id           String
-  question          String                    @db.VarChar(300)
+  question          String                    @db.Text
   options           Json?
   correct_answer    String                    @db.VarChar(300)
   created_at        DateTime?                 @default(now()) @db.Timestamptz(6)
@@ -436,6 +434,8 @@ model question_options {
   isCorrect  Boolean?
   orderIndex Int?
   created_at DateTime?      @default(now()) @db.Timestamptz(6)
+  category   String?        @db.VarChar(150) 
+  isCategory Boolean?       @default(false)
   question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
@@ -547,23 +547,28 @@ model notifications {
 model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
-  receiver_id     String
+  sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
   content         String
-  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id String
   conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
-  receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
-  sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
 model conversations {
-  id           String        @id @default(uuid())
-  subject      String
-  user1_id     String
-  user2_id     String
-  cov_messages chat_message[]
-  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
-  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
+  id              String                      @id @default(uuid())
+  createdAt       DateTime                    @default(now())
+  roomid          String
+  cov_messages    chat_message[]
+  participants    conversation_participants[]
+}
+
+model conversation_participants {
+  id                  String        @id @default(uuid())
+  conversation_id     String        
+  conversation        conversations  @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  user_id             String
+  user                users          @relation(fields : [user_id], references: [id], onDelete: Cascade)
+  joinedAt            DateTime       @default(now())
 }
 
 model assignments {
@@ -1200,6 +1205,7 @@ enum QuestionType {
   DESCRIPTIVE
   MATCHING
   SEQUENCE
+  CATEGORIZATION
 }
 
 enum AssessmentStatus {
