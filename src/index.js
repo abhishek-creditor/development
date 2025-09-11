@@ -46,8 +46,6 @@ const assetRoutes = require("./routes/assests/assestRoutes");
 const notificationRoutes = require('./routes/notifications/notificationsRoutes');
 
 
-//group routes
-//const groupRoutes = require('./routes/Groups/groupRoutes');
 
 const server = http.createServer(app);
 const io = socketIo(server, {
@@ -134,6 +132,7 @@ app.use('/api/notifications', notificationRoutes);
 
 app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
+require('./cron/jobs/expireSubscription');
 
 app.use('/api/assets', assetRoutes);
 

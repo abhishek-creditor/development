@@ -238,7 +238,7 @@ module.exports.addLearnerToCourse = async (req,res) => {
       return res.status(400).json({ error: 'learnerIds must be a string or array' });
     }
 
-    const result = await courseDAO.grantUserCourseAccess({course_id, learnerIds});
+    const result = await courseDAO.grantUserCourseAccess({course_id, learnerIds, isTrial:false});
 
     const learnerCount = result.count;
     console.log(`Added ${learnerCount} learners to the course`)

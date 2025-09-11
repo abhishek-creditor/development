@@ -126,6 +126,10 @@ const bulkUploadQuestions = async (quizId, questions) => {
           isCorrect: opt.isCorrect ?? null,
           matchWith: opt.matchWith || null,
           orderIndex: opt.orderIndex ?? null,
+
+          // ✅ NEW FIELDS for drag & drop
+          category: opt.category || null,
+          isCategory: opt.isCategory ?? false
         });
       });
     }
@@ -138,10 +142,6 @@ const bulkUploadQuestions = async (quizId, questions) => {
 
   return createdQuestions;
 };
-
-
-
-
 
 
 
@@ -490,24 +490,21 @@ const saveUserQuizAttempt = async (data) => {
   });
 };
 
-
 const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
   const responses = evaluatedAnswers.map(ans => ({
     attemptId,
     questionId: ans.questionId,
     selected: ans.selected
-  ? Array.isArray(ans.selected)
-    ? JSON.stringify(ans.selected)
-    : String(ans.selected)
-  : null,
-
+      ? typeof ans.selected === "object"
+        ? JSON.stringify(ans.selected) // handles array or object
+        : String(ans.selected)
+      : null,
     isCorrect: ans.isCorrect
   }));
 
-  await prisma.quiz_question_responses.createMany({
-    data: responses
-  });
+  await prisma.quiz_question_responses.createMany({ data: responses });
 };
+
 
 
 const getLatestQuizAttempt = async (userId, quizId) => {

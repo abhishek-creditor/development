@@ -79,21 +79,23 @@ const bulkUploadQuestions = async (req, res) => {
     }
 
     const { texts, correctAnswers, question_types, question_options } = value;
-    const total = texts.length;
 
     const formattedQuestions = texts.map((text, index) => ({
       text: text.trim(),
       correctAnswer: correctAnswers[index] || '',
       question_type: question_types[index] || 'MCQ',
       question_options: (question_options && question_options[index])
-        ? question_options[index].map((opt,optIndex) => ({
+        ? question_options[index].map((opt, optIndex) => ({
             text: opt.text.trim(),
             isCorrect: opt.isCorrect ?? null,
             matchWith: opt.matchWith || null,
             orderIndex: question_types[index] === 'SEQUENCE' ? optIndex : null,
 
+            // ✅ NEW FIELDS for CATEGORIZATION (Drag & Drop)
+            category: question_types[index] === 'CATEGORIZATION' ? opt.category || null : null,
+            isCategory: question_types[index] === 'CATEGORIZATION' ? (opt.isCategory ?? false) : null
           }))
-        : [] 
+        : []
     }));
 
     const addedQuestions = await QuizDao.bulkUploadQuestions(quizId, formattedQuestions);
@@ -359,26 +361,31 @@ const startQuizAttempt = async (req, res) => {
   }
 };
 
-
 const submitQuiz = async (req, res) => {
   try {
-    const { quizId } = req.params; 
-    const userId = req.user.id; 
-    const { answers } = req.body; 
+    const { quizId } = req.params;
+    const userId = req.user.id;
+    const { answers } = req.body;
+
     if (!answers || !Array.isArray(answers) || answers.length === 0) {
       return errorResponse(req, res, 400, "Answers are required");
     }
+
     const quizData = await QuizDao.getQuizQuestionsWithOptions(quizId);
     if (!quizData || quizData.questions.length === 0) {
       return errorResponse(req, res, 404, messages.QUIZ_NOT_FOUND);
     }
+
     let totalScore = 0;
+
     const evaluatedAnswers = answers.map(userAns => {
       const question = quizData.questions.find(q => q.id === userAns.questionId);
       if (!question) return { ...userAns, isCorrect: false };
+
       let isCorrect = false;
+
       switch (question.question_type) {
-        case "SCQ": 
+        case "SCQ":
         case "TRUE_FALSE":
         case "ONE_WORD":
           isCorrect =
@@ -386,7 +393,7 @@ const submitQuiz = async (req, res) => {
             String(userAns.answer).toLowerCase().trim();
           break;
 
-        case "MCQ": 
+        case "MCQ":
           if (Array.isArray(userAns.answer)) {
             const correctAnswers = question.correct_answer.split(',').map(s => s.trim().toLowerCase());
             const userAnswers = userAns.answer.map(a => String(a).trim().toLowerCase());
@@ -395,37 +402,62 @@ const submitQuiz = async (req, res) => {
               correctAnswers.every(ans => userAnswers.includes(ans));
           }
           break;
+
         case "FILL_UPS":
-        if (Array.isArray(userAns.answer)) {
-        // Convert DB's correct_answer (comma-separated string) to an array
-        const correctAnswers = question.correct_answer.split(',').map(s => s.trim().toLowerCase());
-        // Convert user answers to a normalized array
-        const userAnswers = userAns.answer.map(a => String(a).trim().toLowerCase());
-        // Check if lengths match and all correct answers are present in user answers
-        isCorrect =
-        userAnswers.length === correctAnswers.length &&
-        correctAnswers.every((ans, idx) => userAnswers[idx] === ans);
-       }
-  break;
-   case "SEQUENCE":
-  if (Array.isArray(userAns.selectedOptionId)) {
-    // Extract only optionIds in order of `order`
-    const userOrder = userAns.selectedOptionId
-      .sort((a, b) => a.order - b.order)
-      .map(a => a.optionId);
+          if (Array.isArray(userAns.answer)) {
+            const correctAnswers = question.correct_answer.split(',').map(s => s.trim().toLowerCase());
+            const userAnswers = userAns.answer.map(a => String(a).trim().toLowerCase());
+            isCorrect =
+              userAnswers.length === correctAnswers.length &&
+              correctAnswers.every((ans, idx) => userAnswers[idx] === ans);
+          }
+          break;
 
-    const correctOrder = question.question_options
-      .sort((a, b) => a.orderIndex - b.orderIndex)
-      .map(opt => opt.id);
+        case "SEQUENCE":
+          if (Array.isArray(userAns.selectedOptionId)) {
+            const userOrder = userAns.selectedOptionId
+              .sort((a, b) => a.order - b.order)
+              .map(a => a.optionId);
 
-    isCorrect =
-      correctOrder.length === userOrder.length &&
-      correctOrder.every((id, idx) => id === userOrder[idx]);
-  }
-  break;
+            const correctOrder = question.question_options
+              .sort((a, b) => a.orderIndex - b.orderIndex)
+              .map(opt => opt.id);
 
-}
+            isCorrect =
+              correctOrder.length === userOrder.length &&
+              correctOrder.every((id, idx) => id === userOrder[idx]);
+          }
+          break;
+
+        case "CATEGORIZATION":
+          if (Array.isArray(userAns.selectedOptionId)) {
+            // Map optionId → correctCategory
+          const optionMap = Object.fromEntries(
+          question.question_options
+          .filter(opt => !opt.isCategory) // only draggable items
+          .map(opt => [opt.id, opt.category])
+        );
+
+        // Check each draggable item individually
+         const selected = userAns.selectedOptionId.map(sel => ({
+         optionId: sel.optionId,
+         category: sel.category,
+         correctCategory: optionMap[sel.optionId],
+         isPlacedCorrectly: optionMap[sel.optionId] === sel.category
+         }));
+
+      // Question is correct only if all draggable items are correct
+      isCorrect = selected.every(s => s.isPlacedCorrectly);
+
+      // Replace userAns.selected with detailed info
+      userAns.selected = selected;
+     }
+     break;
+
+      }
+
       if (isCorrect) totalScore += question.question_score || 3;
+
       return {
         questionId: userAns.questionId,
         selected: userAns.selectedOptionId || userAns.answer,
@@ -437,8 +469,9 @@ const submitQuiz = async (req, res) => {
     const marksPerQuestion = 3;
     const maxScore = totalQuestions * marksPerQuestion;
     totalScore = evaluatedAnswers.filter(ans => ans.isCorrect).length * marksPerQuestion;
+
     const percentage = (totalScore / maxScore) * 100;
-    const isPassed =  percentage >= quizData.min_score;
+    const isPassed = percentage >= quizData.min_score;
 
     const savedAttempt = await QuizDao.saveUserQuizAttempt({
       quiz_id: quizId,
@@ -450,6 +483,7 @@ const submitQuiz = async (req, res) => {
     });
 
     await QuizDao.saveQuizQuestionResponses(savedAttempt.id, evaluatedAnswers);
+
     return successResponse(
       req,
       res,
@@ -460,14 +494,13 @@ const submitQuiz = async (req, res) => {
         answers: evaluatedAnswers
       },
       200,
-      'Quiz submitted successfully'
+      "Quiz submitted successfully"
     );
   } catch (error) {
     console.error("Submit Quiz Error:", error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
-                                 
 
 
 const getUserAttemptedQuizzes = async (req, res) => {
