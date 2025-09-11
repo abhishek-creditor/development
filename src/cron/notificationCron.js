@@ -1,6 +1,6 @@
 // cron/notificationCleanup.js
 const cron = require("node-cron");
-const prisma = require('../../config/prismaClient');
+const prisma = require('../config/prismaClient');
 
 // Run every day at midnight
 cron.schedule("0 0 * * *", async () => {
