@@ -29,11 +29,6 @@ model users {
   updatedBy              String?                 @db.VarChar(150)
   timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
   social_handles         Json?                   @db.Json
-  total_credits          Int                     @default(0) 
-
-  sent_message           chat_message[]          
-  participants           conversation_participants[]
-  group_messages_sent    group_message[]         @relation("UserMessages")
   activity_log           activity_log[]
   assignment_submission  assignment_submission[]
   certificates           certificates[]
@@ -68,8 +63,6 @@ model users {
   user_course_progress   user_course_progress[]
   user_lesson_progress   user_lesson_progress[]
   user_modules_access    user_module_access[]
-  subscriptions          subscriptions[]
-  credit_usages          credit_usages[]
   user_module_progress   user_module_progress[]
   quiz_attempts          user_quiz_attempts[]
   user_roles             user_roles[]
@@ -88,6 +81,7 @@ model user_roles {
   @@index([role])
 }
 
+
 model orders {
   id             String        @id @default(uuid())
   user_id        String
@@ -104,7 +98,6 @@ model orders {
 
   @@index([user_id])
   @@index([order_date])
-  @@index([type])
 }
 
 model order_items {
@@ -127,7 +120,7 @@ model order_items {
 
 model payments {
   id               String        @id @default(uuid())
-  order_id         String
+  order_id         String        @unique
   amount           Decimal       @db.Decimal(10, 2)
   status           PaymentStatus
   transaction_id   String?       @db.VarChar(100)
@@ -546,29 +539,25 @@ model notifications {
 model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
-  sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+  receiver_id     String
   content         String
-  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id String
-  conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  conversation    conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
+  receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
+  sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
 model conversations {
-  id              String                      @id @default(uuid())
-  createdAt       DateTime                    @default(now())
-  roomid          String
-  cov_messages    chat_message[]
-  participants    conversation_participants[]
+  conv_id      String         @id
+  subject      String
+  user1_id     String
+  user2_id     String
+  cov_messages chat_message[]
+  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
+  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
 }
 
-model conversation_participants {
-  id                  String        @id @default(uuid())
-  conversation_id     String        
-  conversation        conversations  @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
-  user_id             String
-  user                users          @relation(fields : [user_id], references: [id], onDelete: Cascade)
-  joinedAt            DateTime       @default(now())
-}
 
 model assignments {
   id           String                  @id @default(uuid())
@@ -1051,39 +1040,6 @@ model user_module_access {
   @@index([user_id, status])
   @@index([user_id])
   @@index([course_id])
-}
-
-model subscriptions {
-  id                     String              @id @default(uuid())
-  user_id                String
-  order_id               String?             @unique
-  status                 SubscriptionStatus  @default(ACTIVE)
-  plan_type              String
-  start_date             DateTime            @default(now()) @db.Timestamptz(6)
-  next_billing           DateTime?
-  canceled_at            DateTime?           @db.Timestamptz(6)
-  stripe_subscription_id String?             @db.VarChar(200)
-
-  user  users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  order orders? @relation(fields: [order_id], references: [id], onDelete: SetNull)
-
-  @@index([user_id])
-  @@index([status])
-  @@index([order_id])
-}
-
-model credit_usages {
-  id           String     @id @default(uuid())
-  user_id      String
-  credits_spent Int
-  unlock_type  UnlockType
-  unlock_id    String
-  used_at      DateTime   @default(now()) @db.Timestamptz(6)
-
-  user users @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  @@index([user_id])
-  @@index([unlock_type, unlock_id])
 }
 
 

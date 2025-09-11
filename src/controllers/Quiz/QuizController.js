@@ -73,11 +73,9 @@ const bulkUploadQuestions = async (req, res) => {
   try {
     const { quizId } = req.params;
     const { error, value } = bulkUploadQuestionSchema.validate(req.body);
-
     if (error) {
       return errorResponse(req, res, 400, error.details[0].message);
     }
-
     const { texts, correctAnswers, question_types, question_options } = value;
 
     const formattedQuestions = texts.map((text, index) => ({
@@ -90,16 +88,12 @@ const bulkUploadQuestions = async (req, res) => {
             isCorrect: opt.isCorrect ?? null,
             matchWith: opt.matchWith || null,
             orderIndex: question_types[index] === 'SEQUENCE' ? optIndex : null,
-
-            // ✅ NEW FIELDS for CATEGORIZATION (Drag & Drop)
             category: question_types[index] === 'CATEGORIZATION' ? opt.category || null : null,
             isCategory: question_types[index] === 'CATEGORIZATION' ? (opt.isCategory ?? false) : null
           }))
         : []
     }));
-
     const addedQuestions = await QuizDao.bulkUploadQuestions(quizId, formattedQuestions);
-
     return successResponse(req, res, addedQuestions, 201, messages.QUESTIONS_ADDED);
   } catch (error) {
     console.error('Error in bulkUploadQuestions:', error);
@@ -111,7 +105,6 @@ const bulkUploadQuestions = async (req, res) => {
 
 const updateQuestion = async (req, res) => {
   const { quizId, questionId } = req.params;
-
   const { error, value } = updateQuestionSchema.validate(req.body);
   if (error) {
     return errorResponse(req, res, 400, error.details[0].message);
@@ -361,27 +354,23 @@ const startQuizAttempt = async (req, res) => {
   }
 };
 
+
 const submitQuiz = async (req, res) => {
   try {
     const { quizId } = req.params;
     const userId = req.user.id;
     const { answers } = req.body;
-
     if (!answers || !Array.isArray(answers) || answers.length === 0) {
       return errorResponse(req, res, 400, "Answers are required");
     }
-
     const quizData = await QuizDao.getQuizQuestionsWithOptions(quizId);
     if (!quizData || quizData.questions.length === 0) {
       return errorResponse(req, res, 404, messages.QUIZ_NOT_FOUND);
     }
-
     let totalScore = 0;
-
     const evaluatedAnswers = answers.map(userAns => {
       const question = quizData.questions.find(q => q.id === userAns.questionId);
       if (!question) return { ...userAns, isCorrect: false };
-
       let isCorrect = false;
 
       switch (question.question_type) {
@@ -418,46 +407,45 @@ const submitQuiz = async (req, res) => {
             const userOrder = userAns.selectedOptionId
               .sort((a, b) => a.order - b.order)
               .map(a => a.optionId);
-
             const correctOrder = question.question_options
               .sort((a, b) => a.orderIndex - b.orderIndex)
               .map(opt => opt.id);
-
             isCorrect =
               correctOrder.length === userOrder.length &&
               correctOrder.every((id, idx) => id === userOrder[idx]);
           }
           break;
 
-        case "CATEGORIZATION":
-          if (Array.isArray(userAns.selectedOptionId)) {
-            // Map optionId → correctCategory
-          const optionMap = Object.fromEntries(
-          question.question_options
-          .filter(opt => !opt.isCategory) // only draggable items
-          .map(opt => [opt.id, opt.category])
-        );
+       case "CATEGORIZATION":
+        if (Array.isArray(userAns.selectedOptionId)) {
+        // Map optionId → correctCategory
+        const optionMap = Object.fromEntries(
+        question.question_options
+        .filter(opt => !opt.isCategory) // only draggable items
+        .map(opt => [opt.id, opt.category])
+         );
 
-        // Check each draggable item individually
-         const selected = userAns.selectedOptionId.map(sel => ({
-         optionId: sel.optionId,
-         category: sel.category,
-         correctCategory: optionMap[sel.optionId],
-         isPlacedCorrectly: optionMap[sel.optionId] === sel.category
-         }));
+        // Check if all draggable items are present in user answer
+        const allDraggables = Object.keys(optionMap);
+        const placedIds = userAns.selectedOptionId.map(sel => sel.optionId);
 
-      // Question is correct only if all draggable items are correct
-      isCorrect = selected.every(s => s.isPlacedCorrectly);
+        const allPlaced = allDraggables.length === placedIds.length; // ensures nothing left unplaced
+        const selected = userAns.selectedOptionId.map(sel => ({
+        optionId: sel.optionId,
+        category: sel.category,
+        correctCategory: optionMap[sel.optionId],
+        isPlacedCorrectly: optionMap[sel.optionId] === sel.category
+        }));
 
-      // Replace userAns.selected with detailed info
-      userAns.selected = selected;
-     }
-     break;
-
+        // Question is correct only if:
+        // 1. All items are placed, AND
+        // 2. Every item is placed in the correct category
+        isCorrect = allPlaced && selected.every(s => s.isPlacedCorrectly);
+        userAns.selected = selected;
+        }
+        break;
       }
-
       if (isCorrect) totalScore += question.question_score || 3;
-
       return {
         questionId: userAns.questionId,
         selected: userAns.selectedOptionId || userAns.answer,
@@ -483,7 +471,6 @@ const submitQuiz = async (req, res) => {
     });
 
     await QuizDao.saveQuizQuestionResponses(savedAttempt.id, evaluatedAnswers);
-
     return successResponse(
       req,
       res,
