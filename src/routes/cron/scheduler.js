@@ -1,6 +1,5 @@
 // // api/events/notifications/scheduler.js
 // const cron = require('node-cron');
-// const prisma = require('../../config/prismaClient');
 
 // let io;
 // const cronJobs = {}; // In-memory store for cron jobs
