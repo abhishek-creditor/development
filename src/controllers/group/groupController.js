@@ -1,6 +1,5 @@
 const groupDao = require("../../dao/group/groupDao");
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../../config/prismaClient');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const {
   s3,
