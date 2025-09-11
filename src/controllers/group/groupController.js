@@ -328,14 +328,16 @@ exports.getGroupMembers = async (req, res) => {
 };
 
 // SEND GROUP MESSAGE
+// SEND GROUP MESSAGE
 exports.sendGroupMessage = async (req, res) => {
   try {
     const { groupId } = req.params;
-    const { content, type = 'TEXT' } = req.body;
+    const { content, type } = req.body;
     const userId = req.user.id;
 
-    if (!content) {
-      return errorResponse(req, res, 400, "Message content is required");
+    // Allow either text or media (one of them must exist)
+    if ((!content || !String(content).trim()) && !req.file) {
+      return errorResponse(req, res, 400, "Either content or media is required");
     }
 
     // Check if user is member of the group
@@ -348,9 +350,15 @@ exports.sendGroupMessage = async (req, res) => {
     }
 
     let mimeType = null;
-        let contentToSave = content;
+    let contentToSave = content && String(content).trim() ? String(content).trim() : null;
+
+    // Derive message type
+    let messageType = 'TEXT'; // default
+    if (type && ['TEXT','IMAGE','VIDEO','AUDIO','FILE'].includes(type)) {
+      messageType = type;
+    }
+
     if (req.file) {
-      // Upload media file
       const fileName = `${Date.now()}-${req.file.originalname}`;
       const key = `group-media/messages/${groupId}/${userId}/${fileName}`;
 
@@ -363,18 +371,27 @@ exports.sendGroupMessage = async (req, res) => {
       };
 
       const result = await s3.upload(params).promise();
-      // Update content with file URL
       contentToSave = result.Location;
       mimeType = req.file.mimetype;
+
+      // Auto-map mimetype to MessageType enum
+      if (mimeType.startsWith('image/')) {
+        messageType = 'IMAGE';
+      } else if (mimeType.startsWith('video/')) {
+        messageType = 'VIDEO';
+      } else if (mimeType.startsWith('audio/')) {
+        messageType = 'AUDIO';
+      } else {
+        messageType = 'FILE';
+      }
     }
 
-    // Create group message
     const groupMessage = await prisma.group_message.create({
       data: {
         group_id: groupId,
         sender_id: userId,
         content: contentToSave,
-        type: type,
+        type: messageType,
         mime_type: mimeType,
         timeStamp: new Date()
       },
@@ -390,7 +407,6 @@ exports.sendGroupMessage = async (req, res) => {
       }
     });
 
-    // Emit socket event for new message
     const io = getSocketInstance(req);
     if (io) {
       io.to(`group_${groupId}`).emit('newGroupMessage', groupMessage);
@@ -402,7 +418,6 @@ exports.sendGroupMessage = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to send message");
   }
 };
-
 // GET GROUP MESSAGES
 exports.getGroupMessages = async (req, res) => {
   try {
