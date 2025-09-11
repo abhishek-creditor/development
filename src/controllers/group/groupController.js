@@ -136,7 +136,7 @@ exports.createCourseGroup = async (req, res) => {
       }
     });
 
-    // Get the created group with members and course info
+    
     const groupWithDetails = await groupDao.getGroupById(group.id);
 
     // Emit socket event for course group creation
