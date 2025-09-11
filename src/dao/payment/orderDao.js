@@ -36,6 +36,7 @@ async function completeOrderAndHandleSubscription(orderId, plan_type) {
         status: "ACTIVE",
         plan_type, // could update plan if changed
         order_id: order.id,
+         stripe_subscription_id,
         canceled_at: null // reset if previously cancelled
       }
     });
@@ -46,7 +47,8 @@ async function completeOrderAndHandleSubscription(orderId, plan_type) {
         user_id: order.user_id,
         order_id: order.id,
         plan_type,
-        status: "ACTIVE"
+        status: "ACTIVE",
+        stripe_subscription_id,
       }
     });
   }

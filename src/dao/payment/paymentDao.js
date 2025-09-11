@@ -1,3 +1,4 @@
+const { OrderStatus } = require('@prisma/client');
 const prisma = require('../../config/prismaClient');
 
 async function recordCreditPurchase({ userId, credits, amount, stripeSessionId, paymentId }) {
@@ -7,7 +8,7 @@ async function recordCreditPurchase({ userId, credits, amount, stripeSessionId, 
       type: "CREDIT_PURCHASE",
       total_amount: amount,
       credits_added: credits,
-      status: "PAID",
+      status: OrderStatus.COMPLETED,
       payment_method: "stripe",
       stripe_session_id: stripeSessionId,
       payment_id: paymentId,
@@ -30,21 +31,6 @@ async function recordCreditPurchase({ userId, credits, amount, stripeSessionId, 
   });
 
   return order;
-}
-
-/**
- * Record start of a subscription
- */
-async function recordSubscriptionStart({ userId, planType, stripeSubscriptionId, orderId }) {
-  return prisma.subscriptions.create({
-    data: {
-      user_id: userId,
-      order_id: orderId,
-      status: "ACTIVE",
-      plan_type: planType,
-      stripe_subscription_id: stripeSubscriptionId,
-    },
-  });
 }
 
 /**
@@ -79,7 +65,6 @@ async function cancelSubscription(stripeSubscriptionId) {
 
 module.exports = {
   recordCreditPurchase,
-  recordSubscriptionStart,
   updateSubscriptionBilling,
   markSubscriptionPastDue,
   cancelSubscription,

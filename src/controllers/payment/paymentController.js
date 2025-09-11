@@ -1,6 +1,8 @@
 // controllers/payment.controller.js
 const Stripe = require("stripe");
 const paymentDao = require("../../dao/payment/paymentDao");
+const orderDao = require("../../dao/payment/orderDao");
+const { OrderStatus } = require("@prisma/client");
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -16,16 +18,16 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     const creditPrice = 100; // $1 per credit (in cents)
     const totalAmount = creditPrice * credits;
 
-    //  Create a pending order first
+    //  pending order 
     const order = await orderDao.createOrder({
       user_id: userId,
       type: "CREDIT_PURCHASE",
       total_amount: totalAmount / 100, // store in dollars
       credits_added: credits,
-      status: "PENDING",
+      status: OrderStatus.PENDING,
     });
 
-    //  Create checkout session with metadata
+    //  checkout session with metadata
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -51,9 +53,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   }
 }
 
-/**
- * Subscription Checkout Session (Monthly)
- */
+//subscription checkout
 async function createSubscriptionCheckoutSession(req, res) {
   try {
     const { userId } = req.body;
@@ -65,10 +65,10 @@ async function createSubscriptionCheckoutSession(req, res) {
     const planType = "MONTHLY";
     const totalAmount = 6900 / 100; // $69
 
-    // Create a pending order first
+    // Creating pending order 
     const order = await orderDao.createOrder({
       user_id: userId,
-      type: "SUBSCRIPTION",
+      type: "MEMBERSHIP",
       total_amount: totalAmount,
       status: "PENDING",
     });
@@ -100,9 +100,7 @@ async function createSubscriptionCheckoutSession(req, res) {
   }
 }
 
-/**
- * Stripe webhook
- */
+//webhook
 async function handleStripeWebhook(req, res) {
   const sig = req.headers["stripe-signature"];
   let event;
@@ -120,7 +118,7 @@ async function handleStripeWebhook(req, res) {
 
   try {
     switch (event.type) {
-      /*  Checkout session finished */
+      //  Checkout session finished 
       case "checkout.session.completed": {
         const session = event.data.object;
         const { userId, credits, planType, orderId } = session.metadata;
@@ -139,13 +137,8 @@ async function handleStripeWebhook(req, res) {
 
         if (session.mode === "subscription" && planType) {
           // SUBSCRIPTION START
-          await orderDao.completeOrderAndHandleSubscription(orderId, planType);
-          await paymentDao.recordSubscriptionStart({
-            userId,
-            planType,
-            stripeSubscriptionId: session.subscription,
-            orderId,
-          });
+          await orderDao.completeOrderAndHandleSubscription(orderId, planType,session.subscription);
+         
         }
         break;
       }
@@ -156,6 +149,10 @@ async function handleStripeWebhook(req, res) {
         const subscriptionId = invoice.subscription;
 
         // Find subscription
+         if (invoice.billing_reason === "subscription_create") {
+    // First invoice — already handled in checkout.session.completed
+    console.log("Skipping duplicate order creation for first subscription payment.");
+  } else {
         const sub = await stripe.subscriptions.retrieve(subscriptionId);
 
         // 1. Create a new COMPLETED order
@@ -165,9 +162,10 @@ async function handleStripeWebhook(req, res) {
           total_amount: invoice.amount_paid / 100,
           status: "COMPLETED",
         });
-
+      
         // 2. Update next billing in DB
         await paymentDao.updateSubscriptionBilling(subscriptionId, invoice.period_end);
+      }
         break;
       }
 

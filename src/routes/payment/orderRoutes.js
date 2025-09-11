@@ -5,6 +5,7 @@ const { verifyToken, accessTo } = require('../../middleware/authMiddleware');
 
 router.use(verifyToken);
 
+//test
 
 // MEMBERSHIP
 
