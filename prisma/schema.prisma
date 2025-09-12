@@ -124,7 +124,7 @@ model order_items {
 
 model payments {
   id               String        @id @default(uuid())
-  order_id         String        @unique
+  order_id         String        
   amount           Decimal       @db.Decimal(10, 2)
   status           PaymentStatus
   transaction_id   String?       @db.VarChar(100)
@@ -429,6 +429,8 @@ model question_options {
   matchWith  String?        @db.VarChar(300)
   isCorrect  Boolean?
   created_at DateTime?      @default(now()) @db.Timestamptz(6)
+  category   String?        @db.VarChar(150)
+  isCategory Boolean?       @default(false)
   orderIndex Int?
   question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
@@ -1272,6 +1274,7 @@ enum PaymentStatus {
   FAILED
   PENDING
   CANCELLED
+  REFUNDED
 }
 
 enum ActivityAction {
