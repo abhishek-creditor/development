@@ -1,6 +1,10 @@
 
 const router = require("express").Router();
+<<<<<<< HEAD
 const groupCtrl = require("../../controllers/group/groupController"); // Fix: Group with capital G
+=======
+const groupCtrl = require("../../controllers/group/groupController"); 
+>>>>>>> 925d6d2ce9f5a2f64c8ec461d7a5cf11e3d0bfa2
 const { verifyToken } = require("../../middleware/authMiddleware");
 const { mediaUploadMiddleware } = require("../../middleware/mediaUploadMiddleware");
 
