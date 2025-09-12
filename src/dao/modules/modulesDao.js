@@ -38,92 +38,112 @@ const editModule = async(moduleid , title, description, order, estimated_duratio
 
 
 const deleteModule = async(moduleid)=>{
-     return await prisma.modules.delete({
-      where : {
-        id : moduleid
-       }
-    })
+     try {
+       return await prisma.modules.delete({
+        where : {
+          id : moduleid
+         }
+      })
+     } catch (error) {
+       throw error
+     }
 }
 
 
 const fetchmodule  = async(moduleid)=>{
-  return await prisma.modules.findUnique({
-    where : {
-      id : moduleid
-    },
-    include : {
-      resources : {
-        select : {
-          url : true
-        }
-    }
-    }
-  })
+  try {
+    return await prisma.modules.findUnique({
+      where : {
+        id : moduleid
+      },
+      include : {
+        resources : {
+          select : {
+            url : true
+          }
+      }
+      }
+    })
+  } catch (error) {
+    throw error
+  }
 }
 
 const fetchModulesWithResourceUrl = async (courseid) => {
-  const modules = await prisma.modules.findMany({
-    where: { course_id: courseid },
-    orderBy: { order: 'asc' },
-  });
-
-  const result = [];
-
-  for (const module of modules) {
-    const resource = await prisma.resource.findFirst({
-      where: { module_id: module.id },
-      select: { 
-        id : true,
-        url: true,
-       }
+  try {
+    const modules = await prisma.modules.findMany({
+      where: { course_id: courseid },
+      orderBy: { order: 'asc' },
     });
 
-    result.push({
-      ...module,
-      resource_id : resource?.id || null,
-      resource_url: resource?.url || null,
-    });
+    const result = [];
+
+    for (const module of modules) {
+      const resource = await prisma.resource.findFirst({
+        where: { module_id: module.id },
+        select: { 
+          id : true,
+          url: true,
+         }
+      });
+
+      result.push({
+        ...module,
+        resource_id : resource?.id || null,
+        resource_url: resource?.url || null,
+      });
+    }
+
+    return result;
+  } catch (error) {
+    throw error
   }
-
-  return result;
 };
 
 const fetchPublishedModules = async (courseid) => {
-  const modules = await prisma.modules.findMany({
-    where: { course_id: courseid, module_status : 'PUBLISHED' },
-    orderBy: { order: 'asc' },
-  });
-
-  const result = [];
-
-  for (const module of modules) {
-    const resource = await prisma.resource.findFirst({
-      where: { module_id: module.id },
-      select: { 
-        id : true,
-        url: true,
-       }
+  try {
+    const modules = await prisma.modules.findMany({
+      where: { course_id: courseid, module_status : 'PUBLISHED' },
+      orderBy: { order: 'asc' },
     });
 
-    result.push({
-      ...module,
-      resource_id : resource?.id || null,
-      resource_url: resource?.url || null,
-    });
+    const result = [];
+
+    for (const module of modules) {
+      const resource = await prisma.resource.findFirst({
+        where: { module_id: module.id },
+        select: { 
+          id : true,
+          url: true,
+         }
+      });
+
+      result.push({
+        ...module,
+        resource_id : resource?.id || null,
+        resource_url: resource?.url || null,
+      });
+    }
+
+    return result;
+  } catch (error) {
+    throw error
   }
-
-  return result;
 };
 
 const getUserRole = async(userId)=>{
-    return await prisma.user_roles.findFirst({
-      where : {
-        user_id : userId
-      },
-      select : {
-        role : true,
-      }
-    })
+    try {
+      return await prisma.user_roles.findFirst({
+        where : {
+          user_id : userId
+        },
+        select : {
+          role : true,
+        }
+      })
+    } catch (error) {
+      throw error
+    }
 }
 
 module.exports = {
