@@ -3,16 +3,19 @@ const Stripe = require("stripe");
 const paymentDao = require("../../dao/payment/paymentDao");
 const orderDao = require("../../dao/payment/orderDao");
 const { OrderStatus } = require("@prisma/client");
+const {errorResponse} = require('../../utils/apiResponse');
+const messages = require("../../utils/messages");
+
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
-// Create checkout session
+ // Create checkout session
  async function createCreditsCheckoutSession(req, res) {
   try {
     const { userId, credits } = req.body;
 
     if (!userId || !credits) {
-      return res.status(400).json({ error: "Missing userId or credits" });
+   return errorResponse(req, res, 400, messages.USER_ID_OR_CREDITS_MISSING);
     }
 
     const creditPrice = 100; // $1 per credit (in cents)
@@ -49,17 +52,17 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
     res.json({ url: session.url });
   } catch (err) {
     console.error("Stripe Error (credits):", err);
-    res.status(500).json({ error: "Unable to create checkout session" });
+    return errorResponse(req, res, 500, messages.STRIPE_NOT_CREATING_CHECKOUT);
   }
 }
 
 //subscription checkout
-async function createSubscriptionCheckoutSession(req, res) {
+  async function createSubscriptionCheckoutSession(req, res) {
   try {
     const { userId } = req.body;
 
     if (!userId) {
-      return res.status(400).json({ error: "Missing userId" });
+    return errorResponse(req, res, 400, messages.USER_ID_REQUIRED);
     }
 
     const planType = "MONTHLY";
@@ -84,7 +87,7 @@ async function createSubscriptionCheckoutSession(req, res) {
             currency: "usd",
             recurring: { interval: "month" },
             product_data: { name: "Monthly Subscription" },
-            unit_amount: 6900, // cents
+            unit_amount: 6900, 
           },
           quantity: 1,
         },
@@ -95,14 +98,14 @@ async function createSubscriptionCheckoutSession(req, res) {
     });
 
     res.json({ url: session.url });
-  } catch (err) {
+   } catch (err) {
     console.error("Stripe Error (subscription):", err);
-    res.status(500).json({ error: "Unable to create subscription session" });
+   return errorResponse(req, res, 500, messages.STRIPE_NOT_CREATING_CHECKOUT);
   }
 }
 
 //webhook
-async function handleStripeWebhook(req, res) {
+  async function handleStripeWebhook(req, res) {
   const sig = req.headers["stripe-signature"];
   let event;
 
@@ -114,7 +117,7 @@ async function handleStripeWebhook(req, res) {
     );
   } catch (err) {
     console.error("Webhook signature verification failed:", err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
+    return errorResponse(req, res, 400, messages.FAILED_TO_VERIFY);
   }
 
   try {
@@ -143,34 +146,28 @@ async function handleStripeWebhook(req, res) {
         }
         break;
       }
-
-      /*  Autopay subscription renewal */
+  
       case "invoice.payment_succeeded": {
         const invoice = event.data.object;
         const subscriptionId = invoice.subscription;
 
         // Find subscription
          if (invoice.billing_reason === "subscription_create") {
-    // First invoice — already handled in checkout.session.completed
-    console.log("Skipping duplicate order creation for first subscription payment.");
+    
   } else {
-        const sub = await stripe.subscriptions.retrieve(subscriptionId);
-
-        // 1. Create a new COMPLETED order
+        const sub = await stripe.subscriptions.retrieve(subscriptionId);        
         await orderDao.createOrder({
           user_id: sub.metadata.userId,
           type: "SUBSCRIPTION",
           total_amount: invoice.amount_paid / 100,
           status: "COMPLETED",
         });
-      
-        // 2. Update next billing in DB
+             
         await paymentDao.updateSubscriptionBilling(subscriptionId, invoice.period_end);
       }
         break;
       }
 
-      /*  Payment failure */
       case "invoice.payment_failed": {
         const invoice = event.data.object;
         await paymentDao.markSubscriptionPastDue(invoice.subscription);
@@ -185,17 +182,14 @@ async function handleStripeWebhook(req, res) {
         break;
       }
 
-      /*  Subscription canceled */
       case "customer.subscription.deleted": {
         const subscription = event.data.object;
         await paymentDao.cancelSubscription(subscription.id);
         break;
       }
 
-      /*  Refund issued */
       case "charge.refunded": {
         const charge = event.data.object;
-        // Optional: implement orderDao.handleRefund(charge.payment_intent);
         break;
       }
     }
@@ -203,82 +197,10 @@ async function handleStripeWebhook(req, res) {
     res.json({ received: true });
   } catch (err) {
     console.error("Webhook handling error:", err);
-    res.status(500).json({ error: "Webhook handler failed" });
+    return errorResponse(req, res, 500, messages.WEBHOOK_HANDLER_FAILED);
   }
 }
 
-// async function handleStripeWebhook(req, res) {
-//   const sig = req.headers["stripe-signature"];
-//   let event;
-
-//   try {
-//     event = stripe.webhooks.constructEvent(
-//       req.body,
-//       sig,
-//       process.env.STRIPE_WEBHOOK_SECRET
-//     );
-//   } catch (err) {
-//     console.error("Webhook signature verification failed:", err.message);
-//     return res.status(400).send(`Webhook Error: ${err.message}`);
-//   }
-
-//   try {
-//     switch (event.type) {
-//       case "checkout.session.completed": {
-//         const session = event.data.object;
-//         const { userId, credits, planType } = session.metadata;
-
-//         if (session.mode === "payment" && credits) {
-//           // Credits purchase completed
-//           await paymentDao.recordCreditPurchase({
-//             userId,
-//             credits: parseInt(credits, 10),
-//             amount: session.amount_total / 100,
-//             stripeSessionId: session.id,
-//             paymentId: session.payment_intent,
-//           });
-//         }
-
-//         if (session.mode === "subscription" && planType) {
-//           // Subscription started
-//           const subscriptionId = session.subscription;
-//           await paymentDao.recordSubscriptionStart({
-//             userId,
-//             planType,
-//             stripeSubscriptionId: subscriptionId,
-//             orderId: null,
-//           });
-//         }
-//         break;
-//       }
-
-//       case "invoice.paid": {
-//         const invoice = event.data.object;
-//         const subscriptionId = invoice.subscription;
-//         await paymentDao.updateSubscriptionBilling(subscriptionId, invoice.period_end);
-//         break;
-//       }
-
-//       case "invoice.payment_failed": {
-//         const invoice = event.data.object;
-//         const subscriptionId = invoice.subscription;
-//         await paymentDao.markSubscriptionPastDue(subscriptionId);
-//         break;
-//       }
-
-//       case "customer.subscription.deleted": {
-//         const subscription = event.data.object;
-//         await paymentDao.cancelSubscription(subscription.id);
-//         break;
-//       }
-//     }
-
-//     res.json({ received: true });
-//   } catch (err) {
-//     console.error("Webhook handling error:", err);
-//     res.status(500).json({ error: "Webhook handler failed" });
-//   }
-// }
 
 module.exports = {
   createCreditsCheckoutSession,

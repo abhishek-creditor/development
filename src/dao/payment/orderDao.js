@@ -5,7 +5,47 @@ async function createOrder(orderData) {
   return prisma.orders.create({ data: orderData });
 }
 
-// Update order status only
+async function createSubscription(userId, orderData, subscriptionData) {
+ 
+  const order = await prisma.orders.create({
+    data: {
+      user_id: userId,
+      type: orderData.type,
+      total_amount: orderData.total_amount,
+      status: orderData.status || "COMPLETED",
+    },
+  });
+
+  const existingSubscription = await prisma.subscriptions.findFirst({
+    where: { user_id: userId },
+  });
+
+  let subscription;
+  if (existingSubscription) {
+    
+    subscription = await prisma.subscriptions.update({
+      where: { id: existingSubscription.id },
+      data: {
+        order_id: order.id,
+        plan_type: subscriptionData.plan_type,
+        status: "ACTIVE",
+      },
+    });
+  } else {
+    // Create a new subscription
+    subscription = await prisma.subscriptions.create({
+      data: {
+        user_id: userId,
+        order_id: order.id,
+        plan_type: subscriptionData.plan_type,
+        status: "ACTIVE",
+      },
+    });
+  }
+
+  return { order, subscription };
+}
+
 async function updateOrderStatus(orderId, status) {
   return prisma.orders.update({
     where: { id: orderId },
@@ -13,9 +53,9 @@ async function updateOrderStatus(orderId, status) {
   });
 }
 
-// On webhook success: mark order complete + create subscription
+// On webhook success mark order complete + create subscription
 async function completeOrderAndHandleSubscription(orderId, plan_type,stripeSubscriptionId) {
- // Update the order status
+
   const order = await prisma.orders.update({
     where: { id: orderId },
     data: { status: "COMPLETED" }
@@ -34,14 +74,14 @@ async function completeOrderAndHandleSubscription(orderId, plan_type,stripeSubsc
       where: { id: existingSub.id },
       data: {
         status: "ACTIVE",
-        plan_type, // could update plan if changed
+        plan_type,
         order_id: order.id,
         stripe_subscription_id:stripeSubscriptionId,
-        canceled_at: null // reset if previously cancelled
+        canceled_at: null 
       }
     });
   } else {
-    // New subscription
+    
     subscription = await prisma.subscriptions.create({
       data: {
         user_id: order.user_id,
@@ -70,7 +110,7 @@ async function getSubscriptionStatus(userId) {
     select: {
       id: true,
       user_id: true,
-      status: true,        // returns ACTIVE / CANCELLED / EXPIRED
+      status: true,        
       canceled_at: true,
      
     },
@@ -105,9 +145,7 @@ async function getCreditsUsages(userId) {
   });
 }
 
-/* ========================
-   ORDERS & PAYMENTS
-======================== */
+
 async function getOrders(userId) {
   return prisma.orders.findMany({
     where: { user_id: userId },
@@ -130,51 +168,106 @@ async function unlockContent(userId, usageData) {
 }
 
 async function grantLessonAccess(userId, moduleId) {
-  // fetch course_id & order from module
   const module = await prisma.modules.findUnique({
     where: { id: moduleId },
-    select: { course_id: true, order: true },
+    select: { id: true, course_id: true, order: true },
   });
 
   if (!module) throw new Error("Module not found");
 
-  return prisma.user_module_access.create({
-    data: {
+  
+  await prisma.user_course_access.upsert({
+    where: { user_id_course_id: { user_id: userId, course_id: module.course_id } },
+    update: {},
+    create: {
       user_id: userId,
       course_id: module.course_id,
-      module_id: moduleId,
+    },
+  });
+
+  return prisma.user_module_access.upsert({
+    where: { user_id_module_id: { user_id: userId, module_id: module.id } },
+    update: {},
+    create: {
+      user_id: userId,
+      course_id: module.course_id,
+      module_id: module.id,
       module_order: module.order,
     },
   });
 }
 
 async function grantCourseAccess(userId, courseId) {
-  return prisma.user_course_access.create({
-    data: {
+  
+  await prisma.user_course_access.upsert({
+    where: { user_id_course_id: { user_id: userId, course_id: courseId } },
+    update: {},
+    create: {
       user_id: userId,
       course_id: courseId,
     },
   });
+
+  const modules = await prisma.modules.findMany({
+    where: { course_id: courseId },
+    select: { id: true, order: true },
+  });
+
+  const moduleAccessData = modules.map((m) => ({
+    user_id: userId,
+    course_id: courseId,
+    module_id: m.id,
+    module_order: m.order,
+  }));
+
+  return prisma.user_module_access.createMany({
+    data: moduleAccessData,
+    skipDuplicates: true,
+  });
 }
 
 async function grantCatalogAccess(userId, catalogId) {
-  // fetch all courses for catalog
+  // fetching all courses in catalog
   const catalog = await prisma.catalogs.findUnique({
     where: { id: catalogId },
-    include: { catalog_courses: { select: { course_id: true } } },
+    include: {
+      catalog_courses: {
+        select: { course_id: true },
+      },
+    },
   });
 
   if (!catalog) throw new Error("Catalog not found");
 
-  const courseAccessData = catalog.catalog_courses.map((cc) => ({
+  const courseIds = catalog.catalog_courses.map((c) => c.course_id);
+
+ 
+  const courseAccessData = courseIds.map((cid) => ({
     user_id: userId,
-    course_id: cc.course_id,
+    course_id: cid,
   }));
 
-  // bulk insert
-  return prisma.user_course_access.createMany({
+  await prisma.user_course_access.createMany({
     data: courseAccessData,
-    skipDuplicates: true, // avoids errors if already inserted
+    skipDuplicates: true,
+  });
+
+  // fetch modules for all courses
+  const modules = await prisma.modules.findMany({
+    where: { course_id: { in: courseIds } },
+    select: { id: true, order: true, course_id: true },
+  });
+
+  const moduleAccessData = modules.map((m) => ({
+    user_id: userId,
+    course_id: m.course_id,
+    module_id: m.id,
+    module_order: m.order,
+  }));
+
+  return prisma.user_module_access.createMany({
+    data: moduleAccessData,
+    skipDuplicates: true,
   });
 }
 
@@ -256,7 +349,7 @@ async function grantFreeCredits(userIds, credits) {
     userIds.map(userId =>
       prisma.users.update({
         where: { id: userId },
-        data: { total_credits: { increment:credits } }, //  make sure field name matches schema
+        data: { total_credits: { increment:credits } },
         select:{id:true, first_name:true,last_name:true,total_credits:true}
       })
     )
@@ -283,5 +376,8 @@ module.exports = {
    createOrder,
   updateOrderStatus,
   completeOrderAndHandleSubscription,
-  updateModulePrice
-};
+  grantLessonAccess,
+  grantCourseAccess,
+  grantCatalogAccess,
+  createSubscription
+ };

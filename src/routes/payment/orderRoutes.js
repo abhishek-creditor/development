@@ -5,10 +5,7 @@ const { verifyToken, accessTo } = require('../../middleware/authMiddleware');
 
 router.use(verifyToken);
 
-//test
-
-// MEMBERSHIP
-
+router.post("/membership/subscribe/:userId",ordersController.subscribeMembership);
 router.post("/membership/pay/:userId", ordersController.createOrder);//create pending order
 router.post("/membership/webhook-pay-confirmation",ordersController.subscriptioncheck);
 router.patch("/membership/:userId/cancel",ordersController.cancelMembership);
@@ -21,9 +18,7 @@ router.get("/credits/balance/:userId", ordersController.getCreditsBalance);
 router.get("/credits/history/:userId", ordersController.getCreditsHistory);
 router.get("/credits/usages/:userId", ordersController.getCreditsUsages);
 
-// =========================
 // ORDERS & PAYMENTS
-// =========================
 router.get("/orders/:userId", ordersController.getOrders);
 router.get("/payments/:orderId", ordersController.getPaymentDetails);
 

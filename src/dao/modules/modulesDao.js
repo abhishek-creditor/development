@@ -122,9 +122,35 @@ const getUserRole = async(userId)=>{
         role : true,
       }
     })
+};
+const getUnlockedModulesByUser = async (userId)=> {
+  return prisma.user_module_access.findMany({
+    where: { user_id: userId, status: "ACTIVE" },
+    include: {
+      module: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          order: true,
+          course_id: true,
+          price: true,
+        },
+      },
+      course: {
+        select: {
+          id: true,
+          title: true,
+        },
+      },
+    },
+    orderBy: {
+      module_order: "asc",
+    },
+  });
 }
 
 module.exports = {
    fetchModulesWithResourceUrl, createmodule, editModule , deleteModule, fetchmodule
-   , fetchPublishedModules , getUserRole
+   , fetchPublishedModules , getUserRole,getUnlockedModulesByUser
 };

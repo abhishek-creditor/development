@@ -33,9 +33,6 @@ async function recordCreditPurchase({ userId, credits, amount, stripeSessionId, 
   return order;
 }
 
-/**
- * Update subscription billing cycle
- */
 async function updateSubscriptionBilling(stripeSubscriptionId, nextBilling) {
   return prisma.subscriptions.updateMany({
     where: { stripe_subscription_id: stripeSubscriptionId },
@@ -43,9 +40,6 @@ async function updateSubscriptionBilling(stripeSubscriptionId, nextBilling) {
   });
 }
 
-/**
- * Mark subscription as past due
- */
 async function markSubscriptionPastDue(stripeSubscriptionId) {
   return prisma.subscriptions.updateMany({
     where: { stripe_subscription_id: stripeSubscriptionId },
@@ -53,9 +47,6 @@ async function markSubscriptionPastDue(stripeSubscriptionId) {
   });
 }
 
-/**
- * Cancel subscription
- */
 async function cancelSubscription(stripeSubscriptionId) {
   return prisma.subscriptions.updateMany({
     where: { stripe_subscription_id: stripeSubscriptionId },

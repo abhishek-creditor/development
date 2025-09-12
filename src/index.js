@@ -32,7 +32,8 @@ const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
 const searchRoutes = require("./routes/search/searchRoutes");
-const modulesRoutes = require('./routes/modules/modulesRoutes')
+const modulesRoutes = require('./routes/modules/modulesRoutes');
+const moduleRouteformoduleunlock = require('./routes/modules/modulesRoutes');
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
 const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
@@ -70,9 +71,6 @@ app.post(
 
 app.use(express.json());
 app.use(cookieParser());
-//test
-
-app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
@@ -111,6 +109,7 @@ app.use("/api/support-tickets", ticketRoutes);
 app.use("/api/debate",debateRoutes);
 app.use("/api/search", searchRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
+app.use("/api/modules",moduleRouteformoduleunlock);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
