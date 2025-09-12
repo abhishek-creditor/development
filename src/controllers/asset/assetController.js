@@ -26,45 +26,59 @@ const {
     categorySchema,
     querySchema, } = require('../../validator/assetValidate');       
 
-const createAsset = async(req, res)=>{
-    try{
-        const userId = req.user.id;
-        const file = req.file;
-        const filesize = req.file.size;
-        const { error, value } = AssetSchema.validate(req.body);
-        if (error) return errorResponse(req, res, 400, error.details[0].message);
-
-        let {title, description, category_id , file_type } = value;
-
-        if(!file){
-            return errorResponse(req, res, 500, "file is not added completely");
+    const createAsset = async(req, res)=>{
+        try{
+            const userId = req.user.id;
+            const file = req.file;
+            const { error, value } = AssetSchema.validate(req.body);
+            if (error) return errorResponse(req, res, 400, error.details[0].message);
+    
+            let {title, description, category_id, file_type, organization_id, imageUrl} = value;
+    
+            // Check if it's a web image URL (from Unsplash or other sources)
+            if (imageUrl) {
+                // Validate URL format
+                try {
+                    new URL(imageUrl);
+                } catch (urlError) {
+                    return errorResponse(req, res, 400, "Invalid image URL format");
+                }
+    
+                // Store web image URL directly in database (NO S3 upload)
+                let createdAsset = await createAndStoreAsset(title, description, category_id, imageUrl, userId, 0, file_type);
+                return successResponse(req, res, createdAsset, 200, messages.ASSET_CREATED_SUCESS);
+            }
+    
+            // Handle file upload (existing logic - uploads to S3)
+            if(!file){
+                return errorResponse(req, res, 500, "file is not added completely");
+            }
+    
+            const randomString = Math.random().toString(36).substring(2);
+            let fileName = `${randomString}-${file.originalname}`;
+    
+            const uploadedAsset = await uploadToS3(
+                file.buffer,
+                fileName,
+                file.mimetype,
+                {
+                    'original-name': file.originalname,
+                    'uploaded-by': userId,
+                    'upload-date': new Date().toISOString()
+                }     
+            );
+           
+            let AssetUrl = uploadedAsset.Location;
+            let filesize = req.file.size;
+    
+            let createdAsset = await createAndStoreAsset(title, description, category_id, AssetUrl, userId, filesize, file_type);
+            return successResponse(req, res, createdAsset, 200, messages.ASSET_CREATED_SUCESS);
         }
-
-        const randomString = Math.random().toString(36).substring(2);
-        let fileName = `${randomString}-${file.originalname}`;
-
-         const uploadedAsset = await uploadToS3(
-         file.buffer,
-         fileName,
-         file.mimetype,
-            {
-            'original-name': file.originalname,
-            'uploaded-by': userId,
-            'upload-date': new Date().toISOString()
-            }     
-         );
-       
-         let AssetUrl = uploadedAsset.Location;
-
-
-         let createdAsset = await createAndStoreAsset(title, description, category_id, AssetUrl, userId, filesize, file_type);
-         return successResponse(req, res , createdAsset , 200, messages.ASSET_CREATED_SUCESS );
+        catch(err){
+            console.log("Error in creating assets ", err);
+            return errorResponse(req, res, 500, messages.ERROR_ON_ADDING_ASSETS);
+        }
     }
-    catch(err){
-    console.log("Error in creating assets ", err);
-    return errorResponse(req, res, 500, messages.ERROR_ON_ADDING_ASSETS);
-    }
-}
 
     const getAssets = async(req, res)=>{
          try{
