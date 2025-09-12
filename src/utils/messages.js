@@ -141,6 +141,8 @@ module.exports = {
   FETCHED_USERS: "All the users of course are fetched sucessfully",
   USER_UNENROLLED: "User unenrolled successfully",
   DELETED_COURSE: "The course deleted successfully",
+  DATA_FETCHED_SUCCESSFULLY:"Data fetched successfully",
+  PAYMENT_STATUS_POSTED:"Payment status posted successfully",
   USERS_UPDATED_TO_ADMIN: "Users updated to admin successfully.",
   FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
   QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
@@ -167,7 +169,26 @@ module.exports = {
   ORGANIZATION_UPDATED : "organization updated sucessfully",
   CATEGORY_DELETED : "Category deleted sucessfully",
   ORGANIZATION_DELETED : "organization deleted sucessfully",
+<<<<<<< HEAD
   // Add these group messages to your existing messages.js file
+=======
+  UNLOCKED_LESSONS_FETCHED_SUCCESSFULLY : "Unlocked modules fetched successfully",
+  SUBSCRIPTION_ADDED :"subscription added successfully",
+  GRANTED_FREE_CREDITS:"granted free credits to user successfully",
+  CREDITS_FETCHED_SUCCESSFULLY:"fetched all the credits of the user successfully",
+  FETCHED_SUBSCRIPTION_SUCCESSFULLY:"fetched subscriptions successfully",
+  FETCHED_PAYMENTS_SUCCESSFULLY:"fetched all the payments successfully",
+  FETCHED_ORDERS_SUCCESSFULLY:"fetched all the orders successfully",
+  FETCHED_HISTORY_SUCCESSFULLY:"fetched all the order history successfully",
+  UNLOCKED_SUCCESSFULLY:"unlocked the required successfully",
+  FETCHED_CREDIT_USAGE_DETAILS:"fetched credit usage by user successfully",
+  FETCHED_CREDIT_HISTORY_SUCCESSFULLY:"fetched credit purchase history successfully",
+  ADDED_CREDITS_SUCCESSFULLY:"added credit purchased by user successfully",
+  FETCHED_UPDATED_SUBS_STATUS:"fetched the subscription status of the user successfully",
+  CANCELLED_USER_SUBSCRIPTION:"cancelled user subscription successfully",
+  HANDLED_SUBSCRIPTION:"marked order completed and created or updated subscription successfully",
+  PENDING_ORDER_CREATED:"created pending order successfully",
+>>>>>>> 8296ab4b878656cfdd70d718f44bd940b21f48c5
 
   // Group Messages - Success
   GROUP_CREATED_SUCCESSFULLY: "Group created successfully",
@@ -359,8 +380,12 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  EXCEPTION_ALREADY_EXISTS :"Exception already exists for this event and date.",
  EXCEPTION_NOT_FOUND : "exception not found to delete",
  RESOURCE_NOT_FOUND: "Resouce not found",
+ INVALID_DATE_FORMAT:"Invalid endDate format",
+ NO_ORDER_FOUND:"No order found",
+ 
   USER_ALREADY_ADMIN: "All users are already admins.",
   FAILED_TO_FETCH_QUIZ: 'Failed to fetch quiz.',
+<<<<<<< HEAD
   GROUP_NAME_REQUIRED: "Group name is required",
   GROUP_NAME_AND_COURSE_ID_REQUIRED: "Group name and course ID are required",
   COURSE_NOT_FOUND: "Course not found",
@@ -423,6 +448,12 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   FAILED_TO_FETCH_ANNOUNCEMENT: "Failed to fetch announcement",
 
 
+=======
+  WEBHOOK_HANDLER_FAILED:'Webhook handler failed',
+  FAILED_TO_VERIFY:"failed to verify webhook signature",
+  USER_ID_OR_CREDITS_MISSING:"user id or credit is missing",
+  STRIPE_NOT_CREATING_CHECKOUT:"Unable to create subscription session",
+>>>>>>> 8296ab4b878656cfdd70d718f44bd940b21f48c5
 
 
   // Validation messages

@@ -138,6 +138,7 @@ const fetchPublishedModules = async (courseid) => {
 };
 
 const getUserRole = async(userId)=>{
+<<<<<<< HEAD
     try {
       return await prisma.user_roles.findFirst({
         where : {
@@ -150,9 +151,45 @@ const getUserRole = async(userId)=>{
     } catch (error) {
       throw error
     }
+=======
+    return await prisma.user_roles.findFirst({
+      where : {
+        user_id : userId
+      },
+      select : {
+        role : true,
+      }
+    })
+};
+const getUnlockedModulesByUser = async (userId)=> {
+  return prisma.user_module_access.findMany({
+    where: { user_id: userId, status: "ACTIVE" },
+    include: {
+      module: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          order: true,
+          course_id: true,
+          price: true,
+        },
+      },
+      course: {
+        select: {
+          id: true,
+          title: true,
+        },
+      },
+    },
+    orderBy: {
+      module_order: "asc",
+    },
+  });
+>>>>>>> 8296ab4b878656cfdd70d718f44bd940b21f48c5
 }
 
 module.exports = {
    fetchModulesWithResourceUrl, createmodule, editModule , deleteModule, fetchmodule
-   , fetchPublishedModules , getUserRole
+   , fetchPublishedModules , getUserRole,getUnlockedModulesByUser
 };
