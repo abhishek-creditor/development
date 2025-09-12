@@ -1,6 +1,7 @@
 const groupDao = require("../../dao/group/groupDao");
 const prisma = require('../../config/prismaClient');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const messages = require('../../utils/messages');
 const {
   s3,
    generateProfilePictureFileName
@@ -19,7 +20,7 @@ exports.createGroup = async (req, res) => {
     const { name, description } = req.body
 
     if (!name) {
-      return errorResponse(req, res, 400, "Group name is required");
+      return errorResponse(req, res, 400, messages.GROUP_NAME_REQUIRED);
     }
 
     const group = await prisma.groups.create({
@@ -53,10 +54,10 @@ exports.createGroup = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, group, 201, "Universal group created successfully");
+    return successResponse(req, res, group, 201, messages.UNIVERSAL_GROUP_CREATED_SUCCESSFULLY);
   } catch (err) {
     console.error("CreateGroup Error:", err);
-    return errorResponse(req, res, 500, "Failed to create group");
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_GROUP);
   }
 };
 
@@ -67,7 +68,7 @@ exports.createCourseGroup = async (req, res) => {
     const userId = req.user.id;
 
     if (!name || !course_id) {
-      return errorResponse(req, res, 400,"Group name and course ID are required");
+      return errorResponse(req, res, 400, messages.GROUP_NAME_AND_COURSE_ID_REQUIRED);
     }
 
    
@@ -76,7 +77,7 @@ exports.createCourseGroup = async (req, res) => {
     });
 
     if (!course) {
-      return errorResponse(req, res, 404, "Course not found");
+      return errorResponse(req, res, 404, messages.COURSE_NOT_FOUND);
     }
 
     
@@ -102,7 +103,7 @@ exports.createCourseGroup = async (req, res) => {
     });
 
     if (!courseAccess && !isInstructor && !isAdmin) {
-      return errorResponse(req, res, 403, "You don't have access to this course");
+      return errorResponse(req, res, 403, messages.NO_ACCESS_TO_COURSE);
     }
 
     // Check if group with same name already exists for this course
@@ -115,7 +116,7 @@ exports.createCourseGroup = async (req, res) => {
     });
 
     if (existingGroup) {
-      return errorResponse(req, res, 400, "A group with this name already exists for this course");
+      return errorResponse(req, res, 400, messages.GROUP_NAME_ALREADY_EXISTS);
     }
 
     
@@ -151,10 +152,10 @@ exports.createCourseGroup = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, groupWithDetails, 201, "Course group created successfully");
+    return successResponse(req, res, groupWithDetails, 201, messages.COURSE_GROUP_CREATED_SUCCESSFULLY);
   } catch (err) {
     console.error("CreateCourseGroup Error:", err);
-    return errorResponse(req, res, 500, "Failed to create course group");
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_COURSE_GROUP);
   }
 };
 
@@ -162,9 +163,9 @@ exports.createCourseGroup = async (req, res) => {
 exports.getGroups = async (req, res) => {
   try {
     const groups = await groupDao.getGroups();
-    return successResponse(req, res, groups, 200, "Groups fetched successfully");
+    return successResponse(req, res, groups, 200, messages.GROUPS_FETCHED_SUCCESSFULLY);
   } catch (err) {
-    return errorResponse(req, res, 500, err.message);
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_GROUPS);
   }
 };
 
@@ -180,7 +181,7 @@ exports.getCourseGroups = async (req, res) => {
     });
 
     if (!course) {
-      return errorResponse(req, res, 404, "Course not found");
+      return errorResponse(req, res, 404, messages.COURSE_NOT_FOUND);
     }
 
     // Check if user has access to the course
@@ -192,16 +193,16 @@ exports.getCourseGroups = async (req, res) => {
     });
 
     if (!courseAccess) {
-      return errorResponse(req, res, 403, "You don't have access to this course");
+      return errorResponse(req, res, 403, messages.NO_ACCESS_TO_COURSE);
     }
 
     // Get all course groups
     const groups = await groupDao.getCourseGroups(courseId);
 
-    return successResponse(req, res, groups, 200, "Course groups fetched successfully");
+    return successResponse(req, res, groups, 200, messages.COURSE_GROUPS_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error("GetCourseGroups Error:", err);
-    return errorResponse(req, res, 500, "Failed to fetch course groups");
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_COURSE_GROUPS);
   }
 };
 
@@ -217,7 +218,7 @@ exports.getUserCourseGroups = async (req, res) => {
     });
 
     if (!course) {
-      return errorResponse(req, res, 404, "Course not found");
+      return errorResponse(req, res, 404, messages.COURSE_NOT_FOUND);
     }
 
     // Check if user has access to the course
@@ -229,16 +230,16 @@ exports.getUserCourseGroups = async (req, res) => {
     });
 
     if (!courseAccess) {
-      return errorResponse(req, res, 403, "You don't have access to this course");
+      return errorResponse(req, res, 403, messages.NO_ACCESS_TO_COURSE);
     }
 
     // Get groups where user is a member
     const groups = await groupDao.getUserCourseGroups(userId, courseId);
 
-    return successResponse(req, res, groups, 200, "User course groups fetched successfully");
+    return successResponse(req, res, groups, 200, messages.USER_COURSE_GROUPS_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error("GetUserCourseGroups Error:", err);
-    return errorResponse(req, res, 500, "Failed to fetch user course groups");
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_USER_COURSE_GROUPS);
   }
 };
 
@@ -249,7 +250,7 @@ exports.getGroupsByType = async (req, res) => {
     const userId = req.user.id;
 
     if (!['UNIVERSAL', 'COURSE'].includes(type)) {
-      return errorResponse(req, res, 400, "Invalid group type. Must be UNIVERSAL or COURSE");
+      return errorResponse(req, res, 400, messages.INVALID_GROUP_TYPE);
     }
 
     let groups;
@@ -283,10 +284,10 @@ exports.getGroupsByType = async (req, res) => {
       groups = await groupDao.getGroupsByType(type);
     }
 
-    return successResponse(req, res, groups, 200, `${type} groups fetched successfully`);
+    return successResponse(req, res, groups, 200, messages.GROUPS_BY_TYPE_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error("GetGroupsByType Error:", err);
-    return errorResponse(req, res, 500, "Failed to fetch groups by type");
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_GROUPS_BY_TYPE);
   }
 };
 
@@ -297,12 +298,12 @@ exports.getGroupById = async (req, res) => {
     const group = await groupDao.getGroupById(id);
 
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
-    return successResponse(req, res, group, 200, "Group fetched successfully");
+    return successResponse(req, res, group, 200, messages.GROUP_FETCHED_SUCCESSFULLY);
   } catch (err) {
-    return errorResponse(req, res, 500, err.message);
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_GROUPS);
   }
 };
 
@@ -314,16 +315,16 @@ exports.getGroupMembers = async (req, res) => {
     // Check if group exists
     const group = await prisma.groups.findUnique({ where: { id: groupId } });
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
     // Get all members with user details
     const members = await groupDao.getGroupMembers(groupId);
 
-    return successResponse(req, res, members, 200, "Group members fetched successfully");
+    return successResponse(req, res, members, 200, messages.GROUP_MEMBERS_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error("GetGroupMembers Error:", err);
-    return errorResponse(req, res, 500, "Failed to fetch group members");
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_GROUP_MEMBERS);
   }
 };
 
@@ -337,7 +338,7 @@ exports.sendGroupMessage = async (req, res) => {
 
     // Allow either text or media (one of them must exist)
     if ((!content || !String(content).trim()) && !req.file) {
-      return errorResponse(req, res, 400, "Either content or media is required");
+      return errorResponse(req, res, 400, messages.CONTENT_OR_MEDIA_REQUIRED);
     }
 
     // Check if user is member of the group
@@ -346,7 +347,7 @@ exports.sendGroupMessage = async (req, res) => {
     });
 
     if (!isMember) {
-      return errorResponse(req, res, 403, "You are not a member of this group");
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
     }
 
     let mimeType = null;
@@ -412,10 +413,10 @@ exports.sendGroupMessage = async (req, res) => {
       io.to(`group_${groupId}`).emit('newGroupMessage', groupMessage);
     }
 
-    return successResponse(req, res, groupMessage, 201, "Message sent successfully");
+    return successResponse(req, res, groupMessage, 201, messages.MESSAGE_SENT_SUCCESSFULLY);
   } catch (err) {
     console.error("SendGroupMessage Error:", err);
-    return errorResponse(req, res, 500, "Failed to send message");
+    return errorResponse(req, res, 500, messages.FAILED_TO_SEND_MESSAGE);
   }
 };
 // GET GROUP MESSAGES
@@ -431,7 +432,7 @@ exports.getGroupMessages = async (req, res) => {
     });
 
     if (!isMember) {
-      return errorResponse(req, res, 403, "You are not a member of this group");
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
     }
 
     const skip = (page - 1) * limit;
@@ -453,10 +454,10 @@ exports.getGroupMessages = async (req, res) => {
       }
     };
 
-    return successResponse(req, res, response, 200, "Messages fetched successfully");
+    return successResponse(req, res, response, 200, messages.MESSAGES_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error("GetGroupMessages Error:", err);
-    return errorResponse(req, res, 500, "Failed to fetch messages");
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_MESSAGES);
   }
 };
 
@@ -471,12 +472,12 @@ exports.deleteGroup = async (req, res) => {
     });
 
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
     // Check if user is the group creator (admin)
     if (group.created_by !== userId) {
-      return errorResponse(req, res, 403, "Only group admin can delete the group");
+      return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMIN_CAN_DELETE);
     }
 
     // Delete the group (cascade will handle related records)
@@ -495,10 +496,10 @@ exports.deleteGroup = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, null, 200, "Group deleted successfully");
+    return successResponse(req, res, null, 200, messages.GROUP_DELETED_SUCCESSFULLY);
   } catch (err) {
     console.error("DeleteGroup Error:", err);
-    return errorResponse(req, res, 500, "Failed to delete group");
+    return errorResponse(req, res, 500, messages.FAILED_TO_DELETE_GROUP);
   }
 };
 
@@ -514,13 +515,13 @@ exports.deleteGroupMessage = async (req, res) => {
     });
 
     if (!message) {
-      return errorResponse(req, res, 404, "Message not found");
+      return errorResponse(req, res, 404, messages.MESSAGE_NOT_FOUND);
     }
 
     // Check if user is the message sender or group admin
     const isAdmin = await groupDao.isUserAdmin(message.group_id, userId);
     if (message.sender_id !== userId && !isAdmin) {
-      return errorResponse(req, res, 403, "You can only delete your own messages");
+      return errorResponse(req, res, 403, messages.CAN_ONLY_DELETE_OWN_MESSAGES);
     }
 
     // Delete the message
@@ -535,10 +536,10 @@ exports.deleteGroupMessage = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, null, 200, "Message deleted successfully");
+    return successResponse(req, res, null, 200, messages.MESSAGE_DELETED_SUCCESSFULLY);
   } catch (err) {
     console.error("DeleteGroupMessage Error:", err);
-    return errorResponse(req, res, 500, "Failed to delete message");
+    return errorResponse(req, res, 500, messages.FAILED_TO_DELETE_MESSAGE);
   }
 };
 
@@ -549,18 +550,18 @@ exports.updateGroupMessage = async (req, res) => {
     const userId = req.user.id;
 
     if (!content || typeof content !== 'string' || !content.trim()) {
-      return errorResponse(req, res, 400, "Message content is required");
+      return errorResponse(req, res, 400, messages.MESSAGE_CONTENT_REQUIRED);
     }
 
     const message = await prisma.group_message.findUnique({ where: { id: messageId } });
-    if (!message) return errorResponse(req, res, 404, "Message not found");
+    if (!message) return errorResponse(req, res, 404, messages.MESSAGE_NOT_FOUND);
     if (message.group_id !== groupId) {
-      return errorResponse(req, res, 400, "Message does not belong to this group");
+      return errorResponse(req, res, 400, messages.MESSAGE_DOES_NOT_BELONG_TO_GROUP);
     }
 
     const isAdmin = await groupDao.isUserAdmin(groupId, userId);
     if (message.sender_id !== userId && !isAdmin) {
-      return errorResponse(req, res, 403, "You can only edit your own messages");
+      return errorResponse(req, res, 403, messages.CAN_ONLY_EDIT_OWN_MESSAGES);
     }
 
     const updated = await prisma.group_message.update({
@@ -577,10 +578,10 @@ exports.updateGroupMessage = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, updated, 200, "Message updated successfully");
+    return successResponse(req, res, updated, 200, messages.MESSAGE_UPDATED_SUCCESSFULLY);
   } catch (err) {
     console.error("UpdateGroupMessage Error:", err);
-    return errorResponse(req, res, 500, "Failed to update message");
+    return errorResponse(req, res, 500, messages.FAILED_TO_UPDATE_MESSAGE);
   }
 };
 // ... existing code ...
@@ -645,10 +646,10 @@ exports.createPost = async (req, res) => {
       io.to(`group_${group_id}`).emit('groupPostCreated', postWithDetails);
     }
 
-    return successResponse(req, res, post, 201, "Post created successfully");
+    return successResponse(req, res, post, 201, messages.POST_CREATED_SUCCESSFULLY);
   } catch (err) {
     console.error("CreatePost Error:", err);
-    return errorResponse(req, res, 500, "Failed to create post");
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_POST);
   }
 };
 
@@ -656,9 +657,9 @@ exports.createPost = async (req, res) => {
 exports.getPosts = async (req, res) => {
   try {
     const posts = await groupDao.getPosts(req.params.groupId);
-    return successResponse(req, res, posts, 200, "Posts fetched successfully");
+    return successResponse(req, res, posts, 200, messages.POSTS_FETCHED_SUCCESSFULLY);
   } catch (err) {
-    return errorResponse(req, res, 500, err.message);
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_POST);
   }
 };
 
@@ -675,7 +676,7 @@ exports.addComment = async (req, res) => {
     });
 
     if (!post) {
-      return errorResponse(req, res, 404, "Post not found");
+      return errorResponse(req, res, 404, messages.POST_NOT_FOUND);
     }
 
     const comment = await groupDao.addComment({
@@ -708,9 +709,9 @@ exports.addComment = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, comment, 201, "Comment added");
+    return successResponse(req, res, comment, 201, messages.COMMENT_ADDED_SUCCESSFULLY);
   } catch (err) {
-    return errorResponse(req, res, 500, err.message);
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_POST);
   }
 };
 
@@ -726,7 +727,7 @@ exports.addLike = async (req, res) => {
     });
 
     if (!post) {
-      return errorResponse(req, res, 404, "Post not found");
+      return errorResponse(req, res, 404, messages.POST_NOT_FOUND);
     }
 
     // Check if user already liked the post
@@ -752,7 +753,7 @@ exports.addLike = async (req, res) => {
         });
       }
 
-      return successResponse(req, res, null, 200, "Like removed");
+      return successResponse(req, res, null, 200, messages.LIKE_REMOVED_SUCCESSFULLY);
     } else {
       // Add like
       const like = await groupDao.addLike({
@@ -784,10 +785,10 @@ exports.addLike = async (req, res) => {
         });
       }
 
-      return successResponse(req, res, like, 201, "Like added");
+      return successResponse(req, res, like, 201, messages.LIKE_ADDED_SUCCESSFULLY);
     }
   } catch (err) {
-    return errorResponse(req, res, 500, err.message);
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_POST);
   }
 };
 
@@ -801,7 +802,7 @@ exports.addMember = async (req, res) => {
     // Fetch group info
     const group = await prisma.groups.findUnique({ where: { id: groupId } });
     if (!group) {
-      return res.status(404).json({ success: false, message: "Group not found" });
+      return res.status(404).json({ success: false, message: messages.GROUP_NOT_FOUND });
     }
 
     // Determine which user to add
@@ -810,7 +811,7 @@ exports.addMember = async (req, res) => {
     if (userId) {
       // Only admin can add other users
       if (group.created_by !== currentUserId) {
-        return res.status(403).json({ success: false, message: "Only admin can add other users" });
+        return res.status(403).json({ success: false, message: messages.ONLY_ADMIN_CAN_ADD_USERS });
       }
       memberToAdd = userId;
     } else {
@@ -824,7 +825,7 @@ exports.addMember = async (req, res) => {
     });
 
     if (existingMember) {
-      return res.status(400).json({ success: false, message: "User already in the group" });
+      return res.status(400).json({ success: false, message: messages.USER_ALREADY_IN_GROUP });
     }
 
     // Add member
@@ -857,7 +858,7 @@ exports.addMember = async (req, res) => {
     return res.status(200).json({ success: true, data: newMember });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ success: false, message: "Failed to add member", error: error.message });
+    return res.status(500).json({ success: false, message: messages.FAILED_TO_ADD_MEMBER, error: error.message });
   }
 };
 
@@ -878,7 +879,7 @@ exports.makeGroupAdmin = async (req, res) => {
     if (!requester) {
       return res.status(403).json({
         success: false,
-        errorMessage: "Only admins can promote others"
+        errorMessage: messages.ONLY_ADMINS_CAN_PROMOTE
       });
     }
 
@@ -907,14 +908,14 @@ exports.makeGroupAdmin = async (req, res) => {
 
     return res.json({
       success: true,
-      message: "User promoted to admin",
+      message: messages.USER_PROMOTED_TO_ADMIN_SUCCESSFULLY,
       data: updated
     });
   } catch (err) {
     console.error("MakeAdmin Error:", err);
     res.status(500).json({
       success: false,
-      errorMessage: "Failed to promote user"
+      errorMessage: messages.FAILED_TO_PROMOTE_USER
     });
   }
 };
@@ -950,13 +951,13 @@ exports.updateGroup = async (req, res) => {
     });
 
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
     // Check if user is admin
     const isAdmin = await groupDao.isUserAdmin(groupId, userId);
     if (!isAdmin) {
-      return errorResponse(req, res, 403, "Only group admins can edit the group");
+      return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMINS_CAN_EDIT_GROUP);
     }
 
     // Update group
@@ -971,10 +972,10 @@ exports.updateGroup = async (req, res) => {
       io.to(`group_${groupId}`).emit('groupInfoUpdated', updatedGroup);
     }
 
-    return successResponse(req, res, updatedGroup, 200, "Group updated successfully");
+    return successResponse(req, res, updatedGroup, 200, messages.GROUP_UPDATED_SUCCESSFULLY);
   } catch (err) {
     console.error("UpdateGroup Error:", err);
-    return errorResponse(req, res, 500, "Failed to update group");
+    return errorResponse(req, res, 500, messages.FAILED_TO_UPDATE_GROUP);
   }
 };
 
@@ -991,13 +992,13 @@ exports.updatePost = async (req, res) => {
     });
 
     if (!post) {
-      return errorResponse(req, res, 404, "Post not found");
+      return errorResponse(req, res, 404, messages.POST_NOT_FOUND);
     }
 
     // Check if user is the post creator or group admin
     const isAdmin = await groupDao.isUserAdmin(post.group_id, userId);
     if (post.user_id !== userId && !isAdmin) {
-      return errorResponse(req, res, 403, "You can only edit your own posts");
+      return errorResponse(req, res, 403, messages.CAN_ONLY_EDIT_OWN_POSTS);
     }
 
     // Update post
@@ -1013,10 +1014,10 @@ exports.updatePost = async (req, res) => {
       io.to(`group_${post.group_id}`).emit('groupPostUpdated', updatedPost);
     }
 
-    return successResponse(req, res, updatedPost, 200, "Post updated successfully");
+    return successResponse(req, res, updatedPost, 200, messages.POST_UPDATED_SUCCESSFULLY);
   } catch (err) {
     console.error("UpdatePost Error:", err);
-    return errorResponse(req, res, 500, "Failed to update post");
+    return errorResponse(req, res, 500, messages.FAILED_TO_UPDATE_POST);
   }
 };
 
@@ -1032,13 +1033,13 @@ exports.deletePost = async (req, res) => {
     });
 
     if (!post) {
-      return errorResponse(req, res, 404, "Post not found");
+      return errorResponse(req, res, 404, messages.POST_NOT_FOUND);
     }
 
     // Check if user is the post creator or group admin
     const isAdmin = await groupDao.isUserAdmin(post.group_id, userId);
     if (post.user_id !== userId && !isAdmin) {
-      return errorResponse(req, res, 403, "You can only delete your own posts");
+      return errorResponse(req, res, 403, messages.CAN_ONLY_EDIT_OWN_POSTS);
     }
 
     // Delete post (cascade will handle comments and likes)
@@ -1053,10 +1054,10 @@ exports.deletePost = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, null, 200, "Post deleted successfully");
+    return successResponse(req, res, null, 200, messages.POST_DELETED_SUCCESSFULLY);
   } catch (err) {
     console.error("DeletePost Error:", err);
-    return errorResponse(req, res, 500, "Failed to delete post");
+    return errorResponse(req, res, 500, messages.FAILED_TO_DELETE_POST);
   }
 };
 
@@ -1074,13 +1075,13 @@ exports.updateComment = async (req, res) => {
     });
 
     if (!comment) {
-      return errorResponse(req, res, 404, "Comment not found");
+      return errorResponse(req, res, 404, messages.POST_NOT_FOUND);
     }
 
     // Check if user is the comment creator or group admin
     const isAdmin = await groupDao.isUserAdmin(comment.post.group_id, userId);
     if (comment.user_id !== userId && !isAdmin) {
-      return errorResponse(req, res, 403, "You can only edit your own comments");
+      return errorResponse(req, res, 403, messages.CAN_ONLY_EDIT_OWN_POSTS);
     }
 
     // Update comment
@@ -1097,10 +1098,10 @@ exports.updateComment = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, updatedComment, 200, "Comment updated successfully");
+    return successResponse(req, res, updatedComment, 200, messages.COMMENT_UPDATED_SUCCESSFULLY);
   } catch (err) {
     console.error("UpdateComment Error:", err);
-    return errorResponse(req, res, 500, "Failed to update comment");
+    return errorResponse(req, res, 500, messages.FAILED_TO_UPDATE_COMMENT);
   }
 };
 
@@ -1117,13 +1118,13 @@ exports.deleteComment = async (req, res) => {
     });
 
     if (!comment) {
-      return errorResponse(req, res, 404, "Comment not found");
+      return errorResponse(req, res, 404, messages.POST_NOT_FOUND);
     }
 
     // Check if user is the comment creator or group admin
     const isAdmin = await groupDao.isUserAdmin(comment.post.group_id, userId);
     if (comment.user_id !== userId && !isAdmin) {
-      return errorResponse(req, res, 403, "You can only delete your own comments");
+      return errorResponse(req, res, 403, messages.CAN_ONLY_EDIT_OWN_POSTS);
     }
 
     // Delete comment
@@ -1138,10 +1139,10 @@ exports.deleteComment = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, null, 200, "Comment deleted successfully");
+    return successResponse(req, res, null, 200, messages.COMMENT_DELETED_SUCCESSFULLY);
   } catch (err) {
     console.error("DeleteComment Error:", err);
-    return errorResponse(req, res, 500, "Failed to delete comment");
+    return errorResponse(req, res, 500, messages.FAILED_TO_DELETE_COMMENT);
   }
 };
 
@@ -1157,7 +1158,7 @@ exports.removeLike = async (req, res) => {
     });
 
     if (!post) {
-      return errorResponse(req, res, 404, "Post not found");
+      return errorResponse(req, res, 404, messages.POST_NOT_FOUND);
     }
 
     // Check if like exists
@@ -1171,7 +1172,7 @@ exports.removeLike = async (req, res) => {
     });
 
     if (!like) {
-      return errorResponse(req, res, 404, "Like not found");
+      return errorResponse(req, res, 404, messages.LIKE_NOT_FOUND);
     }
 
     // Remove like
@@ -1186,10 +1187,10 @@ exports.removeLike = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, null, 200, "Like removed successfully");
+    return successResponse(req, res, null, 200, messages.LIKE_REMOVED_SUCCESSFULLY);
   } catch (err) {
     console.error("RemoveLike Error:", err);
-    return errorResponse(req, res, 500, "Failed to remove like");
+    return errorResponse(req, res, 500, messages.FAILED_TO_REMOVE_LIKE);
   }
 };
 
@@ -1205,18 +1206,18 @@ exports.removeMember = async (req, res) => {
     });
 
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
     // Check if requester is admin
     const isAdmin = await groupDao.isUserAdmin(groupId, requesterId);
     if (!isAdmin) {
-      return errorResponse(req, res, 403, "Only group admins can remove members");
+      return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMINS_CAN_REMOVE_MEMBERS);
     }
 
     // Check if trying to remove the group creator
     if (group.created_by === userId) {
-      return errorResponse(req, res, 400, "Cannot remove the group creator");
+      return errorResponse(req, res, 400, messages.CANNOT_REMOVE_GROUP_CREATOR);
     }
 
     // Remove member
@@ -1236,10 +1237,10 @@ exports.removeMember = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, null, 200, "Member removed successfully");
+    return successResponse(req, res, null, 200, messages.MEMBER_REMOVED_SUCCESSFULLY);
   } catch (err) {
     console.error("RemoveMember Error:", err);
-    return errorResponse(req, res, 500, "Failed to remove member");
+    return errorResponse(req, res, 500, messages.FAILED_TO_REMOVE_MEMBER);
   }
 };
 
@@ -1255,18 +1256,18 @@ exports.leaveGroup = async (req, res) => {
     });
 
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
     // Check if user is member
     const isMember = await groupDao.isUserMember(groupId, userId);
     if (!isMember) {
-      return errorResponse(req, res, 400, "You are not a member of this group");
+      return errorResponse(req, res, 400, messages.NOT_MEMBER_OF_GROUP_TO_LEAVE);
     }
 
     // Check if user is the group creator
     if (group.created_by === userId) {
-      return errorResponse(req, res, 400, "Group creator cannot leave. Transfer ownership or delete the group");
+      return errorResponse(req, res, 400, messages.GROUP_CREATOR_CANNOT_LEAVE);
     }
 
     // Leave group
@@ -1286,10 +1287,10 @@ exports.leaveGroup = async (req, res) => {
       });
     }
 
-    return successResponse(req, res, null, 200, "Left group successfully");
+    return successResponse(req, res, null, 200, messages.LEFT_GROUP_SUCCESSFULLY);
   } catch (err) {
     console.error("LeaveGroup Error:", err);
-    return errorResponse(req, res, 500, "Failed to leave group");
+    return errorResponse(req, res, 500, messages.FAILED_TO_LEAVE_GROUP);
   }
 };
 
@@ -1302,7 +1303,7 @@ exports.createAnnouncement = async (req, res) => {
 
     // Validate required fields
     if (!title || !content) {
-      return errorResponse(req, res, 400, "Title and content are required for announcements");
+      return errorResponse(req, res, 400, messages.TITLE_AND_CONTENT_REQUIRED_FOR_ANNOUNCEMENTS);
     }
 
     // Check if group exists
@@ -1311,19 +1312,19 @@ exports.createAnnouncement = async (req, res) => {
     });
 
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
     // Check if user is member of the group
     const isMember = await groupDao.isUserMember(groupId, userId);
     if (!isMember) {
-      return errorResponse(req, res, 403, "You are not a member of this group");
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
     }
 
     // Check if user is admin (only admins can create announcements)
     const isAdmin = await groupDao.isUserAdmin(groupId, userId);
     if (!isAdmin) {
-      return errorResponse(req, res, 403, "Only group admins can create announcements");
+      return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMINS_CAN_CREATE_ANNOUNCEMENTS);
     }
 
     let mediaUrl = null;
@@ -1383,10 +1384,10 @@ exports.createAnnouncement = async (req, res) => {
       io.to(`group_${groupId}`).emit('groupAnnouncementCreated', announcementWithDetails);
     }
 
-    return successResponse(req, res, announcementWithDetails, 201, "Announcement created successfully");
+    return successResponse(req, res, announcementWithDetails, 201, messages.ANNOUNCEMENT_CREATED_SUCCESSFULLY);
   } catch (err) {
     console.error("CreateAnnouncement Error:", err);
-    return errorResponse(req, res, 500, "Failed to create announcement");
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_ANNOUNCEMENT);
   }
 };
 
@@ -1402,13 +1403,13 @@ exports.getAnnouncements = async (req, res) => {
     });
 
     if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
+      return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
     }
 
     // Check if user is member of the group
     const isMember = await groupDao.isUserMember(groupId, userId);
     if (!isMember) {
-      return errorResponse(req, res, 403, "You are not a member of this group");
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
     }
 
     // Get all announcements for the group
@@ -1432,10 +1433,10 @@ exports.getAnnouncements = async (req, res) => {
       }
     });
 
-    return successResponse(req, res, announcements, 200, "Announcements fetched successfully");
+    return successResponse(req, res, announcements, 200, messages.ANNOUNCEMENTS_FETCHED_SUCCESSFULLY);
   } catch (err) {
     console.error("GetAnnouncements Error:", err);
-    return errorResponse(req, res, 500, "Failed to fetch announcements");
+    return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_ANNOUNCEMENTS);
   }
 };
 
@@ -1452,24 +1453,24 @@ try {
   });
 
   if (!announcement) {
-    return errorResponse(req, res, 404, "Announcement not found");
+    return errorResponse(req, res, 404, messages.ANNOUNCEMENT_NOT_FOUND);
   }
 
   // Check if it's actually an announcement
   if (announcement.type !== "ANNOUNCEMENT") {
-    return errorResponse(req, res, 400, "This is not an announcement");
+    return errorResponse(req, res, 400, messages.THIS_IS_NOT_AN_ANNOUNCEMENT);
   }
 
   // Check if user is member of the group
   const isMember = await groupDao.isUserMember(announcement.group_id, userId);
   if (!isMember) {
-    return errorResponse(req, res, 403, "You are not a member of this group");
+    return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
   }
 
   // Check if user is admin (only admins can update announcements)
   const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
   if (!isAdmin) {
-    return errorResponse(req, res, 403, "Only group admins can update announcements");
+    return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMINS_CAN_UPDATE_ANNOUNCEMENTS);
   }
 
   let mediaUrl = announcement.media_url; // Keep existing media if no new file
@@ -1522,10 +1523,10 @@ try {
     io.to(`group_${announcement.group_id}`).emit('groupAnnouncementUpdated', updatedAnnouncement);
   }
 
-  return successResponse(req, res, updatedAnnouncement, 200, "Announcement updated successfully");
+  return successResponse(req, res, updatedAnnouncement, 200, messages.ANNOUNCEMENT_UPDATED_SUCCESSFULLY);
 } catch (err) {
   console.error("UpdateAnnouncement Error:", err);
-  return errorResponse(req, res, 500, "Failed to update announcement");
+  return errorResponse(req, res, 500, messages.FAILED_TO_UPDATE_ANNOUNCEMENT);
 }
 };
 
@@ -1541,24 +1542,24 @@ try {
   });
 
   if (!announcement) {
-    return errorResponse(req, res, 404, "Announcement not found");
+    return errorResponse(req, res, 404, messages.ANNOUNCEMENT_NOT_FOUND);
   }
 
   // Check if it's actually an announcement
   if (announcement.type !== "ANNOUNCEMENT") {
-    return errorResponse(req, res, 400, "This is not an announcement");
+    return errorResponse(req, res, 400, messages.THIS_IS_NOT_AN_ANNOUNCEMENT);
   }
 
   // Check if user is member of the group
   const isMember = await groupDao.isUserMember(announcement.group_id, userId);
   if (!isMember) {
-    return errorResponse(req, res, 403, "You are not a member of this group");
+    return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
   }
 
   // Check if user is admin (only admins can delete announcements)
   const isAdmin = await groupDao.isUserAdmin(announcement.group_id, userId);
   if (!isAdmin) {
-    return errorResponse(req, res, 403, "Only group admins can delete announcements");
+    return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMINS_CAN_DELETE_ANNOUNCEMENTS);
   }
 
   // Delete announcement
@@ -1575,10 +1576,10 @@ try {
     });
   }
 
-  return successResponse(req, res, null, 200, "Announcement deleted successfully");
+  return successResponse(req, res, null, 200, messages.ANNOUNCEMENT_DELETED_SUCCESSFULLY);
 } catch (err) {
   console.error("DeleteAnnouncement Error:", err);
-  return errorResponse(req, res, 500, "Failed to delete announcement");
+  return errorResponse(req, res, 500, messages.FAILED_TO_DELETE_ANNOUNCEMENT);
 }
 };
 
@@ -1610,23 +1611,23 @@ try {
   });
 
   if (!announcement) {
-    return errorResponse(req, res, 404, "Announcement not found");
+    return errorResponse(req, res, 404, messages.ANNOUNCEMENT_NOT_FOUND);
   }
 
   // Check if it's actually an announcement
   if (announcement.type !== "ANNOUNCEMENT") {
-    return errorResponse(req, res, 400, "This is not an announcement");
+    return errorResponse(req, res, 400, messages.THIS_IS_NOT_AN_ANNOUNCEMENT);
   }
 
   // Check if user is member of the group
   const isMember = await groupDao.isUserMember(announcement.group_id, userId);
   if (!isMember) {
-    return errorResponse(req, res, 403, "You are not a member of this group");
+    return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
   }
 
-  return successResponse(req, res, announcement, 200, "Announcement fetched successfully");
+  return successResponse(req, res, announcement, 200, messages.ANNOUNCEMENT_FETCHED_SUCCESSFULLY);
 } catch (err) {
   console.error("GetAnnouncementById Error:", err);
-  return errorResponse(req, res, 500, "Failed to fetch announcement");
+  return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_ANNOUNCEMENT);
 }
 };
