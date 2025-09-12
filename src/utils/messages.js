@@ -169,9 +169,7 @@ module.exports = {
   ORGANIZATION_UPDATED : "organization updated sucessfully",
   CATEGORY_DELETED : "Category deleted sucessfully",
   ORGANIZATION_DELETED : "organization deleted sucessfully",
-<<<<<<< HEAD
   // Add these group messages to your existing messages.js file
-=======
   UNLOCKED_LESSONS_FETCHED_SUCCESSFULLY : "Unlocked modules fetched successfully",
   SUBSCRIPTION_ADDED :"subscription added successfully",
   GRANTED_FREE_CREDITS:"granted free credits to user successfully",
@@ -188,7 +186,6 @@ module.exports = {
   CANCELLED_USER_SUBSCRIPTION:"cancelled user subscription successfully",
   HANDLED_SUBSCRIPTION:"marked order completed and created or updated subscription successfully",
   PENDING_ORDER_CREATED:"created pending order successfully",
->>>>>>> 8296ab4b878656cfdd70d718f44bd940b21f48c5
 
   // Group Messages - Success
   GROUP_CREATED_SUCCESSFULLY: "Group created successfully",
@@ -385,7 +382,6 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
  
   USER_ALREADY_ADMIN: "All users are already admins.",
   FAILED_TO_FETCH_QUIZ: 'Failed to fetch quiz.',
-<<<<<<< HEAD
   GROUP_NAME_REQUIRED: "Group name is required",
   GROUP_NAME_AND_COURSE_ID_REQUIRED: "Group name and course ID are required",
   COURSE_NOT_FOUND: "Course not found",
@@ -448,12 +444,10 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   FAILED_TO_FETCH_ANNOUNCEMENT: "Failed to fetch announcement",
 
 
-=======
   WEBHOOK_HANDLER_FAILED:'Webhook handler failed',
   FAILED_TO_VERIFY:"failed to verify webhook signature",
   USER_ID_OR_CREDITS_MISSING:"user id or credit is missing",
   STRIPE_NOT_CREATING_CHECKOUT:"Unable to create subscription session",
->>>>>>> 8296ab4b878656cfdd70d718f44bd940b21f48c5
 
 
   // Validation messages
