@@ -36,11 +36,11 @@ const updateModule = async(req, res)=>{
   try{
     let { error , value } = moduleSchema.validate(req.body);
     if (error) return errorResponse(req, res, 400, error.details[0].message);
-    let {title, description, order, estimated_duration, module_status, thumbnail } = value;
+    let {title, description, order, estimated_duration, module_status, thumbnail, price } = value;
 
     let moduleid = req.params.moduleid;
     let userid = req.user.id;
-    let updatedModule = await modulesDao.editModule(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid );
+    let updatedModule = await modulesDao.editModule(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid, price );
     return successResponse(req, res, updatedModule, 200, messages.UPDATED_MODULE  )
   }catch(err){
      console.log("error in updating module ", err);

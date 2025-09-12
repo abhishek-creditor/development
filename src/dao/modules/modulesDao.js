@@ -18,7 +18,7 @@ const createmodule = async(courseid, title, description, order, estimated_durati
     })
 }
 
-const editModule = async(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid )=>{
+const editModule = async(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid, price )=>{
  return await prisma.modules.update({
         where : {
            id : moduleid
@@ -30,7 +30,8 @@ const editModule = async(moduleid , title, description, order, estimated_duratio
           estimated_duration : estimated_duration,
           module_status : module_status,
           thumbnail : thumbnail,
-          updatedBy : userid
+          updatedBy : userid,
+          price : price,
         }
  })
 }
