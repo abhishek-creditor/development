@@ -1,5 +1,4 @@
 const prisma = require('../../config/prismaClient');
-
 exports.createTicket = (data) => {
   return prisma.support_ticket.create({ data }); 
 };

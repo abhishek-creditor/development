@@ -8,7 +8,6 @@ const setupSockets = require('./sockets/socket');
 
 require("dotenv").config();
 require("./cron/notificationCron");
-
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
@@ -46,6 +45,8 @@ const assetRoutes = require("./routes/assests/assestRoutes");
 const notificationRoutes = require('./routes/notifications/notificationsRoutes');
 
 
+//group routes
+const groupRoutes = require("./routes/group/groupRoutes");
 
 const server = http.createServer(app);
 const io = socketIo(server, {
@@ -134,10 +135,11 @@ app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
 require('./cron/jobs/expireSubscription');
 
+app.set('io', io);
 app.use('/api/assets', assetRoutes);
 
 //group routes
-//app.use('/api/groups', groupRoutes);
+app.use("/groups", groupRoutes);
 
 
 
