@@ -220,6 +220,7 @@ model user_course_access {
   subscription_end   DateTime?    @db.Timestamptz(6)
   status             AccessStatus @default(ACTIVE)
   granted_on         DateTime?    @default(now()) @db.Timestamptz(6)
+  isTrial            Boolean      @default(false)
   course             courses      @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   user               users        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -312,7 +313,7 @@ model lessons {
 
   lesson_contents    lesson_contents[]
   module_id          String
-  modules            modules         @relation(fields: [module_id], references: [id])
+  modules            modules         @relation(fields: [module_id], references: [id], onDelete: Cascade)
 }
 
 model resource {
