@@ -80,7 +80,7 @@ const verifyResetToken = (req, res, next) => {
 
 const storeOTP = async (key, otp, ttl = 300) => {
   try {
-    await redisClient.set(`otp:${key}`, otp, 'EX', ttl ); //redisClient.setex(`otp:${key}`, ttl, otp);
+    await redisClient.set(`otp:${key}`, otp, { EX: ttl });
     console.log(`OTP stored for ${key}`);
   } catch (error) {
     console.error("Error storing OTP:", error);
