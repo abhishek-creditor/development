@@ -12,11 +12,11 @@ const createModule = async(req, res)=>{
     let { error , value } = moduleSchema.validate(req.body);
     if (error) return errorResponse(req, res, 400, error.details[0].message);
 
-    const { title, description, order, estimated_duration, module_status, thumbnail } = value;
+    const { title, description, order, estimated_duration, module_status, thumbnail, price } = value;
     let courseid  = req.params.courseid;
     let userid = req.user.id;
     
-    let createdmodule = await modulesDao.createmodule(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid);
+    let createdmodule = await modulesDao.createmodule(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price);
 
 if (createdmodule.module_status === "PUBLISHED") {
   console.log(" Module is published, sending notifications...");

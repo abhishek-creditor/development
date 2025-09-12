@@ -1,7 +1,7 @@
 const { url } = require('../../config/cloudinaryConfig');
 const prisma = require('../../config/prismaClient');
 
-const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid)=>{
+const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price)=>{
     return await prisma.modules.create({
         data : {
           course_id : courseid,  
@@ -12,7 +12,8 @@ const createmodule = async(courseid, title, description, order, estimated_durati
           module_status : module_status,
           thumbnail : thumbnail,
           createdBy : userid,
-          updatedBy : userid
+          updatedBy : userid,
+          price : price,
         }
     })
 }
