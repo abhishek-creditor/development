@@ -455,7 +455,9 @@ const startOrResumeAttempt = async (userId, quizId) => {
       options: q.question_options.map(opt => ({
         id: opt.id,
         text: opt.text,
-        orderIndex: opt.orderIndex
+        orderIndex: opt.orderIndex,
+        isCategory: opt.isCategory,
+        category: opt.category
       }))
     }))
   };
