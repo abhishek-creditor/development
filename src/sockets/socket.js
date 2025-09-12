@@ -106,21 +106,38 @@ const setupSockets = (io) => {
 
             const participants = await prisma.conversation_participants.findMany({
                 where: { conversation_id: conversationid },
-                select: { user_id: true }
+                include : {
+                  user: {
+                    select: { id: true, first_name: true, last_name: true, image: true }
+                  }
+                }
             });
 
-            const updatePayload = {
-              id: conversationid,
-              room: roomId,
-              title : storedmsg? `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}` : "unknown",
-              image : storedmsg.sender.image,
-              lastMessage: storedmsg.content,
-              lastMessageFrom: `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}`,
-              lastMessageAt: storedmsg.createdAt
-            };
+            // const updatePayload = {
+            //   id: conversationid,
+            //   room: roomId,
+              // title : storedmsg? `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}` : "unknown",
+              // image : storedmsg.sender.image,
+            //   lastMessage: storedmsg.content,
+            //   lastMessageFrom: `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}`,
+            //   lastMessageAt: storedmsg.createdAt
+            // };
 
             participants.forEach( p => {
-              io.to(`user_${p.user_id}`).emit("conversationUpdated", updatePayload)
+              const otherUser = participants.find(u => u.user_id !== p.user_id);
+              
+               const personalizedPayload = {
+                  id: conversationid,
+                  room: roomId,
+                  // show OTHER user’s name & image
+                  title: `${otherUser.user.first_name} ${otherUser.user.last_name}`,
+                  image: otherUser.user.image,
+                  lastMessage: storedmsg.content,
+                  lastMessageFrom: `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}`,
+                  lastMessageAt: storedmsg.createdAt
+                };
+
+              io.to(`user_${p.user_id}`).emit("conversationUpdated", personalizedPayload);
             });
 
           });
