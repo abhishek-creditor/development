@@ -1,13 +1,14 @@
 const jwt = require('jsonwebtoken');
 const  prisma  = require('../config/prismaClient');
 const { findUserById } = require('../dao/auth/auth');
+const { image } = require('../config/cloudinaryConfig');
 
 
 function getRoomId(userId1, userId2) {
   return [userId1, userId2].sort().join('_'); // e.g., "user123_user456"
 }
 
-let user_socketMap = {};
+
 
 
 const setupSockets = (io) => {
@@ -31,6 +32,7 @@ const setupSockets = (io) => {
                 first_name: user.first_name,
                 last_name: user.last_name,
                 role: user.user_roles[0].role,
+                image : user.image,
             };
             next();
         }
@@ -38,7 +40,6 @@ const setupSockets = (io) => {
             console.error('Socket authentication error:', err.message);
             return next(new Error('Authentication error: Invalid token'));
         }
-        console.log(socket.id);
         
     });
 
@@ -48,36 +49,36 @@ const setupSockets = (io) => {
       `User connected: ${socket.user.first_name} ${socket.user.last_name}`
     );
   }
-    console.log("socket id after connection : ", socket.id);
+  socket.join(`user_${socket.user.id}`);
 
         // console.log(`User connected: ${socket.user.first_name} ${socket.user.last_name}`);
-        socket.on('testConnection', (message) => {
-          console.log("testconnection event is triggered successfully.. msg --> ", message);
-            socket.emit('testResponse', { message: `Hello ${socket.id}, socket server is working!`})
-        })
         
          socket.on("startConversation", async({to})=>{
             let from = socket.user.id;
-            let roomId = getRoomId(from, to);  //get room id if not exists
+            let roomId = getRoomId(from, to);  //create new room for conversation
 
-            // let conversation = {user1 : from , user2 : to , roomid : roomId};
-            // conversations.push(conversation);
-
-           let conversationCreated = await prisma.conversations.create({
+           let newConversation = await prisma.conversations.create({
               data : {
-                subject : roomId,
-                user1_id : from,
-                user2_id : to
+                roomid : roomId,
               }
+            });
+            
+            let conversationid = newConversation.id;
+
+            //add participants to this conversation 
+            let AddedParticipants = await prisma.conversation_participants.createMany({
+              data : [
+                { conversation_id : newConversation.id, user_id : from },
+                { conversation_id : newConversation.id, user_id : to }
+              ]
             })
 
-            console.log("a new conversation is stored in conversation table..  from ", from ," to ", to, " roomid ", roomId);
+            console.log("A new conversation is started and stored in conversation table..  from : ", from ," to : ", to, " roomid : ", roomId);
             
             socket.join(roomId);
         
-            // let sender_SocketId = user_socketMap[from];
-            io.to(socket.id).emit("roomidforsender", roomId); //send the roomid to client who initiated the chat
-            console.log("user who initated joined the room and room id is sent to sender: ", socket.id, "roomid:", roomId, "from: ",from );
+            io.to(socket.id).emit("roomidforsender", {conversationid, roomId, to}); //to is displayed on user conversation subject
+            console.log("user who initated joined the room and room id is sent to sender: ", socket.id);
          })
         
           socket.on("joinRoom", (roomID)=>{
@@ -85,11 +86,43 @@ const setupSockets = (io) => {
             console.log("A user joint on this room : ", roomID);
           });
         
-           socket.on('sendMessage', ({room, message }) => {
+           socket.on('sendMessage', async({conversationid, roomId, message,  }) => {
             let from = socket.user.id;
-            io.to(room).emit('receiveMessage', { from, message });
-            console.log("message emmited to room");
-            
+            let image = socket.user.image;
+
+          io.to(roomId).emit('receiveMessage', { from, message , image});
+           console.log("message emited to room");
+    
+            let storedmsg = await prisma.chat_message.create({
+              data : {
+                sender_id : from ,
+                content : message,
+                conversation_id : conversationid
+              },
+              include: {
+                sender: { select: { id: true, first_name: true, last_name: true, image : true } }
+              }
+           });
+
+            const participants = await prisma.conversation_participants.findMany({
+                where: { conversation_id: conversationid },
+                select: { user_id: true }
+            });
+
+            const updatePayload = {
+              id: conversationid,
+              room: roomId,
+              title : storedmsg? `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}` : "unknown",
+              image : storedmsg.sender.image,
+              lastMessage: storedmsg.content,
+              lastMessageFrom: `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}`,
+              lastMessageAt: storedmsg.createdAt
+            };
+
+            participants.forEach( p => {
+              io.to(`user_${p.user_id}`).emit("conversationUpdated", updatePayload)
+            });
+
           });
         
 

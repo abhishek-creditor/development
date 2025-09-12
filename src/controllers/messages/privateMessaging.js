@@ -5,7 +5,7 @@ const server = createServer(app);
 const { join } = require('node:path');
 const { Server } = require('socket.io');
 const io = new Server(server);
-const {storeToConversationDB, getALlConversationMessages, storeMsg , getallConversationIds} = require('../../dao/messages/StoreMessagesandConversation.js');
+const {storeToConversationDB, getAllConversationMessages, storeMsg , getallConversationIds} = require('../../dao/messages/StoreMessagesandConversation.js');
 
 function getRoomId(userId1, userId2) {
   return [userId1, userId2].sort().join('_'); // e.g., "user123_user456"
@@ -28,8 +28,8 @@ const storeConversation = async(req, res)=>{
 }
 
 const LoadPreviousConversation = async(req, res)=>{  // console.log("this is load converstion controller");
-    let roomid = req.body.roomid;
-    let messages = await getALlConversationMessages(roomid);
+    let conversationid = req.body.conversationid;
+    let messages = await getAllConversationMessages(conversationid);
     res.json({messages});
 } 
 

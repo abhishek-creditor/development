@@ -2,69 +2,101 @@ const prisma = require("../../config/prismaClient");
 
 
 async function getallConversationIds(userid) {
-const userConversations = await prisma.users.findUnique({
+
+const conversations = await prisma.conversations.findMany({
   where: {
-    id: userid,
+    participants: {
+      some: { user_id: userid }
+    }
   },
-  select: {
-    conversations_sender: {
-      select: {
-        id: true,
-        subject : true,
-      },
+  include: {
+    participants: {
+      include: {
+        user: {
+          select: { id: true, first_name: true, last_name: true, image : true  }
+        }
+      }
     },
-    conversations_receiver: {
-      select: {
-        id: true,
-        subject : true,
-      },
-    },
-  },
+    cov_messages: {
+      orderBy: { createdAt: "desc" },
+      take: 1,
+      include: {
+        sender: { select: { id: true, first_name: true, last_name: true } }
+      }
+    }
+  }
 });
 
 
+const AllConversationData = conversations.map(conv => {
+  // In private chat → pick the "other user"
+  const otherUser = conv.participants.find(p => p.user_id !== userid);
 
-const allConversationIds = [
-  ...userConversations.conversations_sender.map(c => c.subject),
-  ...userConversations.conversations_receiver.map(c => c.subject),
-];
+  return {
+    id: conv.id,
+    room : conv.roomid,
+    title: otherUser
+      ? `${otherUser.user.first_name} ${otherUser.user.last_name}`
+      : "Unknown",
+    image : otherUser.user.image,
+    lastMessage: conv.cov_messages[0]?.content || null,
+    lastMessageFrom: conv.cov_messages[0]
+      ? `${conv.cov_messages[0].sender.first_name} ${conv.cov_messages[0].sender.last_name}`
+      : null,
+    lastMessageAt: conv.cov_messages[0]?.createdAt || null
+  };
+});
 
-return allConversationIds;
+// Sort by lastMessageAt (latest first)
+AllConversationData.sort((a, b) => {
+  return new Date(b.lastMessageAt) - new Date(a.lastMessageAt);
+});
+
+return AllConversationData;
 }
 
 
-async function storeToConversationDB(conversationId, sender_id, receiver_id){
-return await prisma.conversations.create({
-  data: {
-    id : conversationId,
-    user1_id : sender_id,
-    user2_id : receiver_id,
-  },
-})
-}
+// async function storeToConversationDB(conversationId, sender_id, receiver_id){
+// return await prisma.conversations.create({
+//   data: {
+//     id : conversationId,
+//     user1_id : sender_id,
+//     user2_id : receiver_id,
+//   },
+// })
+// }
 
 
-async function getALlConversationMessages(roomid){
-  return await prisma.conversations.findFirst({
+async function getAllConversationMessages(conversationid){
+  return await prisma.conversations.findUnique({
   where: {
-    id : roomid,
+    id : conversationid,
   },
   include: {
-    cov_messages : true,
+    cov_messages : {
+      orderBy: { createdAt: "asc" },
+          include: {
+              sender: { select: { id: true, first_name: true, last_name: true, image : true } }
+          }
+    },
   },
 })
 }
 
 
-async function storeMsg(roomid, msg ,sender, receiver ) {
-  return await prisma.chat_message.create({
-  data: {
-    sender_id: sender,
-    receiver_id: receiver,
-    content: msg,
-    conversation_id: roomid
-  },
-})
-}
+// async function storeMsg(roomid, msg ,sender, receiver ) {
+//   return await prisma.chat_message.create({
+//   data: {
+//     sender_id: sender,
+//     receiver_id: receiver,
+//     content: msg,
+//     conversation_id: roomid
+//   },
+// })
+// }
 
-module.exports = {getallConversationIds , storeToConversationDB, getALlConversationMessages, storeMsg};
+module.exports = {getallConversationIds , 
+                  // storeToConversationDB, 
+                  getAllConversationMessages, 
+                  // storeMsg
+                };
