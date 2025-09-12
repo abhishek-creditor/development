@@ -64,7 +64,7 @@ const viewModule = async(req, res)=>{
      let moduleid = req.params.moduleid;
      let moduleData = await modulesDao.fetchmodule(moduleid);
      return successResponse(req, res , moduleData, 200, messages.MODULE_DATA );
-  }catch(error){
+  }catch(err){
     console.log("error in fetching module", err);
     return errorResponse(req, res, 500, messages.SERVER_ERROR);
   }

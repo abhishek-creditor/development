@@ -86,10 +86,12 @@ const bulkUploadQuestions = async (req, res) => {
       correctAnswer: correctAnswers[index] || '',
       question_type: question_types[index] || 'MCQ',
       question_options: (question_options && question_options[index])
-        ? question_options[index].map((opt) => ({
+        ? question_options[index].map((opt,optIndex) => ({
             text: opt.text.trim(),
-            isCorrect: opt.isCorrect ?? false,
+            isCorrect: opt.isCorrect ?? null,
             matchWith: opt.matchWith || null,
+            orderIndex: question_types[index] === 'SEQUENCE' ? optIndex : null,
+
           }))
         : [] 
     }));
@@ -286,10 +288,10 @@ const getQuizScores = async (req, res) => {
   try {
     const { quizId } = req.params;
 
-    // 🔹 Get all attempts with user info
+    //  Get all attempts with user info
     const results = await QuizDao.getQuizScores(quizId);
 
-    // 🔹 Get total questions for this quiz
+    // Get total questions for this quiz
     const quizQuestions = await prisma.quiz_questions.findMany({
       where: { quiz_id: quizId }
     });
@@ -405,7 +407,24 @@ const submitQuiz = async (req, res) => {
         correctAnswers.every((ans, idx) => userAnswers[idx] === ans);
        }
   break;
-      }
+   case "SEQUENCE":
+  if (Array.isArray(userAns.selectedOptionId)) {
+    // Extract only optionIds in order of `order`
+    const userOrder = userAns.selectedOptionId
+      .sort((a, b) => a.order - b.order)
+      .map(a => a.optionId);
+
+    const correctOrder = question.question_options
+      .sort((a, b) => a.orderIndex - b.orderIndex)
+      .map(opt => opt.id);
+
+    isCorrect =
+      correctOrder.length === userOrder.length &&
+      correctOrder.every((id, idx) => id === userOrder[idx]);
+  }
+  break;
+
+}
       if (isCorrect) totalScore += question.question_score || 3;
       return {
         questionId: userAns.questionId,

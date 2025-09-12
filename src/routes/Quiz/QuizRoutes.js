@@ -6,7 +6,6 @@ router.use(verifyToken);
 
 // Routes of the quiz (Admin side)
 router.post('/Quiz',accessTo('admin','instructor'), QuizController.createQuiz);
-router.get('/:id/getQuizById',accessTo('admin','instructor'), QuizController.getQuizById);
 router.put('/:id/updateQuizz',accessTo('admin','instructor'), QuizController.updateQuizById);
 router.delete('/admin/quizzes/:id',accessTo('admin','instructor'), QuizController.deleteQuiz);
 router.post('/admin/quizzes/:quizId/questions/bulk-upload',accessTo('admin','instructor'), QuizController.bulkUploadQuestions);
@@ -23,6 +22,7 @@ router.get('/admin/quizzes/:quizId/scores',accessTo('admin','instructor'), QuizC
 
 // Routes of the quiz (User side)
 router.post('/quizzes/:quizId/start', QuizController.startQuizAttempt);
+router.get('/:id/getQuizById', QuizController.getQuizById);
 router.post('/quizzes/:quizId/submit', QuizController.submitQuiz);
 router.get('/user/quiz/:quizId/latest-attempt', QuizController.getLatestAttemptScore);
 router.get('/user/quizzes/:quizId/remaining-attempts', QuizController.getRemainingAttempts);
