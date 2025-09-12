@@ -18,7 +18,7 @@ const quizSchema = Joi.object({
 
 
 const quizUpdateSchema = Joi.object({
-  title: Joi.string().optional(),
+  title: Joi.string().min(3).optional(),
   type: Joi.string().valid('FINAL','GENERAL').optional(),
   maxAttempts: Joi.number().integer().optional(),
   time_estimate: Joi.number().integer().optional(),
@@ -33,12 +33,14 @@ const quizUpdateSchema = Joi.object({
 }).min(1); 
 
 
-const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_UPS', 'SCQ','ONE_WORD', 'SEQUENCE'];
+const validTypes = ['MCQ', 'TRUE_FALSE', 'FILL_UPS', 'SCQ','ONE_WORD', 'SEQUENCE','CATEGORIZATION'];
 const questionOptionSchema = Joi.object({
   text: Joi.string().trim().required(),
   isCorrect: Joi.boolean().allow(null).optional(),
   matchWith: Joi.string().allow(null, '').optional(),
   orderIndex: Joi.number().integer().min(0).optional(),
+  category: Joi.string().allow(null, '').optional(), 
+  isCategory: Joi.boolean().optional(), 
 });
 
 const bulkUploadQuestionSchema = Joi.object({
