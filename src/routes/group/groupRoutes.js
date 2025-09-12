@@ -1,6 +1,6 @@
 
 const router = require("express").Router();
-const groupCtrl = require("../../controllers/Group/groupController"); 
+const groupCtrl = require("../../controllers/group/groupController"); 
 const { verifyToken } = require("../../middleware/authMiddleware");
 const { mediaUploadMiddleware } = require("../../middleware/mediaUploadMiddleware");
 
