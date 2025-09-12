@@ -66,11 +66,12 @@ async function createSubscriptionCheckoutSession(req, res) {
     const totalAmount = 6900 / 100; // $69
 
     // Creating pending order 
+
     const order = await orderDao.createOrder({
       user_id: userId,
       type: "MEMBERSHIP",
       total_amount: totalAmount,
-      status: "PENDING",
+      status: OrderStatus.PENDING,
     });
 
     //  Create checkout session with metadata

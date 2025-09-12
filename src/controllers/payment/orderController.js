@@ -161,22 +161,36 @@ async subscriptioncheck(req, res) {
   /* ========================
      UNLOCK CONTENT
   ======================== */
-  async unlockContent(req, res) {
-    try {
-      const { userId, credits_spent, unlock_type, unlock_id } = req.body;
+async  unlockContent(req, res) {
+  try {
+    const { userId, credits_spent, unlock_type, unlock_id } = req.body;
 
-      const usageData = {
-        credits_spent,
-        unlock_type,
-        unlock_id
-      };
+    const usageData = { credits_spent, unlock_type, unlock_id };
 
-      const usage = await orderDao.unlockContent(userId, usageData);
-      res.json({ success: true, data: usage });
-    } catch (err) {
-      res.status(500).json({ success: false, message: err.message });
+    // log credit usage
+    const usage = await orderDao.unlockContent(userId, usageData);
+
+    let accessResult;
+
+    if (unlock_type === "lesson") {
+      accessResult = await orderDao.grantLessonAccess(userId, unlock_id);
+    } else if (unlock_type === "course") {
+      accessResult = await orderDao.grantCourseAccess(userId, unlock_id);
+    } else if (unlock_type === "catalog") {
+      accessResult = await orderDao.grantCatalogAccess(userId, unlock_id);
     }
-  },
+
+    res.json({
+      success: true,
+      message: `Unlocked ${unlock_type} successfully`,
+      usage,
+      access: accessResult,
+    });
+  } catch (err) {
+    console.error("unlockContent error:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+},
 
   async getUnlockHistory(req, res) {
     try {

@@ -14,7 +14,7 @@ async function updateOrderStatus(orderId, status) {
 }
 
 // On webhook success: mark order complete + create subscription
-async function completeOrderAndHandleSubscription(orderId, plan_type) {
+async function completeOrderAndHandleSubscription(orderId, plan_type,stripeSubscriptionId) {
  // Update the order status
   const order = await prisma.orders.update({
     where: { id: orderId },
@@ -36,7 +36,7 @@ async function completeOrderAndHandleSubscription(orderId, plan_type) {
         status: "ACTIVE",
         plan_type, // could update plan if changed
         order_id: order.id,
-         stripe_subscription_id,
+        stripe_subscription_id:stripeSubscriptionId,
         canceled_at: null // reset if previously cancelled
       }
     });
@@ -124,7 +124,58 @@ async function getPaymentDetails(orderId) {
 }
 
 async function unlockContent(userId, usageData) {
-  return prisma.credit_usages.create({ data: { ...usageData, user_id: userId } });
+  return prisma.credit_usages.create({
+    data: { ...usageData, user_id: userId },
+  });
+}
+
+async function grantLessonAccess(userId, moduleId) {
+  // fetch course_id & order from module
+  const module = await prisma.modules.findUnique({
+    where: { id: moduleId },
+    select: { course_id: true, order: true },
+  });
+
+  if (!module) throw new Error("Module not found");
+
+  return prisma.user_module_access.create({
+    data: {
+      user_id: userId,
+      course_id: module.course_id,
+      module_id: moduleId,
+      module_order: module.order,
+    },
+  });
+}
+
+async function grantCourseAccess(userId, courseId) {
+  return prisma.user_course_access.create({
+    data: {
+      user_id: userId,
+      course_id: courseId,
+    },
+  });
+}
+
+async function grantCatalogAccess(userId, catalogId) {
+  // fetch all courses for catalog
+  const catalog = await prisma.catalogs.findUnique({
+    where: { id: catalogId },
+    include: { catalog_courses: { select: { course_id: true } } },
+  });
+
+  if (!catalog) throw new Error("Catalog not found");
+
+  const courseAccessData = catalog.catalog_courses.map((cc) => ({
+    user_id: userId,
+    course_id: cc.course_id,
+  }));
+
+  // bulk insert
+  return prisma.user_course_access.createMany({
+    data: courseAccessData,
+    skipDuplicates: true, // avoids errors if already inserted
+  });
 }
 
 async function getUnlockHistory(userId) {
@@ -135,17 +186,65 @@ async function getUnlockHistory(userId) {
 }
 
 async function getAllOrders() {
-  return prisma.orders.findMany({ include: { user: true }, orderBy: { order_date: "desc" } });
+   return prisma.orders.findMany({
+    orderBy: { order_date: "desc" },
+    include: {
+      user: {
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          total_credits: true,
+        },
+      },
+    },
+  });
 }
 
 async function getAllPayments() {
-  return prisma.payments.findMany({ include: { order: true }, orderBy: { created_at: "desc" } });
-}
+    return prisma.payments.findMany({
+    orderBy: { created_at: "desc" },
+    select: {
+      id: true,
+      order_id: true,
+      amount: true,
+      status: true,
+      payment_method: true,
+      created_at: true,
+      order: {
+        select: {
+          id: true,
+          user_id: true,
+          type: true,
+          total_amount: true,
+          credits_added: true,
+          order_date: true,
+          status: true,
+          payment_method: true,
+          payment_id: true,
+          stripe_session_id: true,
+          updated_at: true,
+        },
+      },
+    },
+  });
 
+}
 async function getAllSubscriptions() {
-  return prisma.subscriptions.findMany({ include: { user: true }, orderBy: { start_date: "desc" } });
+  return prisma.subscriptions.findMany({
+    orderBy: { start_date: "desc" },
+    include: {
+      user: {
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          total_credits: true
+        },
+      },
+    },
+  });
 }
-
 async function getAllCredits() {
   return prisma.users.findMany({
     select: { id: true, first_name: true,last_name:true, total_credits: true }
@@ -163,6 +262,7 @@ async function grantFreeCredits(userIds, credits) {
     )
   );
 }
+
 
 module.exports = {
   cancelSubscription,
@@ -182,5 +282,6 @@ module.exports = {
   grantFreeCredits,
    createOrder,
   updateOrderStatus,
-  completeOrderAndHandleSubscription
+  completeOrderAndHandleSubscription,
+  updateModulePrice
 };
