@@ -173,6 +173,7 @@ model catalogs {
   updatedBy           String?               @db.VarChar(150)
   category            CatalogCategory       @default(STARTER)
   order               Int?
+  price               Decimal                @default(0.00) @db.Decimal(10, 2)
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
@@ -307,7 +308,7 @@ model lessons {
   module_id          String
   chatbot_questions  chatbot_questions[]
   lesson_contents    lesson_contents?
-  modules            modules                @relation(fields: [module_id], references: [id])
+  modules            modules                @relation(fields: [module_id], references: [id], onDelete: Cascade)
   progress           user_lesson_progress[]
 }
 
