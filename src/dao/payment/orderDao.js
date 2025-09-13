@@ -166,6 +166,23 @@ async function unlockContent(userId, usageData) {
     data: { ...usageData, user_id: userId },
   });
 }
+async function getUserBalance(userId) {
+  const user = await prisma.users.findUnique({
+    where: { id: userId },
+    select: { total_credits: true },
+  });
+  return user?.total_credits || 0;
+}
+async function deductCredits(userId, credits_spent) {
+  return prisma.users.update({
+    where: { id: userId },
+    data: {
+      total_credits: {
+        decrement: credits_spent,
+      },
+    },
+  });
+}
 
 async function grantLessonAccess(userId, moduleId) {
   const module = await prisma.modules.findUnique({
@@ -379,5 +396,7 @@ module.exports = {
   grantLessonAccess,
   grantCourseAccess,
   grantCatalogAccess,
-  createSubscription
+  createSubscription,
+  deductCredits,
+ getUserBalance
  };
