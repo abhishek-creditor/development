@@ -38,6 +38,8 @@ model users {
   sent_message           chat_message[]  
   participants           conversation_participants[]        
   comments               comment[]
+  conversations_sender   conversations[]         @relation("User1Conversations")
+  conversations_receiver conversations[]         @relation("User2Conversations")
   course_admins          course_admins[]
   course_instructors     course_instructors[]
   course_reviews         course_reviews[]
@@ -82,6 +84,7 @@ model user_roles {
   @@index([role])
 }
 
+
 model orders {
   id               String      @id @default(uuid())
   user_id          String
@@ -102,7 +105,6 @@ model orders {
 
   @@index([user_id])
   @@index([order_date])
-  @@index([type])
 }
 
 model order_items {
@@ -124,6 +126,7 @@ model order_items {
 
 model payments {
   id               String        @id @default(uuid())
+  order_id         String        @unique
   order_id         String        
   amount           Decimal       @db.Decimal(10, 2)
   status           PaymentStatus
@@ -544,30 +547,23 @@ model notifications {
 model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
-  sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+  receiver_id     String
   content         String
-  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id String
   conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
-
 }
 
 model conversations {
-  id              String                      @id @default(uuid())
-  createdAt       DateTime                    @default(now())
-  roomid          String
-  cov_messages    chat_message[]
-  participants    conversation_participants[]
+  conv_id      String         @id
+  subject      String
+  user1_id     String
+  user2_id     String
+  cov_messages chat_message[]
+  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
+  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
 }
 
-model conversation_participants {
-  id                  String        @id @default(uuid())
-  conversation_id     String        
-  conversation        conversations  @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
-  user_id             String
-  user                users          @relation(fields : [user_id], references: [id], onDelete: Cascade)
-  joinedAt            DateTime       @default(now())
-}
 
 model assignments {
   id           String                  @id @default(uuid())
