@@ -457,7 +457,7 @@ const startOrResumeAttempt = async (userId, quizId) => {
         text: opt.text,
         orderIndex: opt.orderIndex,
         isCategory: opt.isCategory,
-        category: opt.category
+        category: opt.category  
       }))
     }))
   };

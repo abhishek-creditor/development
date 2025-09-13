@@ -131,18 +131,14 @@ const fetchPublishedModules = async (courseid) => {
 };
 
 const getUserRole = async(userId)=>{
-    try {
-      return await prisma.user_roles.findFirst({
-        where : {
-          user_id : userId
-        },
-        select : {
-          role : true,
-        }
-      })
-    } catch (error) {
-      throw error
-    }
+    return await prisma.user_roles.findFirst({
+      where : {
+        user_id : userId
+      },
+      select : {
+        role : true,
+      }
+    })
 };
 const getUnlockedModulesByUser = async (userId)=> {
   return prisma.user_module_access.findMany({
