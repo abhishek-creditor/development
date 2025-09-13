@@ -31,7 +31,8 @@ const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
 const searchRoutes = require("./routes/search/searchRoutes");
-const modulesRoutes = require('./routes/modules/modulesRoutes')
+const modulesRoutes = require('./routes/modules/modulesRoutes');
+const moduleRouteformoduleunlock = require('./routes/modules/modulesRoutes');
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
 const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
@@ -112,10 +113,11 @@ app.use("/api/support-tickets", ticketRoutes);
 app.use("/api/debate",debateRoutes);
 app.use("/api/search", searchRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
+app.use("/api/modules",moduleRouteformoduleunlock);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
-app.use("/api/payment/order",orderRoutes);
+
 app.use("/api/payment",paymentRoutes);
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
@@ -144,6 +146,8 @@ app.use("/calendar/events", eventRoutes);
 app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
+//payment-order routes
+app.use("/payment-order", orderRoutes);
 // Notifications routes
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);

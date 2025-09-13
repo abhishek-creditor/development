@@ -1,67 +1,250 @@
-const ordersDao = require('../../dao/payment/paymentDao');
+const orderDao = require('../../dao/payment/orderDao');
 const messages = require('../../utils/messages');
 const {successResponse,errorResponse} = require('../../utils/apiResponse');
+const { OrderStatus, OrderType } = require('@prisma/client');
 
-// GET /orders/status/:userId
-const getOrderStatuses = async (req, res) => {
-  try {
+
+const orderController = {
+
+  async subscribeMembership(req, res) {
+
+    try {
+      const { userId } = req.params;
+      const { plan_type, total_amount,type}=req.body;
+
+      const orderData = {
+        user_id: userId,
+        type,
+        total_amount,
+        status: "COMPLETED"
+      };
+
+      const subscriptionData = { plan_type };
+
+      const result = await orderDao.createSubscription(userId, orderData, subscriptionData);
+     return successResponse(req, res, result, 200, messages.SUBSCRIPTION_ADDED);
+
+      } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+      }
+  },
+  // create order with pending status
+  async  createOrder(req, res) {
+    try {
     const { userId } = req.params;
-     const { endDate, status } = req.query;
-      const parsedEndDate = endDate ? new Date(endDate) : new Date();
+    const { total_amount, type } = req.body;
 
-    if (isNaN(parsedEndDate)) {
-     return errorResponse(req,res, 400, messages.INVALID_DATE_FORMAT);    }
-    
-     const startDate = new Date(parsedEndDate);
-    startDate.setDate(startDate.getDate() - 29);
+    const orderData = {
+      user_id: userId,
+      type,
+      total_amount,
+      status: "PENDING", // initially pending
+    };
 
-       const orders = await ordersDao.getOrderStatusesByUserId({
-      userId,
-      status,
-      startDate,
-      endDate: parsedEndDate
-    });
+    const order = await orderDao.createOrder(orderData);
+    return successResponse(req, res, order, 200, messages.PENDING_ORDER_CREATED);
+    } catch (err) {
+    return errorResponse(req, res, 500, err.message);
+    }
+  },
+  async subscriptioncheck(req, res) {
+    try {
+    const { orderId, status, plan_type } = req.body;
 
-
-    if (!orders.length) {
-     return errorResponse(req,res,404, messages.NO_ORDER_FOUND);
+    if (status === "COMPLETED") {
+      const result = await orderDao.completeOrderAndHandleSubscription(orderId, plan_type);
+      return successResponse(req, res, result, 200, messages.HANDLED_SUBSCRIPTION);
     }
 
-    return successResponse(req,res, orders,200,messages.DATA_FETCHED_SUCCESSFULLY);
-  } catch (error) {
-    console.error(error);
-    return errorResponse(req,res,500, messages.SERVER_ERROR);
-  }
-};
+    await orderDao.updateOrderStatus(orderId, status);
+    return successResponse(req, res, {}, 200, `Order updated to ${status}`);
+    } catch (err) {
+    return errorResponse(req, res, 500, err.message);
+    }
+  },
+  async cancelMembership(req, res) {
+    try {
+      const { userId } = req.params; 
+      const result = await orderDao.cancelSubscription(userId);
+      return successResponse(req, res, result, 200, messages.CANCELLED_USER_SUBSCRIPTION);
+    } catch (err) {
+      return errorResponse(req, res, 500, err.message);
+    }
+  },
 
-// POST /orders/create-paid
-const createPaidOrder = async (req, res) => {
+  async getMembershipStatus(req, res) {
+    try {
+      const { userId } = req.params;
+      const result = await orderDao.getSubscriptionStatus(userId);
+      return successResponse(req, res, result, 200,messages.FETCHED_UPDATED_SUBS_STATUS );
+    } catch (err) {
+      return errorResponse(req, res, 500, err.message);
+    }
+  },
 
-  try {
-    const { userId, items, paymentMethod, transactionId, paymentUrl,status } = req.body;
+  async purchaseCredits(req, res) {
+    try {
+      const { userId } = req.params;
+      const { total_amount, credits } = req.body;
 
-    if (!userId || !items || items.length === 0) {
-    return errorResponse(req,res,400, messages.MISSING_REQUIRED_FIELDS);
+      const orderData = {
+        user_id: userId,
+        type: OrderType.CREDIT_PURCHASE,
+        total_amount,
+        credits_added: credits,
+        status: OrderStatus.COMPLETED
+      };
+
+      const order = await orderDao.purchaseCredits(userId, orderData, credits);
+      return successResponse(req, res, order, 200, messages.ADDED_CREDITS_SUCCESSFULLY);
+    } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async getCreditsBalance(req, res) {
+    try {
+      const { userId } = req.params;
+      const balance = await orderDao.getCreditsBalance(userId);
+      return successResponse(req, res, { balance }, 200, "success");
+    } catch (err) {
+      return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async getCreditsHistory(req, res) {
+    try {
+      const { userId } = req.params;
+      const history = await orderDao.getCreditsHistory(userId);
+      return successResponse(req, res, history, 200, messages.FETCHED_CREDIT_HISTORY_SUCCESSFULLY);
+    } catch (err) {
+      return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async getCreditsUsages(req, res) {
+    try {
+      const { userId } = req.params;
+      const usages = await orderDao.getCreditsUsages(userId);
+return successResponse(req, res, usages, 200, messages.FETCHED_CREDIT_USAGE_DETAILS);
+    } catch (err) {
+      return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async getOrders(req, res) {
+    try {
+      const { userId } = req.params;
+      const orders = await orderDao.getOrders(userId);
+return successResponse(req, res, orders, 200, messages.FETCHED_ORDERS_SUCCESSFULLY);
+    } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async getPaymentDetails(req, res) {
+    try {
+      const { orderId } = req.params;
+      const payments = await orderDao.getPaymentDetails(orderId);
+      return successResponse(req, res, payments, 200, messages.FETCHED_PAYMENTS_SUCCESSFULLY);
+    } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async  unlockContent(req, res) {
+    try {
+    const { userId, credits_spent, unlock_type, unlock_id } = req.body;
+     const userBalance = await orderDao.getUserBalance(userId); 
+
+    if (userBalance < credits_spent) {
+      return errorResponse(req, res, 400, "Insufficient credits to unlock this content");
     }
 
-    const order = await ordersDao.createPaidOrder(
-      userId,
-      items,
-      paymentMethod,
-      transactionId || null,
-      paymentUrl || null,
-      status
-    );
+    const usageData = { credits_spent, unlock_type, unlock_id };
+    const usage = await orderDao.unlockContent(userId, usageData);
 
-  return successResponse(req,res, order, 201, messages.PAYMENT_STATUS_POSTED);
+    let accessResult;
 
-  } catch (error) {
-    console.error(error);
-    return errorResponse(req,res, 500,messages.SERVER_ERROR);
-  }
-};
+    if (unlock_type === "LESSON") {
+      accessResult = await orderDao.grantLessonAccess(userId, unlock_id);
+    } else if (unlock_type === "COURSE") {
+      accessResult = await orderDao.grantCourseAccess(userId, unlock_id);
+    } else if (unlock_type === "CATALOG") {
+      accessResult = await orderDao.grantCatalogAccess(userId, unlock_id);
+    }
 
-module.exports = {
-  getOrderStatuses,
-  createPaidOrder
-};
+    await orderDao.deductCredits(userId, credits_spent);
+   return successResponse(
+  req,
+  res,
+  { usage, access: accessResult },
+  200,
+  messages.UNLOCKED_SUCCESSFULLY
+  );
+
+    } catch (err) {
+    console.error("unlockContent error:", err);
+    return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async getUnlockHistory(req, res) {
+    try {
+      const { userId } = req.body; 
+      const history = await orderDao.getUnlockHistory(userId);
+      return successResponse(req, res, history, 200, messages.FETCHED_HISTORY_SUCCESSFULLY);
+    } catch (err) {
+      return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async adminOrders(req, res) {
+    try {
+      const orders = await orderDao.getAllOrders();
+      return successResponse(req, res, orders, 200,messages.FETCHED_ORDERS_SUCCESSFULLY );
+    } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async adminPayments(req, res) {
+    try {
+      const payments = await orderDao.getAllPayments();
+      return successResponse(req, res, payments, 200, messages.FETCHED_PAYMENTS_SUCCESSFULLY);
+    } catch (err) {
+      return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async adminSubscriptions(req, res) {
+    try {
+      const subs = await orderDao.getAllSubscriptions();
+     return successResponse(req, res, subs, 200, messages.FETCHED_SUBSCRIPTION_SUCCESSFULLY);
+    } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async adminCredits(req, res) {
+    try {
+      const credits = await orderDao.getAllCredits();
+      return successResponse(req, res, credits, 200,messages.CREDITS_FETCHED_SUCCESSFULLY);
+    } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+    }
+  },
+
+  async grantFreeCredits(req, res) {
+    try {
+    const { userIds, credits } = req.body; 
+    const result = await orderDao.grantFreeCredits(userIds, credits);
+     return successResponse(req, res, result, 200, messages.GRANTED_FREE_CREDITS);
+
+   } catch (err) {
+     return errorResponse(req, res, 500, err.message);
+   }
+   }
+  };
+
+module.exports = orderController;

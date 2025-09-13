@@ -99,7 +99,25 @@ const getModulesByCourseId = async (req, res) => {
   }
 };
 
+const getUnlockedModulesByUser = async(req, res)=> {
+  try {
+    const { userId } = req.body;
+
+    if (!userId || typeof userId !== "string") {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+
+    }
+
+    const modules = await modulesDao.getUnlockedModulesByUser(userId);
+    return successResponse(req, res, modules, 200, messages.UNLOCKED_LESSONS_FETCHED_SUCCESSFULLY);
+
+  } catch (err) {
+    console.error("Error fetching unlocked modules:", err);
+    return errorResponse(req,res,500,messages.SERVER_ERROR);
+  }
+}
+
 
 module.exports = {
-  getModulesByCourseId, createModule, updateModule, deleteModule, viewModule
+  getModulesByCourseId, createModule, updateModule, deleteModule, viewModule,getUnlockedModulesByUser
 };

@@ -170,6 +170,22 @@ module.exports = {
   CATEGORY_DELETED : "Category deleted sucessfully",
   ORGANIZATION_DELETED : "organization deleted sucessfully",
   // Add these group messages to your existing messages.js file
+  UNLOCKED_LESSONS_FETCHED_SUCCESSFULLY : "Unlocked modules fetched successfully",
+  SUBSCRIPTION_ADDED :"subscription added successfully",
+  GRANTED_FREE_CREDITS:"granted free credits to user successfully",
+  CREDITS_FETCHED_SUCCESSFULLY:"fetched all the credits of the user successfully",
+  FETCHED_SUBSCRIPTION_SUCCESSFULLY:"fetched subscriptions successfully",
+  FETCHED_PAYMENTS_SUCCESSFULLY:"fetched all the payments successfully",
+  FETCHED_ORDERS_SUCCESSFULLY:"fetched all the orders successfully",
+  FETCHED_HISTORY_SUCCESSFULLY:"fetched all the order history successfully",
+  UNLOCKED_SUCCESSFULLY:"unlocked the required successfully",
+  FETCHED_CREDIT_USAGE_DETAILS:"fetched credit usage by user successfully",
+  FETCHED_CREDIT_HISTORY_SUCCESSFULLY:"fetched credit purchase history successfully",
+  ADDED_CREDITS_SUCCESSFULLY:"added credit purchased by user successfully",
+  FETCHED_UPDATED_SUBS_STATUS:"fetched the subscription status of the user successfully",
+  CANCELLED_USER_SUBSCRIPTION:"cancelled user subscription successfully",
+  HANDLED_SUBSCRIPTION:"marked order completed and created or updated subscription successfully",
+  PENDING_ORDER_CREATED:"created pending order successfully",
 
   // Group Messages - Success
   GROUP_CREATED_SUCCESSFULLY: "Group created successfully",
@@ -428,6 +444,10 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   FAILED_TO_FETCH_ANNOUNCEMENT: "Failed to fetch announcement",
 
 
+  WEBHOOK_HANDLER_FAILED:'Webhook handler failed',
+  FAILED_TO_VERIFY:"failed to verify webhook signature",
+  USER_ID_OR_CREDITS_MISSING:"user id or credit is missing",
+  STRIPE_NOT_CREATING_CHECKOUT:"Unable to create subscription session",
 
 
   // Validation messages

@@ -5,10 +5,35 @@ const { verifyToken, accessTo } = require('../../middleware/authMiddleware');
 
 router.use(verifyToken);
 
-// GET all orders & status for a user
-router.get('/status/:userId', accessTo('admin', 'instructor'), ordersController.getOrderStatuses);
+router.post("/membership/subscribe/:userId",ordersController.subscribeMembership);
+router.post("/membership/pay/:userId", ordersController.createOrder);//create pending order
+router.post("/membership/webhook-pay-confirmation",ordersController.subscriptioncheck);
+router.patch("/membership/:userId/cancel",ordersController.cancelMembership);
 
-// POST create a paid order (course/catalog purchase)
-router.post('/create-paid', accessTo('admin', 'instructor'), ordersController.createPaidOrder);
+router.get("/membership/status/:userId", ordersController.getMembershipStatus);
+
+// CREDITS
+router.post("/credits/purchase/:userId", ordersController.purchaseCredits);
+router.get("/credits/balance/:userId", ordersController.getCreditsBalance);
+router.get("/credits/history/:userId", ordersController.getCreditsHistory);
+router.get("/credits/usages/:userId", ordersController.getCreditsUsages);
+
+// ORDERS & PAYMENTS
+router.get("/orders/:userId", ordersController.getOrders);
+router.get("/payments/:orderId", ordersController.getPaymentDetails);
+
+
+// UNLOCK CONTENT
+router.post("/unlock", ordersController.unlockContent);
+router.get("/unlock/history", ordersController.getUnlockHistory);
+
+// ADMIN
+router.get("/admin/orders", ordersController.adminOrders);
+router.get("/admin/payments", ordersController.adminPayments);
+router.get("/admin/subscriptions", ordersController.adminSubscriptions);
+router.get("/admin/credits", ordersController.adminCredits);
+router.post("/admin/credits/grant", ordersController.grantFreeCredits);
+
+
 
 module.exports = router;
