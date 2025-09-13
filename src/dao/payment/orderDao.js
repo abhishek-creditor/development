@@ -192,16 +192,6 @@ async function grantLessonAccess(userId, moduleId) {
 
   if (!module) throw new Error("Module not found");
 
-  
-  await prisma.user_course_access.upsert({
-    where: { user_id_course_id: { user_id: userId, course_id: module.course_id } },
-    update: {},
-    create: {
-      user_id: userId,
-      course_id: module.course_id,
-    },
-  });
-
   return prisma.user_module_access.upsert({
     where: { user_id_module_id: { user_id: userId, module_id: module.id } },
     update: {},
