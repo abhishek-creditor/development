@@ -155,6 +155,11 @@ return successResponse(req, res, orders, 200, messages.FETCHED_ORDERS_SUCCESSFUL
   async  unlockContent(req, res) {
     try {
     const { userId, credits_spent, unlock_type, unlock_id } = req.body;
+     const userBalance = await orderDao.getUserBalance(userId); 
+
+    if (userBalance < credits_spent) {
+      return errorResponse(req, res, 400, "Insufficient credits to unlock this content");
+    }
 
     const usageData = { credits_spent, unlock_type, unlock_id };
     const usage = await orderDao.unlockContent(userId, usageData);
@@ -169,13 +174,14 @@ return successResponse(req, res, orders, 200, messages.FETCHED_ORDERS_SUCCESSFUL
       accessResult = await orderDao.grantCatalogAccess(userId, unlock_id);
     }
 
+    await orderDao.deductCredits(userId, credits_spent);
    return successResponse(
   req,
   res,
   { usage, access: accessResult },
   200,
   messages.UNLOCKED_SUCCESSFULLY
-);
+  );
 
     } catch (err) {
     console.error("unlockContent error:", err);
