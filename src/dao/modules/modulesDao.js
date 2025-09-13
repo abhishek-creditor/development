@@ -1,4 +1,3 @@
-const { url } = require('../../config/cloudinaryConfig');
 const prisma = require('../../config/prismaClient');
 
 const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price)=>{
