@@ -98,36 +98,47 @@ const deleteQuiz = async (quizId) => {
 };
 
 const bulkUploadQuestions = async (quizId, questions) => {
-  return await prisma.$transaction(async (tx) => {
-    const createdQuestions = [];
+  const createdQuestions = [];
 
-    for (const q of questions) {
-      const createdQuestion = await tx.quiz_questions.create({
-        data: {
-          quiz_id: quizId,
-          question: q.text,
-          correct_answer: q.correctAnswer,
-          question_type: q.question_type,
-        },
-      });
+  // Insert each question individually to get its ID
+  for (const q of questions) {
+    const createdQuestion = await prisma.quiz_questions.create({
+      data: {
+        quiz_id: quizId,
+        question: q.text,
+        correct_answer: q.correctAnswer,
+        question_type: q.question_type,
+      },
+    });
+    createdQuestions.push(createdQuestion);
+  }
 
-      if (q.question_options && q.question_options.length > 0) {
-        const optionData = q.question_options.map((opt) => ({
-          questionId: createdQuestion.id,
+  // Prepare all options with correct question IDs
+  const allOptions = [];
+  createdQuestions.forEach((question, index) => {
+    const q = questions[index];
+    if (q.question_options && q.question_options.length > 0) {
+      q.question_options.forEach(opt => {
+        allOptions.push({
+          questionId: question.id,
           text: opt.text || '',
           isCorrect: opt.isCorrect ?? null,
           matchWith: opt.matchWith || null,
-          orderIndex: opt.orderIndex, 
-        }));
-        await tx.question_options.createMany({ data: optionData });
-      }
-
-      createdQuestions.push(createdQuestion);
+          orderIndex: opt.orderIndex ?? null,
+        });
+      });
     }
-
-    return createdQuestions;
   });
+
+  // Batch insert all options at once
+  if (allOptions.length > 0) {
+    await prisma.question_options.createMany({ data: allOptions });
+  }
+
+  return createdQuestions;
 };
+
+
 
 
 
@@ -450,17 +461,34 @@ const getQuizQuestionsWithOptions = async (quizId) => {
 };
 
 const saveUserQuizAttempt = async (data) => {
-  return await prisma.user_quiz_attempts.create({
-    data: {
+  // Find the existing pending attempt
+  const existingAttempt = await prisma.user_quiz_attempts.findFirst({
+    where: {
       quiz_id: data.quiz_id,
       user_id: data.user_id,
-      score: data.score,
-      submitted_at: data.submitted_at,
-      status: data.status,
-      passed : data.passed,
+      status: "PENDING"
     }
   });
+
+  if (existingAttempt) {
+    // Update that pending attempt
+    return await prisma.user_quiz_attempts.update({
+      where: { id: existingAttempt.id },
+      data: {
+        score: data.score,
+        submitted_at: data.submitted_at,
+        status: data.status,
+        passed: data.passed
+      }
+    });
+  }
+
+  // If no pending attempt found
+  return await prisma.user_quiz_attempts.create({
+    data
+  });
 };
+
 
 const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
   const responses = evaluatedAnswers.map(ans => ({

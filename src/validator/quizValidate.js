@@ -2,12 +2,12 @@ const Joi = require('joi');
 
 const quizSchema = Joi.object({
   module_id: Joi.string().required(),
-  title: Joi.string().min(3).max(255).required(),
+  title: Joi.string().min(3).required(),
   type: Joi.string().valid('FINAL','GENERAL').required(),
-  maxAttempts: Joi.number().integer().min(3).optional(),
-  time_estimate: Joi.number().integer().min(1).optional(),
-  max_score: Joi.number().min(100).optional(),
-  min_score: Joi.number().min(30).optional().custom((value, helpers) => {
+  maxAttempts: Joi.number().integer().optional(),
+  time_estimate: Joi.number().integer().optional(),
+  max_score: Joi.number().optional(),
+  min_score: Joi.number().optional().custom((value, helpers) => {
       const { max_score } = helpers.state.ancestors[0];
       if (max_score !== undefined && value > max_score) {
         return helpers.message('Min score cannot be greater than max score');
@@ -18,12 +18,12 @@ const quizSchema = Joi.object({
 
 
 const quizUpdateSchema = Joi.object({
-  title: Joi.string().min(3).max(255).optional(),
+  title: Joi.string().optional(),
   type: Joi.string().valid('FINAL','GENERAL').optional(),
-  maxAttempts: Joi.number().integer().min(3).optional(),
-  time_estimate: Joi.number().integer().min(1).optional(),
-  max_score: Joi.number().min(0).optional(),
-  min_score: Joi.number().min(0).optional().custom((value, helpers) => {
+  maxAttempts: Joi.number().integer().optional(),
+  time_estimate: Joi.number().integer().optional(),
+  max_score: Joi.number().optional(),
+  min_score: Joi.number().optional().custom((value, helpers) => {
     const { max_score } = helpers.state.ancestors[0];
     if (max_score !== undefined && value > max_score) {
       return helpers.message('Min score cannot be greater than max score');
