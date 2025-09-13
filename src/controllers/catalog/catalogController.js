@@ -44,7 +44,9 @@ async function updateCatalog(req, res) {
       const updatedCatalog = await catalogDao.updateCatalog(catalogId, {
         name: value.name,
         description: value.description,
-        thumbnail: value.thumbnail
+        thumbnail: value.thumbnail,
+        order: value.order,
+        category: value.category
       });
       return successResponse(req, res, updatedCatalog, 200, messages.CATALOG_UPDATED_SUCCESSFULLY);
     } catch (error) {
@@ -113,12 +115,14 @@ async function createCatalog(req, res) {
     if (error) {
       return errorResponse(req, res, 400, error.details[0].message);
     }
-    const { name, description, thumbnail, courseIds = [] } = value;
+    const { name, description, thumbnail, courseIds,order, category } = value;
     const newCatalog = await catalogDao.createCatalog({
       name,
       description,
       thumbnail,
       courseIds,
+      order,
+      category
     });
     return successResponse(req, res, { catalog: newCatalog }, 201, messages.CATALOG_CREATED);
   } catch (err) {

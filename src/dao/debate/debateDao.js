@@ -1,13 +1,13 @@
 const prisma = require('../../config/prismaClient');
 const { v4: uuidv4 } = require('uuid');
-//Create Debate
+
+
 async function createDebate(data) {
     const { title, statement, module_id, total_marks, instruction, createdBy } = data;
     return prisma.debates.create({
         data: { title, statement, module_id, total_marks, instruction, createdBy }
     });
 }
-//Add Participant
 async function addParticipant({ debate_id, user_id, group }) {
     return prisma.debate_participants.create({
         data: {
@@ -17,7 +17,8 @@ async function addParticipant({ debate_id, user_id, group }) {
         }
     });
 }
-// Remove Participant
+
+
 async function removeParticipant({ debate_id, user_id }) {
     return prisma.debate_participants.deleteMany({
         where: {
@@ -26,7 +27,8 @@ async function removeParticipant({ debate_id, user_id }) {
         }
     });
 }
-// Add Response
+
+
 async function addResponse({ id, debate_id, user_id, text }) {
   return await prisma.debate_response.create({
     data: {
@@ -37,14 +39,17 @@ async function addResponse({ id, debate_id, user_id, text }) {
     }
   });
 }
-// Give Marks and Feedback to a Response
+
+
+
 async function giveMarksAndFeedback(response_id, marks, feedback) {
     return prisma.debate_response.update({
         where: { id: response_id },
         data: { marks, feedback }
     });
 }
-// Like or Dislike a Response
+
+
 async function engageResponse({ response_id, user_id, action }) {
     // Try to find an existing engagement
     const existing = await prisma.engagement.findUnique({
@@ -56,13 +61,11 @@ async function engageResponse({ response_id, user_id, action }) {
         }
     });
     if (existing) {
-        // Update the action (like/dislike)
         return prisma.engagement.update({
             where: { id: existing.id },
             data: { type: action }
         });
     } else {
-        // Create a new engagement
         return prisma.engagement.create({
             data: {
                 id: uuidv4(),
@@ -73,7 +76,9 @@ async function engageResponse({ response_id, user_id, action }) {
         });
     }
 }
-//Get Debate By Id
+
+
+
 async function getDebateById(debate_id) {
     return prisma.debates.findUnique({
         where: { id: debate_id },
@@ -83,7 +88,9 @@ async function getDebateById(debate_id) {
         }
     });
 }
-//Update debate
+
+
+
 async function updateDebate(debate_id, data, updatedBy) {
     return prisma.debates.update({
         where: { id: debate_id },
@@ -94,13 +101,16 @@ async function updateDebate(debate_id, data, updatedBy) {
         }
     });
 }
-//Delete Debate
+
+
 async function deleteDebate(debate_id) {
     return prisma.debates.delete({
         where: { id: debate_id }
     });
 }
-//Submit Debate
+
+
+
 async function submitDebate({ debate_id, user_id }) {
   return prisma.debate_participants.update({
     where: {
@@ -111,7 +121,9 @@ async function submitDebate({ debate_id, user_id }) {
     },
   });
 }
-//Get user response by id
+
+
+
 async function getUserResponseByDebateId(debate_id, user_id) {
     return prisma.debate_response.findFirst({
         where: {
@@ -130,11 +142,9 @@ async function getUserResponseByDebateId(debate_id, user_id) {
 }
 
 async function getAnalyticDebate(debate_id) {
-    // Get total number of participants
     const participants = await prisma.debate_participants.count({
         where: { debate_id }
     });
-    // Get all response marks
     const responses = await prisma.debate_response.findMany({
         where: {
             debate_id,
@@ -169,7 +179,8 @@ async function getAnalyticDebate(debate_id) {
         averageMarks
     };
 }
-//status 
+
+
 async function getDebateParticipantStatuses(debate_id) {
   const participants = await prisma.debate_participants.findMany({
     where: { debate_id },
