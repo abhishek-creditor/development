@@ -549,7 +549,6 @@ model chat_message {
   createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id String
   conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
-
 }
 
 model conversations {
