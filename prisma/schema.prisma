@@ -67,8 +67,7 @@ model users {
   user_module_progress   user_module_progress[]
   quiz_attempts          user_quiz_attempts[]
   user_roles             user_roles[]
-  poll_votes              poll_votes[]
-
+  poll_votes             poll_votes[]
 
   @@index([email])
   @@index([last_login])
@@ -549,6 +548,7 @@ model chat_message {
   sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
   content         String
   createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  isRead          Boolean?      @default(false)
   conversation_id String
   conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
 }
@@ -697,11 +697,33 @@ model group_message {
   poll_question         String?  
   poll_expires_at       DateTime? 
   poll_allow_multiple   Boolean   @default(false)
-  poll_is_anonymous     Boolean   @default(false)
+  poll_is_anonymous     Boolean   @default(false) 
   group     groups      @relation(fields: [group_id], references: [id], onDelete: Cascade)
   sender    users       @relation("UserMessages", fields: [sender_id], references: [id], onDelete: Cascade)
   poll_options poll_options[] 
-  poll_votes poll_votes[]  
+  poll_votes poll_votes[]     
+}
+
+model poll_options {
+  id         String    @id @default(cuid())
+  message_id String
+  option_text String
+  createdAt  DateTime  @default(now())
+  votes      poll_votes[]
+  message    group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
+}
+
+model poll_votes {
+  id        String      @id @default(cuid())
+  message_id String
+  option_id String
+  user_id   String
+  voted_at  DateTime    @default(now())
+  message   group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
+  option    poll_options @relation(fields: [option_id], references: [id], onDelete: Cascade)
+  user      users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([message_id, user_id]) 
 }
 model poll_options {
   id         String    @id @default(cuid())
