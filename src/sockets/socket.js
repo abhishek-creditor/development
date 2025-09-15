@@ -44,12 +44,11 @@ const setupSockets = (io) => {
     });
 
     io.on('connection', (socket) => {
- if (socket.user) {
-    console.log(
-      `User connected: ${socket.user.first_name} ${socket.user.last_name}`
-    );
-  }
-  socket.join(`user_${socket.user.id}`);
+        if (socket.user) {
+            console.log(`User connected: ${socket.user.first_name} ${socket.user.last_name}`);
+        }
+
+         socket.join(`user_${socket.user.id}`); //socket join the personal room
 
         // console.log(`User connected: ${socket.user.first_name} ${socket.user.last_name}`);
         
@@ -81,18 +80,30 @@ const setupSockets = (io) => {
             console.log("user who initated joined the room and room id is sent to sender: ", socket.id);
          })
         
-        socket.on("joinRoom", (roomID) => {
+        socket.on("joinRoom", async(roomID, conversationId) => {
             socket.join(roomID);
             console.log("A user joint on this room : ", roomID);
-          });
+            //when a client joins a room then all the chat_messages in that converstaion which are not sended by that user should me set as true at isRead field
+            await prisma.chat_message.updateMany({
+                where: {
+                    conversation_id: conversationId,
+                    sender_id: { not: socket.user.id },   // don’t mark your own messages
+                    isRead: false
+                },
+                data: {
+                    isRead: true,
+                }
+                });
+
+                io.to(socket.id).emit("messagesRead", {
+                    conversationId: conversationId,
+                });
+        });
         
            socket.on('sendMessage', async({conversationid, roomId, message,  }) => {
             let from = socket.user.id;
             let image = socket.user.image;
 
-          io.to(roomId).emit('receiveMessage', { from, message , image});
-           console.log("message emited to room");
-    
             let storedmsg = await prisma.chat_message.create({
               data : {
                 sender_id : from ,
@@ -104,6 +115,12 @@ const setupSockets = (io) => {
               }
            });
 
+           let messageid = storedmsg.id;
+
+            io.to(roomId).emit('receiveMessage', { from, message , image, messageid , conversationid}); //this will send the msg to client and client will emit an event messageRead if the current userid and the senderid are different to server
+            console.log("message emited to room");
+    
+
             const participants = await prisma.conversation_participants.findMany({
                 where: { conversation_id: conversationid },
                 include : {
@@ -112,16 +129,6 @@ const setupSockets = (io) => {
                   }
                 }
             });
-
-            // const updatePayload = {
-            //   id: conversationid,
-            //   room: roomId,
-              // title : storedmsg? `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}` : "unknown",
-              // image : storedmsg.sender.image,
-            //   lastMessage: storedmsg.content,
-            //   lastMessageFrom: `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}`,
-            //   lastMessageAt: storedmsg.createdAt
-            // };
 
             participants.forEach( p => {
               const otherUser = participants.find(u => u.user_id !== p.user_id);
@@ -133,7 +140,8 @@ const setupSockets = (io) => {
                   title: `${otherUser.user.first_name} ${otherUser.user.last_name}`,
                   image: otherUser.user.image,
                   lastMessage: storedmsg.content,
-                  lastMessageFrom: `${storedmsg.sender.first_name} ${storedmsg.sender.last_name}`,
+                  isRead : storedmsg.isRead,
+                  lastMessageFrom: `${storedmsg.sender.id}`,
                   lastMessageAt: storedmsg.createdAt
                 };
 
@@ -142,7 +150,19 @@ const setupSockets = (io) => {
 
           });
         
+        socket.on("messageSeenByReceiver", async({messageid, conversationid})=>{
+            console.log("messageid: ", messageid);
 
+            await prisma.chat_message.update({
+                where : {
+                    id : messageid
+                },
+                data : {
+                    isRead : true
+                }
+            })
+            io.to(socket.id).emit("messagesRead", {conversationId : conversationid});
+        })
        
         
         // Join Group Room

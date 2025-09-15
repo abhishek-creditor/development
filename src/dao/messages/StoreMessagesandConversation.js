@@ -35,14 +35,11 @@ const AllConversationData = conversations.map(conv => {
   return {
     id: conv.id,
     room : conv.roomid,
-    title: otherUser
-      ? `${otherUser.user.first_name} ${otherUser.user.last_name}`
-      : "Unknown",
+    title: otherUser ? `${otherUser.user.first_name} ${otherUser.user.last_name}` : "Unknown",
     image : otherUser.user.image,
     lastMessage: conv.cov_messages[0]?.content || null,
-    lastMessageFrom: conv.cov_messages[0]
-      ? `${conv.cov_messages[0].sender.first_name} ${conv.cov_messages[0].sender.last_name}`
-      : null,
+    isRead : conv.cov_messages[0] ? conv.cov_messages[0].isRead : null,
+    lastMessageFrom: conv.cov_messages[0] ? `${conv.cov_messages[0].sender.id}` : null,
     lastMessageAt: conv.cov_messages[0]?.createdAt || null
   };
 });
