@@ -7,6 +7,8 @@ const socketIo = require('socket.io');
 const setupSockets = require('./sockets/socket');
 
 require("dotenv").config();
+const bodyParser = require("body-parser");
+const paymentController = require("./controllers/payment/paymentController");
 require("./cron/notificationCron");
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
@@ -29,11 +31,15 @@ const adminEssayRoutes = require('./routes/essay/adminEssayRoutes');
 const userEssayRoutes = require('./routes/essay/userEssayRoutes');
 const debateRoutes = require("./routes/debate/debateRoutes");
 const searchRoutes = require("./routes/search/searchRoutes");
-const modulesRoutes = require('./routes/modules/modulesRoutes')
+const modulesRoutes = require('./routes/modules/modulesRoutes');
+const moduleRouteformoduleunlock = require('./routes/modules/modulesRoutes');
 const pgbackupRoutes = require('./routes/pg_backup/backup.routes');
 const instructorRoutes = require('./routes/instructor/instructorRoutes');
 const lessonContentRoutes = require('./routes/lesson/lessonContent.routes');
 const lessonResource = require('./routes/lesson/lessonResourceRoutes')
+
+const orderRoutes = require('./routes/payment/orderRoutes');
+const paymentRoutes = require('./routes/payment/paymentRoutes');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -56,7 +62,19 @@ const io = socketIo(server, {
     credentials: true,
   }
 })
+//test
+app.post(
+  "/api/payment/webhook",
+  bodyParser.raw({ type: "application/json" }),
+  paymentController.handleStripeWebhook
+);
+
+
 app.use(express.json());
+app.use(cookieParser());
+//test
+
+app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
@@ -95,9 +113,12 @@ app.use("/api/support-tickets", ticketRoutes);
 app.use("/api/debate",debateRoutes);
 app.use("/api/search", searchRoutes);
 app.use('/api/course/:courseid/modules', modulesRoutes);
+app.use("/api/modules",moduleRouteformoduleunlock);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
 
+
+app.use("/api/payment",paymentRoutes);
 //lesson api for admin
 app.use('/api/course/:courseid/modules/:moduleid/lesson' , lessonRoutes);
 app.use('/api/lessoncontent', lessonContentRoutes)
@@ -125,6 +146,8 @@ app.use("/calendar/events", eventRoutes);
 app.use("/calendar/participants", participantRoutes);
 app.use("/calendar/reminders", reminderRoutes);
 
+//payment-order routes
+app.use("/payment-order", orderRoutes);
 // Notifications routes
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);

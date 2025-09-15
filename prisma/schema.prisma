@@ -29,14 +29,15 @@ model users {
   updatedBy              String?                 @db.VarChar(150)
   timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
   social_handles         Json?                   @db.Json
+  total_credits          Int                     @default(0) 
+  subscriptions          subscriptions[]
+  credit_usages          credit_usages[]
   activity_log           activity_log[]
   assignment_submission  assignment_submission[]
   certificates           certificates[]
-  receiver               chat_message[]          @relation("receiver_messages")
-  sender                 chat_message[]          @relation("sender_messages")
+  sent_message           chat_message[]  
+  participants           conversation_participants[]        
   comments               comment[]
-  conversations_sender   conversations[]         @relation("User1Conversations")
-  conversations_receiver conversations[]         @relation("User2Conversations")
   course_admins          course_admins[]
   course_instructors     course_instructors[]
   course_reviews         course_reviews[]
@@ -82,21 +83,26 @@ model user_roles {
 }
 
 model orders {
-  id             String        @id @default(uuid())
-  user_id        String
-  total_amount   Decimal       @db.Decimal(10, 2)
-  order_date     DateTime?     @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime?     @default(now()) @db.Timestamptz(6)
-  order_status   OrderStatus   @default(PENDING)
-  payment_id     String?       @db.VarChar(150)
-  payment_method String?       @db.VarChar(100)
-  deleted_at     DateTime?     @db.Timestamptz(6)
-  order_items    order_items[]
-  user           users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  payments       payments?
+  id               String      @id @default(uuid())
+  user_id          String
+  type             OrderType
+  total_amount     Decimal     @db.Decimal(10, 2)
+  credits_added    Int?
+  order_date       DateTime    @default(now()) @db.Timestamptz(6)
+  status           OrderStatus @default(PENDING)
+  payment_method   String?     @db.VarChar(100)
+  payment_id       String?     @db.VarChar(150)
+  stripe_session_id String?    @db.VarChar(200)
+  updated_at       DateTime    @default(now()) @db.Timestamptz(6)
+
+  user             users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  payments         payments[]
+  subscription     subscriptions?
+  order_items      order_items[]
 
   @@index([user_id])
   @@index([order_date])
+  @@index([type])
 }
 
 model order_items {
@@ -118,7 +124,7 @@ model order_items {
 
 model payments {
   id               String        @id @default(uuid())
-  order_id         String        @unique
+  order_id         String        
   amount           Decimal       @db.Decimal(10, 2)
   status           PaymentStatus
   transaction_id   String?       @db.VarChar(100)
@@ -167,6 +173,7 @@ model catalogs {
   updatedBy           String?               @db.VarChar(150)
   category            CatalogCategory       @default(STARTER)
   order               Int?
+  price               Decimal                @default(0.00) @db.Decimal(10, 2)
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
@@ -301,7 +308,7 @@ model lessons {
   module_id          String
   chatbot_questions  chatbot_questions[]
   lesson_contents    lesson_contents?
-  modules            modules                @relation(fields: [module_id], references: [id])
+  modules            modules                @relation(fields: [module_id], references: [id], onDelete: Cascade)
   progress           user_lesson_progress[]
 }
 
@@ -423,6 +430,8 @@ model question_options {
   matchWith  String?        @db.VarChar(300)
   isCorrect  Boolean?
   created_at DateTime?      @default(now()) @db.Timestamptz(6)
+  category   String?        @db.VarChar(150)
+  isCategory Boolean?       @default(false)
   orderIndex Int?
   question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
@@ -535,23 +544,28 @@ model notifications {
 model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
-  receiver_id     String
+  sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
   content         String
-  timeStamp       DateTime      @default(now()) @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   conversation_id String
-  conversation    conversations @relation(fields: [conversation_id], references: [conv_id], onDelete: Cascade)
-  receiver        users         @relation("receiver_messages", fields: [receiver_id], references: [id], onDelete: Cascade)
-  sender          users         @relation("sender_messages", fields: [sender_id], references: [id], onDelete: Cascade)
+  conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
 }
 
 model conversations {
-  conv_id      String         @id
-  subject      String
-  user1_id     String
-  user2_id     String
-  cov_messages chat_message[]
-  user1        users          @relation("User1Conversations", fields: [user1_id], references: [id], onDelete: Cascade)
-  user2        users          @relation("User2Conversations", fields: [user2_id], references: [id], onDelete: Cascade)
+  id              String                      @id @default(uuid())
+  createdAt       DateTime                    @default(now())
+  roomid          String
+  cov_messages    chat_message[]
+  participants    conversation_participants[]
+}
+
+model conversation_participants {
+  id                  String        @id @default(uuid())
+  conversation_id     String        
+  conversation        conversations  @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  user_id             String
+  user                users          @relation(fields : [user_id], references: [id], onDelete: Cascade)
+  joinedAt            DateTime       @default(now())
 }
 
 model assignments {
@@ -1027,6 +1041,7 @@ model user_module_access {
   subscription_end   DateTime?    @db.Timestamptz(6)
   status             AccessStatus @default(ACTIVE)
   granted_on         DateTime?    @default(now()) @db.Timestamptz(6)
+
   course             courses      @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   module             modules      @relation(fields: [module_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   user               users        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1036,6 +1051,41 @@ model user_module_access {
   @@index([user_id])
   @@index([course_id])
 }
+
+model subscriptions {
+  id                     String              @id @default(uuid())
+  user_id                String
+  order_id               String?             @unique
+  status                 SubscriptionStatus  @default(ACTIVE)
+  plan_type              String
+  start_date             DateTime            @default(now()) @db.Timestamptz(6)
+  next_billing           DateTime?
+  canceled_at            DateTime?           @db.Timestamptz(6)
+  stripe_subscription_id String?             @db.VarChar(200)
+
+  user  users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  order orders? @relation(fields: [order_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id])
+  @@index([status])
+  @@index([order_id])
+}
+
+model credit_usages {
+  id           String     @id @default(uuid())
+  user_id      String
+  credits_spent Int
+  unlock_type  UnlockType
+  unlock_id    String
+  used_at      DateTime   @default(now()) @db.Timestamptz(6)
+
+  user users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([unlock_type, unlock_id])
+}
+
+
 
 enum auth_provider_enum {
   local
@@ -1115,6 +1165,7 @@ enum QuestionType {
   DESCRIPTIVE
   MATCHING
   SEQUENCE
+  CATEGORIZATION
 }
 
 enum AssessmentStatus {
@@ -1223,6 +1274,7 @@ enum PaymentStatus {
   FAILED
   PENDING
   CANCELLED
+  REFUNDED
 }
 
 enum ActivityAction {
@@ -1274,4 +1326,21 @@ enum FileType {
   AUDIO
   TEXT_FILE
   PDF
+}
+
+enum UnlockType {
+  COURSE
+  CATALOG
+  LESSON
+}
+
+enum OrderType {
+  MEMBERSHIP
+  CREDIT_PURCHASE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
 }
