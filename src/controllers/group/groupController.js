@@ -1,3 +1,4 @@
+
 const groupDao = require("../../dao/group/groupDao");
 const prisma = require('../../config/prismaClient');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
@@ -23,7 +24,7 @@ exports.createGroup = async (req, res) => {
       return errorResponse(req, res, 400, messages.GROUP_NAME_REQUIRED);
     }
 
-    let thumbnail = null;
+     let thumbnail = null;
     if (req.file) {
       const fileName = `${Date.now()}-${req.file.originalname}`;
       const key = `group-thumbnails/${req.user.id}/${fileName}`;
@@ -31,7 +32,10 @@ exports.createGroup = async (req, res) => {
       const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
       const result = await s3.upload(params).promise();
       thumbnail = result.Location;
+    } else if (req.body.thumbnail) {
+      thumbnail = req.body.thumbnail;
     }
+
 
     const group = await prisma.groups.create({
       data: {
@@ -130,7 +134,7 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 400, messages.GROUP_NAME_ALREADY_EXISTS);
     }
 
-    let thumbnail = null;
+      let thumbnail = null;
     if (req.file) {
       const fileName = `${Date.now()}-${req.file.originalname}`;
       const key = `group-thumbnails/${req.user.id}/${fileName}`;
@@ -138,7 +142,10 @@ exports.createCourseGroup = async (req, res) => {
       const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
       const result = await s3.upload(params).promise();
       thumbnail = result.Location;
+    } else if (req.body.thumbnail) {
+      thumbnail = req.body.thumbnail;
     }
+
     
     const group = await groupDao.createCourseGroup({
       name,
