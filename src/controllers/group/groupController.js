@@ -23,12 +23,23 @@ exports.createGroup = async (req, res) => {
       return errorResponse(req, res, 400, messages.GROUP_NAME_REQUIRED);
     }
 
+    let thumbnail = null;
+    if (req.file) {
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-thumbnails/${req.user.id}/${fileName}`;
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
+      const result = await s3.upload(params).promise();
+      thumbnail = result.Location;
+    }
+
     const group = await prisma.groups.create({
       data: {
         name,
         description,
         created_by: req.user.id,
         group_type: 'UNIVERSAL' 
+        ,thumbnail
       },
     });
 
@@ -119,12 +130,22 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 400, messages.GROUP_NAME_ALREADY_EXISTS);
     }
 
+    let thumbnail = null;
+    if (req.file) {
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-thumbnails/${req.user.id}/${fileName}`;
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
+      const result = await s3.upload(params).promise();
+      thumbnail = result.Location;
+    }
     
     const group = await groupDao.createCourseGroup({
       name,
       description,
       course_id,
       created_by: userId,
+      thumbnail
     });
 
     
@@ -960,11 +981,36 @@ exports.updateGroup = async (req, res) => {
       return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMINS_CAN_EDIT_GROUP);
     }
 
-    // Update group
-    const updatedGroup = await groupDao.updateGroup(groupId, {
+    let thumbnail = undefined; // undefined=no change, null=clear, string=set
+
+    // 1) Prefer explicit body.thumbnail (works for JSON and multipart text fields)
+    if (typeof req.body.thumbnail === 'string') {
+      const v = req.body.thumbnail.trim();
+      if (v === '') {
+        thumbnail = null; // clear thumbnail
+      } else {
+        thumbnail = v;    // accept any non-empty string (URL, S3 link, etc.)
+      }
+    }
+
+    // 2) If not provided above, fallback to file upload
+    if (thumbnail === undefined && req.file) {
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-thumbnails/${req.user.id}/${fileName}`;
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
+      const result = await s3.upload(params).promise();
+      thumbnail = result.Location;
+    }
+
+    const updateData = {
       name: name || group.name,
       description: description !== undefined ? description : group.description
-    });
+    };
+    if (thumbnail !== undefined) {
+      updateData.thumbnail = thumbnail;
+    }
+    const updatedGroup = await groupDao.updateGroup(groupId, updateData);
 
     // Emit socket event for group update
     const io = getSocketInstance(req);

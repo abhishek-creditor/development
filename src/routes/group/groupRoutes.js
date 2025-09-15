@@ -5,11 +5,11 @@ const { verifyToken } = require("../../middleware/authMiddleware");
 const { mediaUploadMiddleware } = require("../../middleware/mediaUploadMiddleware");
 
 // Group Management
-router.post("/", verifyToken, groupCtrl.createGroup); 
-router.post("/course", verifyToken, groupCtrl.createCourseGroup); 
+router.post("/", verifyToken, mediaUploadMiddleware, groupCtrl.createGroup);
+router.post("/course", verifyToken, mediaUploadMiddleware, groupCtrl.createCourseGroup);
 router.get("/", verifyToken, groupCtrl.getGroups); 
 router.get("/type/:type", verifyToken, groupCtrl.getGroupsByType); 
-router.put("/:groupId", verifyToken, groupCtrl.updateGroup); 
+router.put("/:groupId", verifyToken, mediaUploadMiddleware, groupCtrl.updateGroup); 
 router.delete("/:groupId", verifyToken, groupCtrl.deleteGroup); 
 router.get("/:id", verifyToken, groupCtrl.getGroupById); 
 
