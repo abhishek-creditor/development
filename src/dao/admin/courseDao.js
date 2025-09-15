@@ -80,29 +80,29 @@ const editCourse = async (courseId, data) => {
 
 
 const grantUserCourseAccess = async (accessData) => {
-  try{
-    const {course_id, learnerIds} = accessData;
+  const { course_id, learnerIds, isTrial, subscription_start, subscription_end } = accessData;
+
+  if (typeof isTrial !== "boolean") {
+    throw new Error("isTrial must be explicitly set (true or false)");
+  }
 
   const learnersArray = Array.isArray(learnerIds) ? learnerIds : [learnerIds];
 
   const data = learnersArray.map((learnerId) => ({
     user_id: learnerId,
     course_id,
-    subscription_start: new Date(),
-    status: 'ACTIVE'
+    isTrial,
+    subscription_start: subscription_start || new Date(),
+    subscription_end: subscription_end || null,
+    status: "ACTIVE",
   }));
 
-  const result = await prisma.user_course_access.createMany({
+  return prisma.user_course_access.createMany({
     data,
-    skipDuplicates: true
-  })
-
-  return result
-  }
-  catch(error) {
-    throw new Error(messages.ERROR_ON_ADDING_LEARNER)
-  }
+    skipDuplicates: true,
+  });
 };
+
 
 
 // const addInstructorsToCourse = async (courseId, instructorIds) => {
@@ -213,7 +213,6 @@ const getUserCourses = async (userId) => {
           user_course_access: {
             some: {
               user_id: userId,
-              status: 'ACTIVE',
             }
           },
           course_status : 'PUBLISHED',
@@ -221,11 +220,17 @@ const getUserCourses = async (userId) => {
            include: {
       _count: {
         select: { modules: true } 
+      },
+      user_course_access: {
+        where: { user_id: userId }, // optional: filter by the current user
+        select: {
+          isTrial: true,
+          subscription_start: true,
+          subscription_end: true,
+          status: true,
+        }
       }
     }
-        // include: {
-        //   user_course_access: true,
-        // },
       });
     
       // console.log(`User courses - ${userCourses}`)

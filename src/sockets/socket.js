@@ -4,11 +4,11 @@ const { findUserById } = require('../dao/auth/auth');
 const groupDao = require('../dao/group/groupDao');
 
 function getRoomId(userId1, userId2) {
-  return [userId1, userId2].sort().join('_'); // e.g., "user123_user456"
+  return [userId1, userId2].sort().join('_'); 
 }
 
 let user_socketMap = {};
-let conversations = []; // Temporary storage for conversations
+let conversations = []; 
 
 const setupSockets = (io) => {
     io.use(async (socket, next) => {
@@ -18,8 +18,9 @@ const setupSockets = (io) => {
         }
         
         try {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            const user = await findUserById(decoded.userId);
+            
+            const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET);
+            const user = await findUserById(decoded.id); // Also fix: use 'id' instead of 'userId'
 
             if (!user) {
                 return next(new Error('Authentication error: User not found'));
@@ -51,7 +52,7 @@ const setupSockets = (io) => {
             });
         });
 
-        // ==================== PRIVATE MESSAGING ====================
+        
         socket.on("startConversation", ({ from, to }) => {
             let roomId = getRoomId(from, to);
             let conversation = { user1: from, user2: to, roomid: roomId };
@@ -76,7 +77,7 @@ const setupSockets = (io) => {
             console.log("Message emitted to room");
         });
 
-        // ==================== GROUP FUNCTIONALITY ====================
+       
         
         // Join Group Room
         socket.on("joinGroup", async ({ groupId, userId }) => {
@@ -116,7 +117,7 @@ const setupSockets = (io) => {
             });
         });
 
-        // ==================== GROUP MESSAGES ====================
+      
         socket.on("sendGroupMessage", async ({ groupId, userId, content, type = 'TEXT', media_url }) => {
             try {
                 // Verify user is member of the group
@@ -160,7 +161,7 @@ const setupSockets = (io) => {
             }
         });
 
-        // ==================== GROUP POSTS ====================
+     
         socket.on("createGroupPost", async ({ groupId, userId, content, type = 'POST', title, media_url, is_pinned = false }) => {
             try {
                 // Verify user is member of the group
@@ -207,7 +208,7 @@ const setupSockets = (io) => {
             }
         });
 
-        // ==================== GROUP ANNOUNCEMENTS ====================
+       
         socket.on("createGroupAnnouncement", async ({ groupId, userId, title, content, media_url }) => {
             try {
                 // Verify user is admin of the group
@@ -257,7 +258,7 @@ const setupSockets = (io) => {
             }
         });
 
-        // ==================== COMMENTS ====================
+      
         socket.on("addComment", async ({ postId, userId, content, groupId }) => {
             try {
                 // Verify user is member of the group
@@ -301,7 +302,7 @@ const setupSockets = (io) => {
             }
         });
 
-        // ==================== LIKES ====================
+      
         socket.on("addLike", async ({ postId, userId, groupId }) => {
             try {
                 // Verify user is member of the group
@@ -364,7 +365,7 @@ const setupSockets = (io) => {
             }
         });
 
-        // ==================== GROUP MANAGEMENT ====================
+      
         socket.on("addGroupMember", async ({ groupId, userId, newMemberId }) => {
             try {
                 // Verify user is admin of the group
@@ -455,7 +456,7 @@ const setupSockets = (io) => {
             }
         });
 
-        // ==================== DISCONNECT ====================
+       
         socket.on('disconnect', () => {
             console.log(`User disconnected: ${socket.user.first_name} ${socket.user.last_name} (${socket.user.id})`);
             
