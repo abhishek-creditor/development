@@ -725,26 +725,8 @@ model poll_votes {
 
   @@unique([message_id, user_id]) 
 }
-model poll_options {
-  id         String    @id @default(cuid())
-  message_id String
-  option_text String
-  createdAt  DateTime  @default(now())
-  votes      poll_votes[]
-  message    group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
-}
-model poll_votes {
-  id        String      @id @default(cuid())
-  message_id String
-  option_id String
-  user_id   String
-  voted_at  DateTime    @default(now())
-  message   group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
-  option    poll_options @relation(fields: [option_id], references: [id], onDelete: Cascade)
-  user      users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
-  @@unique([message_id, user_id]) 
-}
+
 
 
 model debates {
