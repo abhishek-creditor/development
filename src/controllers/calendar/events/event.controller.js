@@ -4,6 +4,7 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
  module.exports = {
   async createEvent(req, res) {
     try {
+      console.log("➡️ createEvent called with body:", req.body);
       let data = { ...req.body };
       data.creatorId = req.user.id;
       if (data.courseName) {
@@ -23,7 +24,13 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       successResponse(req, res, event, 201, messages.RESOURCE_CREATED);
 
     } catch (err) {
-      console.error(err);
+      // console.error(err);
+       console.error("❌ Error creating event:", {
+    message: err.message,
+    code: err.code,
+    meta: err.meta,
+    stack: err.stack,
+  });
       errorResponse(req, res, 500, messages.SERVER_ERROR);
 
     }
