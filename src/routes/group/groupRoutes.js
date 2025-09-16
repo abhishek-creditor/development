@@ -1,15 +1,16 @@
 
+
 const router = require("express").Router();
 const groupCtrl = require("../../controllers/group/groupController"); // Fix: Group with capital G
 const { verifyToken } = require("../../middleware/authMiddleware");
 const { mediaUploadMiddleware } = require("../../middleware/mediaUploadMiddleware");
 
 // Group Management
-router.post("/", verifyToken, groupCtrl.createGroup); 
-router.post("/course", verifyToken, groupCtrl.createCourseGroup); 
+router.post("/", verifyToken, mediaUploadMiddleware, groupCtrl.createGroup);
+router.post("/course", verifyToken, mediaUploadMiddleware, groupCtrl.createCourseGroup);
 router.get("/", verifyToken, groupCtrl.getGroups); 
 router.get("/type/:type", verifyToken, groupCtrl.getGroupsByType); 
-router.put("/:groupId", verifyToken, groupCtrl.updateGroup); 
+router.put("/:groupId", verifyToken, mediaUploadMiddleware, groupCtrl.updateGroup); 
 router.delete("/:groupId", verifyToken, groupCtrl.deleteGroup); 
 router.get("/:id", verifyToken, groupCtrl.getGroupById); 
 
@@ -54,5 +55,9 @@ router.post("/make-admin", verifyToken, groupCtrl.makeGroupAdmin);
 
 
 router.get("/:groupId/admins", verifyToken, groupCtrl.getGroupAdmins);
+
+router.post("/:groupId/polls", verifyToken, groupCtrl.createPoll);
+router.get("/:groupId/polls/:pollId", verifyToken, groupCtrl.getPoll);
+router.post("/:groupId/polls/:pollId/vote", verifyToken, groupCtrl.votePoll);
 
 module.exports = router;
