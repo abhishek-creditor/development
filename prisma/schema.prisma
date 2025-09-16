@@ -8,65 +8,66 @@ datasource db {
 }
 
 model users {
-  id                    String                      @id @default(uuid())
-  first_name            String                      @db.VarChar(100)
-  last_name             String                      @default("") @db.VarChar(100)
-  email                 String                      @unique @db.VarChar(255)
-  phone                 String                      @db.VarChar(15)
-  password              String?                     @db.VarChar(255)
-  auth_provider         auth_provider_enum          @default(local)
-  provider_id           String?                     @unique @db.VarChar(300)
-  gender                gender_enum?
-  last_login            DateTime?                   @db.Timestamptz(6)
-  created_at            DateTime?                   @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime?                   @db.Timestamptz(6)
-  image                 String?                     @db.VarChar(300)
-  dob                   DateTime?
-  bio                   String?
-  deleted_at            DateTime?                   @db.Timestamptz(6)
-  location              String?                     @db.VarChar(150)
-  createdBy             String?                     @db.VarChar(150)
-  updatedBy             String?                     @db.VarChar(150)
-  timezone              String                      @default("America/Los_Angeles") @db.VarChar(100)
-  social_handles        Json?                       @db.Json
-  total_credits         Int                         @default(0)
-  activity_log          activity_log[]
-  assignment_submission assignment_submission[]
-  certificates          certificates[]
-  sent_message          chat_message[]
-  comments              comment[]
-  participants          conversation_participants[]
-  course_admins         course_admins[]
-  course_instructors    course_instructors[]
-  course_reviews        course_reviews[]
-  courses               courses[]
-  credit_usages         credit_usages[]
-  debate_participants   debate_participants[]
-  debate_response       debate_response[]
-  engagement            engagement[]
-  essay_submission      essay_submissions[]
-  events                event[]                     @relation("EventCreator")
-  eventParticipant      event_participant[]
-  groups                group_member[]
-  group_messages_sent   group_message[]             @relation("UserMessages")
-  posts                 group_post[]
-  likes                 like[]
-  logs                  logs[]
-  notifications         notifications[]
-  orders                orders[]
-  eventReminder         reminder[]
-  subscriptions         subscriptions[]
-  support_tickets       support_ticket[]
-  ticket_replies        ticket_reply[]
-  user_badges           user_badges[]
-  user_catalog_access   user_catalog_access[]
-  user_course_access    user_course_access[]
-  user_course_progress  user_course_progress[]
-  user_lesson_progress  user_lesson_progress[]
-  user_modules_access   user_module_access[]
-  user_module_progress  user_module_progress[]
-  quiz_attempts         user_quiz_attempts[]
-  user_roles            user_roles[]
+  id                     String                  @id @default(uuid())
+  first_name             String                  @db.VarChar(100)
+  last_name              String                  @default("") @db.VarChar(100)
+  email                  String                  @unique @db.VarChar(255)
+  phone                  String                  @db.VarChar(15)
+  password               String?                 @db.VarChar(255)
+  auth_provider          auth_provider_enum      @default(local)
+  provider_id            String?                 @unique @db.VarChar(300)
+  gender                 gender_enum?
+  last_login             DateTime?               @db.Timestamptz(6)
+  created_at             DateTime?               @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime?               @db.Timestamptz(6)
+  image                  String?                 @db.VarChar(300)
+  dob                    DateTime?
+  bio                    String?
+  deleted_at             DateTime?               @db.Timestamptz(6)
+  location               String?                 @db.VarChar(150)
+  createdBy              String?                 @db.VarChar(150)
+  updatedBy              String?                 @db.VarChar(150)
+  timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
+  social_handles         Json?                   @db.Json
+  total_credits          Int                     @default(0) 
+  subscriptions          subscriptions[]
+  credit_usages          credit_usages[]
+  activity_log           activity_log[]
+  assignment_submission  assignment_submission[]
+  certificates           certificates[]
+  sent_message           chat_message[]  
+  participants           conversation_participants[]        
+  comments               comment[]
+  course_admins          course_admins[]
+  course_instructors     course_instructors[]
+  course_reviews         course_reviews[]
+  courses                courses[]
+  debate_participants    debate_participants[]
+  debate_response        debate_response[]
+  engagement             engagement[]
+  essay_submission       essay_submissions[]
+  events                 event[]                 @relation("EventCreator")
+  eventParticipant       event_participant[]
+  groups                 group_member[]
+  group_messages_sent    group_message[]         @relation("UserMessages")
+  posts                  group_post[]
+  likes                  like[]
+  logs                   logs[]
+  notifications          notifications[]
+  orders                 orders[]
+  eventReminder          reminder[]
+  support_tickets        support_ticket[]
+  ticket_replies         ticket_reply[]
+  user_badges            user_badges[]
+  user_catalog_access    user_catalog_access[]
+  user_course_access     user_course_access[]
+  user_course_progress   user_course_progress[]
+  user_lesson_progress   user_lesson_progress[]
+  user_modules_access    user_module_access[]
+  user_module_progress   user_module_progress[]
+  quiz_attempts          user_quiz_attempts[]
+  user_roles             user_roles[]
+  poll_votes             poll_votes[]
 
   @@index([email])
   @@index([last_login])
@@ -544,8 +545,10 @@ model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
   content         String
-  conversation_id String
+  type            MessageType? @default(TEXT)
   createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  isRead          Boolean?      @default(false)
+  conversation_id String
   conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
   sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
 }
@@ -618,6 +621,7 @@ model groups {
   id          String          @id @default(cuid())
   name        String
   description String?
+  thumbnail   String?         @db.VarChar(300)
   created_by  String
   createdAt   DateTime        @default(now())
   createdBy   String?         @db.VarChar(150)
@@ -690,8 +694,36 @@ model group_message {
   mime_type String?
   is_pinned Boolean     @default(false)
   timeStamp DateTime    @default(now())
+  poll_question         String?  
+  poll_expires_at       DateTime? 
+  poll_allow_multiple   Boolean   @default(false)
+  poll_is_anonymous     Boolean   @default(false) 
   group     groups      @relation(fields: [group_id], references: [id], onDelete: Cascade)
   sender    users       @relation("UserMessages", fields: [sender_id], references: [id], onDelete: Cascade)
+  poll_options poll_options[] 
+  poll_votes poll_votes[]     
+}
+
+model poll_options {
+  id          String    @id @default(cuid())
+  message_id  String
+  option_text String
+  createdAt   DateTime  @default(now())
+  votes       poll_votes[]
+  message     group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
+}
+
+model poll_votes {
+  id        String      @id @default(cuid())
+  message_id String
+  option_id String
+  user_id   String
+  voted_at  DateTime    @default(now())
+  message   group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
+  option    poll_options @relation(fields: [option_id], references: [id], onDelete: Cascade)
+  user      users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([message_id, user_id, option_id]) 
 }
 
 model debates {
@@ -1173,6 +1205,7 @@ enum MessageType {
   VIDEO
   AUDIO
   FILE
+  POLL
 }
 
 enum GroupRole {
