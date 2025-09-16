@@ -723,7 +723,7 @@ model poll_votes {
   option    poll_options @relation(fields: [option_id], references: [id], onDelete: Cascade)
   user      users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
-  @@unique([message_id, user_id]) 
+  @@unique([message_id, user_id,option_id]) 
 }
 
 

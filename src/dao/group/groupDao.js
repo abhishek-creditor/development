@@ -372,12 +372,50 @@ exports.createPoll = async (data) => {
     include: { poll_options: true }
   });
 };
-// ✅ Vote in Poll
-exports.votePoll = async (data) => {
-  const { message_id, option_id, user_id } = data;
+// creditor_backend/src/dao/group/groupDao.js
+exports.votePoll = async ({ message_id, option_id, user_id }) => {
+  return prisma.$transaction(async (tx) => {
+    const poll = await tx.group_message.findUnique({
+      where: { id: message_id },
+      select: { poll_allow_multiple: true, poll_expires_at: true }
+    });
+    if (!poll) throw Object.assign(new Error("Poll not found"), { status: 404 });
+    if (poll.poll_expires_at && new Date(poll.poll_expires_at) < new Date()) {
+      throw Object.assign(new Error("Poll has expired"), { status: 400 });
+    }
 
-  return prisma.poll_votes.create({
-    data: { message_id, option_id, user_id }
+    const opt = await tx.poll_options.findFirst({ where: { id: option_id, message_id } });
+    if (!opt) throw Object.assign(new Error("Option does not belong to this poll"), { status: 400 });
+
+    if (!poll.poll_allow_multiple) {
+      // SINGLE-CHOICE: tap same option = unvote; different option = switch
+      const existing = await tx.poll_votes.findFirst({ where: { message_id, user_id } });
+      if (existing) {
+        if (existing.option_id === option_id) {
+          await tx.poll_votes.delete({ where: { id: existing.id } }); // unvote
+        } else {
+          await tx.poll_votes.delete({ where: { id: existing.id } }); // switch
+          await tx.poll_votes.create({ data: { message_id, option_id, user_id } });
+        }
+      } else {
+        await tx.poll_votes.create({ data: { message_id, option_id, user_id } });
+      }
+    } else {
+      // MULTI-SELECT: toggle only this option (do not touch other selections)
+      const existing = await tx.poll_votes.findUnique({
+        where: { message_id_user_id_option_id: { message_id, user_id, option_id } }
+      });
+      if (existing) {
+        await tx.poll_votes.delete({ where: { id: existing.id } }); // unvote this option
+      } else {
+        await tx.poll_votes.create({ data: { message_id, option_id, user_id } }); // add this option
+      }
+    }
+
+    return tx.group_message.findUnique({
+      where: { id: message_id },
+      include: { poll_options: { include: { votes: true } }, poll_votes: true }
+    });
   });
 };
 

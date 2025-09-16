@@ -1707,6 +1707,12 @@ exports.createPoll = async (req, res) => {
       options
     });
 
+    // Broadcast to the group in real-time
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('pollCreated', { poll });
+    }
+
     return successResponse(req, res, poll, 201, messages.POLL_CREATED_SUCCESSFULLY);
   } catch (err) {
     console.error("CreatePoll Error:", err);
@@ -1718,23 +1724,27 @@ exports.createPoll = async (req, res) => {
 exports.votePoll = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { message_id, option_id } = req.body;
+    const { groupId, pollId } = req.params;
+    const { option_id } = req.body;
 
-    const poll = await groupDao.getPollById(message_id);
-    if (!poll) {
-      return errorResponse(req, res, 404, messages.POLL_NOT_FOUND);
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+    const updated = await groupDao.votePoll({ message_id: pollId, option_id, user_id: userId });
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('pollUpdated', {
+        pollId,
+        updated,      // includes poll_options with votes
+        voterId: userId,
+        option_id
+      });
     }
-
-    const isMember = await groupDao.isUserMember(poll.group_id, userId);
-    if (!isMember) {
-      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
-    }
-
-    const vote = await groupDao.votePoll({ message_id, option_id, user_id: userId });
-    return successResponse(req, res, vote, 200, messages.VOTE_SUBMITTED_SUCCESSFULLY);
+    return successResponse(req, res, updated, 200, messages.VOTE_SUBMITTED_SUCCESSFULLY);
   } catch (err) {
-    console.error("VotePoll Error:", err);
-    return errorResponse(req, res, 500, messages.FAILED_TO_SUBMIT_VOTE);
+    const status = err.status || 500;
+    const msg = status === 500 ? messages.FAILED_TO_SUBMIT_VOTE : err.message;
+    return errorResponse(req, res, status, msg);
   }
 };
 exports.getPoll = async (req, res) => {
