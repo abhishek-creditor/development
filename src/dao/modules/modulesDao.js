@@ -130,7 +130,7 @@ const fetchPublishedModules = async (courseid) => {
   }
 };
 
-const getUserRole = async(userId)=>{
+const  getUserRole = async(userId)=>{
     return await prisma.user_roles.findFirst({
       where : {
         user_id : userId

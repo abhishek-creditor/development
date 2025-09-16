@@ -101,7 +101,7 @@ const getModulesByCourseId = async (req, res) => {
 
 const getUnlockedModulesByUser = async(req, res)=> {
   try {
-    const { userId } = req.body;
+    const { userId } = req.params;
 
     if (!userId || typeof userId !== "string") {
       return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
