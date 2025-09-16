@@ -547,6 +547,7 @@ model chat_message {
   sender_id       String
   sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
   content         String
+  type            MessageType? @default(TEXT)
   createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   isRead          Boolean?      @default(false)
   conversation_id String
@@ -705,12 +706,12 @@ model group_message {
 }
 
 model poll_options {
-  id         String    @id @default(cuid())
-  message_id String
+  id          String    @id @default(cuid())
+  message_id  String
   option_text String
-  createdAt  DateTime  @default(now())
-  votes      poll_votes[]
-  message    group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  votes       poll_votes[]
+  message     group_message @relation(fields: [message_id], references: [id], onDelete: Cascade)
 }
 
 model poll_votes {
@@ -723,7 +724,7 @@ model poll_votes {
   option    poll_options @relation(fields: [option_id], references: [id], onDelete: Cascade)
   user      users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
-  @@unique([message_id, user_id]) 
+  @@unique([message_id, user_id, option_id]) 
 }
 
 model debates {
