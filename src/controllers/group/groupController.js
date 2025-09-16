@@ -1684,3 +1684,73 @@ try {
   return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_ANNOUNCEMENT);
 }
 };
+exports.createPoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { groupId } = req.params;
+    const { poll_question, poll_expires_at, poll_allow_multiple, poll_is_anonymous, options } = req.body;
+
+    // Validate group membership
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+    }
+
+    // Create poll
+    const poll = await groupDao.createPoll({
+      group_id: groupId,
+      sender_id: userId,
+      poll_question,
+      poll_expires_at,
+      poll_allow_multiple,
+      poll_is_anonymous,
+      options
+    });
+
+    return successResponse(req, res, poll, 201, messages.POLL_CREATED_SUCCESSFULLY);
+  } catch (err) {
+    console.error("CreatePoll Error:", err);
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_POLL);
+  }
+};
+
+//  Vote in
+exports.votePoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { message_id, option_id } = req.body;
+
+    const poll = await groupDao.getPollById(message_id);
+    if (!poll) {
+      return errorResponse(req, res, 404, messages.POLL_NOT_FOUND);
+    }
+
+    const isMember = await groupDao.isUserMember(poll.group_id, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+    }
+
+    const vote = await groupDao.votePoll({ message_id, option_id, user_id: userId });
+    return successResponse(req, res, vote, 200, messages.VOTE_SUBMITTED_SUCCESSFULLY);
+  } catch (err) {
+    console.error("VotePoll Error:", err);
+    return errorResponse(req, res, 500, messages.FAILED_TO_SUBMIT_VOTE);
+  }
+};
+exports.getPoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { pollId } = req.params;
+
+    const poll = await groupDao.getPollById(pollId);
+    if (!poll) return errorResponse(req, res, 404, "Poll not found");
+
+    const isMember = await groupDao.isUserMember(poll.group_id, userId);
+    if (!isMember) return errorResponse(req, res, 403, "You are not a member of this group");
+
+    return successResponse(req, res, poll, 200, "Poll fetched successfully");
+  } catch (err) {
+    console.error("GetPoll Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch poll");
+  }
+};

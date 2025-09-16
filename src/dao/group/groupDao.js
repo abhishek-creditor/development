@@ -343,3 +343,52 @@ exports.updateAnnouncement = (announcementId, data) => prisma.group_post.update(
 exports.deleteAnnouncement = (announcementId) => prisma.group_post.delete({
   where: { id: announcementId }
 });
+// ✅ Create Poll
+exports.createPoll = async (data) => {
+  const {
+    group_id,
+    sender_id,
+    poll_question,      // <- get question from frontend
+    poll_expires_at,
+    poll_allow_multiple,
+    poll_is_anonymous,
+    options
+  } = data;
+
+  return prisma.group_message.create({
+    data: {
+      group_id,
+      sender_id,
+      type: "POLL",
+      content: poll_question,   
+      poll_question,               
+      poll_expires_at,
+      poll_allow_multiple,
+      poll_is_anonymous,
+      poll_options: {
+        create: options.map((opt) => ({ option_text: opt }))
+      }
+    },
+    include: { poll_options: true }
+  });
+};
+// ✅ Vote in Poll
+exports.votePoll = async (data) => {
+  const { message_id, option_id, user_id } = data;
+
+  return prisma.poll_votes.create({
+    data: { message_id, option_id, user_id }
+  });
+};
+
+// ✅ Get Poll with results
+exports.getPollById = async (message_id) => {
+  if (!message_id) throw new Error("message_id is required"); // add safety check
+  return prisma.group_message.findUnique({
+    where: { id: message_id },
+    include: {
+      poll_options: { include: { votes: true } },
+      poll_votes: true
+    }
+  });
+};

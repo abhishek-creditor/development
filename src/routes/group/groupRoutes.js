@@ -56,4 +56,8 @@ router.post("/make-admin", verifyToken, groupCtrl.makeGroupAdmin);
 
 router.get("/:groupId/admins", verifyToken, groupCtrl.getGroupAdmins);
 
+router.post("/:groupId/polls", verifyToken, groupCtrl.createPoll);
+router.get("/:groupId/polls/:pollId", verifyToken, groupCtrl.getPoll);
+router.post("/:groupId/polls/:pollId/vote", verifyToken, groupCtrl.votePoll);
+
 module.exports = router;
