@@ -81,6 +81,27 @@ async function getAllConversationMessages(conversationid){
 }
 
 
+async function StoreMediaMessage(ImageUrl, conversation_id, userId, type) {
+    return await prisma.chat_message.create({
+      data : {
+        sender_id : userId,
+        content : ImageUrl,
+        type : type,
+        conversation_id : conversation_id,
+      },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        }
+      }
+    })
+}
+
 // async function storeMsg(roomid, msg ,sender, receiver ) {
 //   return await prisma.chat_message.create({
 //   data: {
@@ -95,5 +116,6 @@ async function getAllConversationMessages(conversationid){
 module.exports = {getallConversationIds , 
                   // storeToConversationDB, 
                   getAllConversationMessages, 
-                  // storeMsg
+                  // storeMsg,
+                  StoreMediaMessage
                 };

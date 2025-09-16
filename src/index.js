@@ -79,6 +79,7 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
+app.set('io', io);
 app.use("/src", express.static(path.join(__dirname, "src")));
 
 require("./config/passport")(passport);
@@ -135,7 +136,6 @@ app.use('/api/instructor', instructorRoutes);
 require('./cron/jobs/refreshCron');
 require('./cron/jobs/expireSubscription');
 
-app.set('io', io);
 app.use('/api/assets', assetRoutes);
 
 //group routes

@@ -108,6 +108,7 @@ const setupSockets = (io) => {
               data : {
                 sender_id : from ,
                 content : message,
+                type : 'TEXT',
                 conversation_id : conversationid
               },
               include: {
@@ -117,7 +118,7 @@ const setupSockets = (io) => {
 
            let messageid = storedmsg.id;
 
-            io.to(roomId).emit('receiveMessage', { from, message , image, messageid , conversationid}); //this will send the msg to client and client will emit an event messageRead if the current userid and the senderid are different to server
+            io.to(roomId).emit('receiveMessage', { from, message, type , image, messageid , conversationid}); //this will send the msg to client and client will emit an event messageRead if the current userid and the senderid are different to server
             console.log("message emited to room");
     
 
