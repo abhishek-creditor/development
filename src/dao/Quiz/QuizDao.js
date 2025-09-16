@@ -97,6 +97,7 @@ const deleteQuiz = async (quizId) => {
   }
 };
 
+
 const bulkUploadQuestions = async (quizId, questions) => {
   const createdQuestions = [];
 
@@ -125,6 +126,8 @@ const bulkUploadQuestions = async (quizId, questions) => {
           isCorrect: opt.isCorrect ?? null,
           matchWith: opt.matchWith || null,
           orderIndex: opt.orderIndex ?? null,
+          category: opt.category || null,
+          isCategory: opt.isCategory ?? false
         });
       });
     }
@@ -134,25 +137,19 @@ const bulkUploadQuestions = async (quizId, questions) => {
   if (allOptions.length > 0) {
     await prisma.question_options.createMany({ data: allOptions });
   }
-
   return createdQuestions;
 };
 
 
-
-
-
-
-
-const updateQuestionWithOptions = async (quizId, questionId, {question, correct_answer, question_type, question_options }) => {
+const updateQuestionWithOptions = async (quizId, questionId, { question, correct_answer, question_type, question_options }) => {
   return await prisma.$transaction(async (tx) => {
     const existing = await tx.quiz_questions.findUnique({
       where: { id: questionId },
     });
-
     if (!existing || existing.quiz_id !== quizId) {
       throw new Error('Question not found in specified quiz');
     }
+    // Update question
     const updatedQuestion = await tx.quiz_questions.update({
       where: { id: questionId },
       data: {
@@ -161,16 +158,31 @@ const updateQuestionWithOptions = async (quizId, questionId, {question, correct_
         question_type,
       },
     });
+    // Delete existing options
     await tx.question_options.deleteMany({
       where: { questionId },
     });
-    const formattedOptions = question_options.map((opt) => ({
-      questionId,
-      text: opt.text,
-      isCorrect: opt.isCorrect ?? null,
-      matchWith: opt.matchWith || null,
-      orderIndex: opt.orderIndex ?? idx + 1, 
-    }));
+
+    // Format new options
+    const formattedOptions = question_options.map((opt, idx) => {
+      if (question_type === 'CATEGORIZATION') {
+        return {
+          questionId,
+          text: opt.text,
+          category: opt.category || null,
+          isCategory: opt.isCategory ?? false,
+          orderIndex: opt.orderIndex ?? idx + 1,
+        };
+      }
+      // For other types
+      return {
+        questionId,
+        text: opt.text,
+        isCorrect: opt.isCorrect ?? null,
+        matchWith: opt.matchWith || null,
+        orderIndex: opt.orderIndex ?? idx + 1,
+      };
+    });
     await tx.question_options.createMany({
       data: formattedOptions,
     });
@@ -442,7 +454,9 @@ const startOrResumeAttempt = async (userId, quizId) => {
       options: q.question_options.map(opt => ({
         id: opt.id,
         text: opt.text,
-        orderIndex: opt.orderIndex
+        orderIndex: opt.orderIndex,
+        isCategory: opt.isCategory,
+        category: opt.category  
       }))
     }))
   };
@@ -489,24 +503,21 @@ const saveUserQuizAttempt = async (data) => {
   });
 };
 
-
 const saveQuizQuestionResponses = async (attemptId, evaluatedAnswers) => {
   const responses = evaluatedAnswers.map(ans => ({
     attemptId,
     questionId: ans.questionId,
     selected: ans.selected
-  ? Array.isArray(ans.selected)
-    ? JSON.stringify(ans.selected)
-    : String(ans.selected)
-  : null,
-
+      ? typeof ans.selected === "object"
+        ? JSON.stringify(ans.selected) // handles array or object
+        : String(ans.selected)
+      : null,
     isCorrect: ans.isCorrect
   }));
 
-  await prisma.quiz_question_responses.createMany({
-    data: responses
-  });
+  await prisma.quiz_question_responses.createMany({ data: responses });
 };
+
 
 
 const getLatestQuizAttempt = async (userId, quizId) => {
