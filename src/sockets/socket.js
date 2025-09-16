@@ -117,8 +117,8 @@ const setupSockets = (io) => {
            });
 
            let messageid = storedmsg.id;
-
-            io.to(roomId).emit('receiveMessage', { from, message, type , image, messageid , conversationid}); //this will send the msg to client and client will emit an event messageRead if the current userid and the senderid are different to server
+           let type = 'TEXT'
+            io.to(roomId).emit('receiveMessage', { from, message , image, messageid ,type, conversationid}); //this will send the msg to client and client will emit an event messageRead if the current userid and the senderid are different to server
             console.log("message emited to room");
     
 

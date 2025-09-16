@@ -90,7 +90,7 @@ const sendImageController = async(req, res)=>{
             let conversationid = messageStored.conversation_id;
             let image = messageStored.sender.image;
             let type = messageStored.type;
-            io.to(roomId).emit('receiveMessage', { from, message, type , image, messageid , conversationid});
+            io.to(roomId).emit('receiveMessage', { from, message , image, messageid, type, conversationid});
             console.log("message image emited to room");
           }
 
