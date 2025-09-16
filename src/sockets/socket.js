@@ -165,6 +165,11 @@ const setupSockets = (io) => {
         })
        
         
+        socket.on("leaveRoom", (roomId) => {
+        socket.leave(roomId);
+        console.log(`Socket ${socket.id} left room ${roomId}`);
+        });
+
         // Join Group Room
         socket.on("joinGroup", async ({ groupId, userId }) => {
             try {
