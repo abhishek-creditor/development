@@ -40,7 +40,7 @@ router.get("/:groupId/announcements", verifyToken, groupCtrl.getAnnouncements);
 router.get("/announcements/:announcementId", verifyToken, groupCtrl.getAnnouncementById);
 router.put("/announcements/:announcementId", verifyToken, mediaUploadMiddleware, groupCtrl.updateAnnouncement);
 router.delete("/announcements/:announcementId", verifyToken, groupCtrl.deleteAnnouncement);
-
+ 
 // Comments & Likes
 router.post("/posts/:postId/comments", verifyToken, groupCtrl.addComment);
 router.put("/comments/:commentId", verifyToken, groupCtrl.updateComment); 
@@ -52,10 +52,15 @@ router.post("/make-admin", verifyToken, groupCtrl.makeGroupAdmin);
 router.get("/:groupId/admins", verifyToken, groupCtrl.getGroupAdmins);
 
 // Polls
+// Polls
 router.post("/:groupId/polls", verifyToken, groupCtrl.createPoll);
+
+// IMPORTANT: keep this BEFORE :pollId
+router.get("/:groupId/polls/pinned", verifyToken, groupCtrl.getPinnedPolls);
+
 router.get("/:groupId/polls/:pollId", verifyToken, groupCtrl.getPoll);
 router.post("/:groupId/polls/:pollId/vote", verifyToken, groupCtrl.votePoll);
 router.post("/:groupId/polls/:pollId/pin", verifyToken, groupCtrl.pinPoll);
-router.get("/:groupId/polls/pinned", verifyToken, groupCtrl.getPinnedPolls);
+
 
 module.exports = router;
