@@ -4,13 +4,14 @@ require("dotenv").config();
 
 const smtpConfig = {
   host: "smtp.gmail.com",
-  port: 465,
-  secure: true,
+  port: 587,
+  secure: false, // must be false for 587
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
 };
+
 
 const transporter = nodemailer.createTransport(smtpConfig);
 
