@@ -1135,7 +1135,6 @@ model scenarios {
 model scenario_decisions {
   id            String             @id @default(uuid())
   scenario_id   String
-  title         String?            @db.VarChar(150)
   description   String             @db.Text
   decisionOrder Int?
   created_at    DateTime           @default(now()) @db.Timestamptz(6)
