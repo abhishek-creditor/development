@@ -38,6 +38,7 @@ const AllConversationData = conversations.map(conv => {
     title: otherUser ? `${otherUser.user.first_name} ${otherUser.user.last_name}` : "Unknown",
     image : otherUser.user.image,
     lastMessage: conv.cov_messages[0]?.content || null,
+    lastMessageType : conv.cov_messages[0]?.type || null,
     isRead : conv.cov_messages[0] ? conv.cov_messages[0].isRead : null,
     lastMessageFrom: conv.cov_messages[0] ? `${conv.cov_messages[0].sender.id}` : null,
     lastMessageAt: conv.cov_messages[0]?.createdAt || null

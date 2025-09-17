@@ -112,6 +112,7 @@ const sendImageController = async(req, res)=>{
                   title: `${otherUser.user.first_name} ${otherUser.user.last_name}`,
                   image: otherUser.user.image,
                   lastMessage: messageStored.content,
+                  lastMessageType : messageStored.type,
                   isRead : messageStored.isRead,
                   lastMessageFrom: `${messageStored.sender.id}`,
                   lastMessageAt: messageStored.createdAt

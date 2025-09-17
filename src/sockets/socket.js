@@ -141,6 +141,7 @@ const setupSockets = (io) => {
                   title: `${otherUser.user.first_name} ${otherUser.user.last_name}`,
                   image: otherUser.user.image,
                   lastMessage: storedmsg.content,
+                  lastMessageType : storedmsg.type,
                   isRead : storedmsg.isRead,
                   lastMessageFrom: `${storedmsg.sender.id}`,
                   lastMessageAt: storedmsg.createdAt
