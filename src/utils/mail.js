@@ -3,8 +3,7 @@ const nodemailer = require("nodemailer");
 require("dotenv").config();
 
 const smtpConfig = {
-  // host: process.env.EMAIL_SERVER_HOST,#
-  service: "gmail",
+  host: "smtp.gmail.com",
   port: 465,
   secure: true,
   auth: {
