@@ -54,6 +54,7 @@ const notificationRoutes = require('./routes/notifications/notificationsRoutes')
 
 //group routes
 const groupRoutes = require("./routes/group/groupRoutes");
+const scenarioRoutes = require('./routes/scenario/scenarioRoutes');
 
 const server = http.createServer(app);
 const io = socketIo(server, {
@@ -164,6 +165,7 @@ app.use('/api/assets', assetRoutes);
 
 //group routes
 app.use("/groups", groupRoutes);
+app.use("/api/scenario", scenarioRoutes);
 
 
 
