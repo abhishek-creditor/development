@@ -5,7 +5,7 @@ const server = createServer(app);
 const { join } = require('node:path');
 const { Server } = require('socket.io');
 const io = new Server(server);
-const {storeToConversationDB, getAllConversationMessages, storeMsg , getallConversationIds, StoreMediaMessage, fetchMessage, deleteMessageFromDB} = require('../../dao/messages/StoreMessagesandConversation.js');
+const {storeToConversationDB, getAllConversationMessages, storeMsg , getallConversationIds, StoreMediaMessage, fetchMessage, deleteMessageFromDB, fetchLastMessage} = require('../../dao/messages/StoreMessagesandConversation.js');
 const { errorResponse, successResponse } = require('../../utils/apiResponse.js');
 const messages = require('../../utils/messages.js');
 const { uploadToS3 } = require("../../utils/privateChatImageAws.js");
@@ -170,6 +170,38 @@ const deleteMessage = async(req, res)=>{
       if(io){
         let messageid = deletedMsg.id;
         io.to(roomId).emit("deleteMessage", {messageid, conversation_id  } )
+
+
+        const LastMessage = await fetchLastMessage(conversation_id);
+
+        const participants = await prisma.conversation_participants.findMany({
+                where: { conversation_id: conversation_id },
+                include : {
+                  user: {
+                    select: { id: true, first_name: true, last_name: true, image: true }
+                  }
+                }
+            });
+
+            participants.forEach( p => {
+              const otherUser = participants.find(u => u.user_id !== p.user_id);
+              
+               const personalizedPayload = {
+                  id: conversation_id,
+                  room: roomId,
+                  // show OTHER user’s name & image
+                  title: `${otherUser.user.first_name} ${otherUser.user.last_name}`,
+                  image: otherUser.user.image,
+                  lastMessage: LastMessage[0].content,
+                  lastMessageType : LastMessage[0].type,
+                  isRead : LastMessage[0].isRead,
+                  lastMessageFrom: `${LastMessage[0].sender.id}`,
+                  lastMessageAt: LastMessage[0].createdAt
+                };
+
+              io.to(`user_${p.user_id}`).emit("conversationUpdated", personalizedPayload);
+            });
+
       }
 
       return successResponse(req, res, deletedMsg, 200, messages.MESSAGE_DELETED_SUCCESSFULLY );

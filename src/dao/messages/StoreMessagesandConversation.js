@@ -132,6 +132,21 @@ const deleteMessageFromDB = async(messageid)=>{
   })
 }
 
+const fetchLastMessage = async(conversation_id)=>{
+  return await prisma.chat_message.findMany({
+    where : {
+      conversation_id : conversation_id
+    },
+    orderBy : {
+      createdAt : "desc"
+    },
+    take : 1,
+    include : {
+      sender: { select: { id: true, first_name: true, last_name: true } }
+    }
+  })
+}
+
 module.exports = {getallConversationIds , 
                   // storeToConversationDB, 
                   getAllConversationMessages, 
@@ -139,4 +154,5 @@ module.exports = {getallConversationIds ,
                   StoreMediaMessage,
                   fetchMessage,
                   deleteMessageFromDB,
+                  fetchLastMessage,
                 };
