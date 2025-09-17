@@ -113,9 +113,29 @@ async function StoreMediaMessage(ImageUrl, conversation_id, userId, type) {
 // })
 // }
 
+
+const fetchMessage = async(messageid)=>{
+    return await prisma.chat_message.findUnique({
+      where : {
+        id : messageid
+      }
+    })
+}
+
+
+const deleteMessageFromDB = async(messageid)=>{
+  return await prisma.chat_message.delete({
+      where : {
+        id : messageid,
+      }
+  })
+}
+
 module.exports = {getallConversationIds , 
                   // storeToConversationDB, 
                   getAllConversationMessages, 
                   // storeMsg,
-                  StoreMediaMessage
+                  StoreMediaMessage,
+                  fetchMessage,
+                  deleteMessageFromDB,
                 };

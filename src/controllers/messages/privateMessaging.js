@@ -5,10 +5,12 @@ const server = createServer(app);
 const { join } = require('node:path');
 const { Server } = require('socket.io');
 const io = new Server(server);
-const {storeToConversationDB, getAllConversationMessages, storeMsg , getallConversationIds, StoreMediaMessage} = require('../../dao/messages/StoreMessagesandConversation.js');
+const {storeToConversationDB, getAllConversationMessages, storeMsg , getallConversationIds, StoreMediaMessage, fetchMessage, deleteMessageFromDB} = require('../../dao/messages/StoreMessagesandConversation.js');
 const { errorResponse, successResponse } = require('../../utils/apiResponse.js');
 const messages = require('../../utils/messages.js');
 const { uploadToS3 } = require("../../utils/privateChatImageAws.js");
+const {deleteFromS3, extractS3KeyFromUrl} = require("../../utils/s3Utils.js");
+
 function getRoomId(userId1, userId2) {
   return [userId1, userId2].sort().join('_'); // e.g., "user123_user456"
 }
@@ -48,9 +50,7 @@ const StoreMessage = async (req, res)=>{
     res.json({ result :"message stored succesfully"});    
 } 
 
-const searchUser = (req, res)=>{
-    console.log("this searches user in the database"); 
-}
+
 
 
 const sendImageController = async(req, res)=>{
@@ -92,6 +92,34 @@ const sendImageController = async(req, res)=>{
             let type = messageStored.type;
             io.to(roomId).emit('receiveMessage', { from, message , image, messageid, type, conversationid});
             console.log("message image emited to room");
+
+            const participants = await prisma.conversation_participants.findMany({
+                where: { conversation_id: conversation_id },
+                include : {
+                  user: {
+                    select: { id: true, first_name: true, last_name: true, image: true }
+                  }
+                }
+            });
+
+            participants.forEach( p => {
+              const otherUser = participants.find(u => u.user_id !== p.user_id);
+              
+               const personalizedPayload = {
+                  id: conversation_id,
+                  room: roomId,
+                  // show OTHER user’s name & image
+                  title: `${otherUser.user.first_name} ${otherUser.user.last_name}`,
+                  image: otherUser.user.image,
+                  lastMessage: messageStored.content,
+                  isRead : messageStored.isRead,
+                  lastMessageFrom: `${messageStored.sender.id}`,
+                  lastMessageAt: messageStored.createdAt
+                };
+
+              io.to(`user_${p.user_id}`).emit("conversationUpdated", personalizedPayload);
+            });
+            
           }
 
         return successResponse(req, res, messageStored, 200, messages.MESSAGE_SENT_SUCCESSFULLY )
@@ -102,10 +130,60 @@ const sendImageController = async(req, res)=>{
     }
 }
 
+const deleteMessage = async(req, res)=>{
+    try{
+      const userId = req.user.id;
+      const {messageid, conversation_id, roomId}  = req.body;
+    
+      if(!messageid){
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+      }
+
+      let message = await fetchMessage(messageid);
+
+      if(!message){
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+      }
+
+      if(userId != message.sender_id){
+        return errorResponse(req, res, 500, "Only the sender can delete his message")
+      }
+
+      if(message.type == 'IMAGE'){
+        //delete image from aws 
+        let url =  message.content;
+        let key = await extractS3KeyFromUrl(url);
+        try{
+            if(key){
+              await deleteFromS3(key);
+            }
+        }catch(err){
+          console.log("Error in deleting Image", err);
+        }
+         
+      }
+
+      let deletedMsg = await deleteMessageFromDB(messageid);
+
+      const io = getSocketInstance(req);
+      if(io){
+        let messageid = deletedMsg.id;
+        io.to(roomId).emit("deleteMessage", {messageid, conversation_id  } )
+      }
+
+      return successResponse(req, res, deletedMsg, 200, messages.MESSAGE_DELETED_SUCCESSFULLY );
+    }
+    catch(err){
+      console.log("Error in deleting message", err);
+      return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);      
+    }
+}
+
+
 module.exports = {getAllConversations ,
                     storeConversation, 
                     LoadPreviousConversation, 
-                    StoreMessage, 
-                    searchUser, 
+                    StoreMessage,  
                     sendImageController,
+                    deleteMessage,
                 };
