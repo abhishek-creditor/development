@@ -3,7 +3,7 @@ const nodemailer = require("nodemailer");
 require("dotenv").config();
 
 const smtpConfig = {
-  host: "smtp.gmail.com",
+  // host: "smtp.gmail.com",
   port: 587,
   secure: false, // must be false for 587
   auth: {
