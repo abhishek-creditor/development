@@ -26,7 +26,7 @@ function rateLimit(action, limit, windowSeconds) {
           .expire(key, windowSeconds)
           .exec();
       }
-
+    console.log(`Rate limit completed redis data stored`)
       next();
     } catch (err) {
       console.error("RateLimiter Error:", err);

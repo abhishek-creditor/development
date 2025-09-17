@@ -25,7 +25,9 @@ const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {})
     if (Attachment) {
       // mailOptions.attachments = [Attachment];
     }
-    return await transporter.sendMail(mailOptions);
+    const data =  await transporter.sendMail(mailOptions);
+    console.log(`Data for email: ${data}`)
+    return data
   } catch (error) {
     console.log("Unable to trigger sending email" ,error);
     throw error;
