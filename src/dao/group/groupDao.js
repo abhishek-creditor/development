@@ -479,3 +479,20 @@ exports.pinPoll = async (message_id, user_id) => {
     return updated;
   });
 };
+exports.getPinnedPolls = async (group_id) => {
+  return prisma.group_message.findMany({
+    where: {
+      group_id,
+      type: "POLL",
+      is_pinned: true,
+    },
+    include: {
+      poll_options: { include: { votes: true } },
+      poll_votes: true,
+      sender: {
+        select: { id: true, first_name: true, last_name: true, image: true }
+      }
+    },
+    orderBy: { timeStamp: "desc" }
+  });
+};
