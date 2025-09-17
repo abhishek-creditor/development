@@ -430,3 +430,52 @@ exports.getPollById = async (message_id) => {
     }
   });
 };
+// ✅ Pin/Unpin Poll
+exports.pinPoll = async (message_id, user_id) => {
+  return prisma.$transaction(async (tx) => {
+    // Check if poll exists and user is admin
+    const poll = await tx.group_message.findUnique({
+      where: { id: message_id },
+      select: { 
+        id: true, 
+        group_id: true, 
+        type: true,
+        is_pinned: true 
+      }
+    });
+    
+    if (!poll) throw Object.assign(new Error("Poll not found"), { status: 404 });
+    if (poll.type !== "POLL") throw Object.assign(new Error("This is not a poll"), { status: 400 });
+    
+    // Check if user is admin of the group
+    const isAdmin = await tx.group_member.findFirst({
+      where: { 
+        group_id: poll.group_id, 
+        user_id: user_id, 
+        role: 'ADMIN' 
+      }
+    });
+    
+    if (!isAdmin) throw Object.assign(new Error("Only group admins can pin polls"), { status: 403 });
+    
+    // Update pin status
+    const updated = await tx.group_message.update({
+      where: { id: message_id },
+      data: { is_pinned: !poll.is_pinned },
+      include: { 
+        poll_options: { include: { votes: true } }, 
+        poll_votes: true,
+        sender: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        }
+      }
+    });
+    
+    return updated;
+  });
+};

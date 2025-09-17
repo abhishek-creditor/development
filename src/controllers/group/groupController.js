@@ -1764,3 +1764,56 @@ exports.getPoll = async (req, res) => {
     return errorResponse(req, res, 500, "Failed to fetch poll");
   }
 };
+// ... existing code ...
+
+// Pin/Unpin Poll
+exports.pinPoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { pollId } = req.params;
+
+    const updated = await groupDao.pinPoll(pollId, userId);
+    
+    // Broadcast to the group in real-time
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${updated.group_id}`).emit('pollPinned', {
+        pollId: pollId,
+        isPinned: updated.is_pinned,
+        poll: updated,
+        pinnedBy: {
+          id: userId,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
+
+    const message = updated.is_pinned ? "Poll pinned successfully" : "Poll unpinned successfully";
+    return successResponse(req, res, updated, 200, message);
+  } catch (err) {
+    const status = err.status || 500;
+    const msg = status === 500 ? "Failed to pin/unpin poll" : err.message;
+    return errorResponse(req, res, status, msg);
+  }
+};
+
+// Get Pinned Polls
+exports.getPinnedPolls = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { groupId } = req.params;
+
+    // Check if user is member of the group
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+    }
+
+    const pinnedPolls = await groupDao.getPinnedPolls(groupId);
+    return successResponse(req, res, pinnedPolls, 200, "Pinned polls fetched successfully");
+  } catch (err) {
+    console.error("GetPinnedPolls Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch pinned polls");
+  }
+};
