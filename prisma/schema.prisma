@@ -68,6 +68,7 @@ model users {
   quiz_attempts          user_quiz_attempts[]
   user_roles             user_roles[]
   poll_votes             poll_votes[]
+  scenario_attempts      scenario_attempts[]
 
   @@index([email])
   @@index([last_login])
@@ -1115,6 +1116,90 @@ model credit_usages {
   @@index([unlock_type, unlock_id])
 }
 
+model scenarios {
+  id             String               @id @default(uuid())
+  title          String               @db.VarChar(150)
+  description    String?              @db.Text
+  max_attempts   Int                  @default(1)
+  avatar_url     String?              @db.VarChar(255)
+  background_url String?              @db.VarChar(255)
+  created_at     DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?            @default(now()) @db.Timestamptz(6)
+
+  decisions      scenario_decisions[]
+  attempts       scenario_attempts[]
+}
+
+model scenario_decisions {
+  id            String             @id @default(uuid())
+  scenario_id   String
+  description   String             @db.Text
+  decisionOrder Int?
+  created_at    DateTime           @default(now()) @db.Timestamptz(6)
+
+  scenario      scenarios          @relation(fields: [scenario_id], references: [id], onDelete: Cascade)
+  choices       scenario_choices[] @relation("DecisionChoices")
+  nextChoices   scenario_choices[] @relation("NextDecision")
+  responses     scenario_responses[] @relation("DecisionResponses")
+
+  @@index([scenario_id])
+}
+
+model scenario_choices {
+  id               String              @id @default(uuid())
+  decision_id      String
+  text             String              @db.VarChar(300)
+  branch_type      BranchType
+  points           Int                 @default(0)
+  feedback         String?             @db.Text
+  next_action      NextAction
+  next_decision_id String?
+  created_at       DateTime            @default(now()) @db.Timestamptz(6)
+
+  decision      scenario_decisions   @relation("DecisionChoices", fields: [decision_id], references: [id], onDelete: Cascade)
+  nextDecision  scenario_decisions?  @relation("NextDecision", fields: [next_decision_id], references: [id], onDelete: Cascade)
+  responses     scenario_responses[]
+
+  @@index([decision_id])
+  @@index([next_decision_id])
+}
+
+model scenario_attempts {
+  id            String               @id @default(uuid())
+  scenario_id   String
+  user_id       String
+  status        AttemptStatus        @default(IN_PROGRESS)
+  score         Int                  @default(0)
+  attempt_no    Int                  @default(1)
+  started_at    DateTime             @default(now()) @db.Timestamptz(6)
+  completed_at  DateTime?
+
+  scenario      scenarios            @relation(fields: [scenario_id], references: [id], onDelete: Cascade)
+  responses     scenario_responses[]
+  user          users                @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([scenario_id])
+  @@index([user_id])
+}
+
+model scenario_responses {
+  id             String              @id @default(uuid())
+  attempt_id     String
+  decision_id    String
+  choice_id      String
+  points_awarded Int                 @default(0)
+  created_at     DateTime            @default(now()) @db.Timestamptz(6)
+
+  attempt        scenario_attempts   @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+  decision       scenario_decisions  @relation("DecisionResponses", fields: [decision_id], references: [id], onDelete: Cascade)
+  choice         scenario_choices    @relation(fields: [choice_id], references: [id], onDelete: Cascade)
+
+  @@index([attempt_id])
+  @@index([decision_id])
+  @@index([choice_id])
+}
+
+
 enum auth_provider_enum {
   local
   google
@@ -1372,4 +1457,20 @@ enum SubscriptionStatus {
   ACTIVE
   CANCELED
   EXPIRED
+}
+
+enum BranchType {
+  SUCCESS
+  FAILURE
+  NEUTRAL
+}
+
+enum NextAction {
+  CONTINUE
+  END
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
 }
