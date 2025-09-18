@@ -147,6 +147,29 @@ const fetchLastMessage = async(conversation_id)=>{
   })
 }
 
+
+const getAllImagesInConversation = async(conversation_id)=>{
+      return await prisma.chat_message.findMany({
+        where : {
+          conversation_id : conversation_id,
+          type : 'IMAGE'
+        },
+        select : {
+          content : true,
+          type : true,
+        }
+      })
+}
+
+
+const deleteConversationFromDB = async(conversation_id) => {
+    return await prisma.conversations.delete({
+      where : {
+        id : conversation_id,
+      }
+    })
+}
+
 module.exports = {getallConversationIds , 
                   // storeToConversationDB, 
                   getAllConversationMessages, 
@@ -155,4 +178,6 @@ module.exports = {getallConversationIds ,
                   fetchMessage,
                   deleteMessageFromDB,
                   fetchLastMessage,
+                  getAllImagesInConversation,
+                  deleteConversationFromDB,
                 };

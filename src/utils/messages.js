@@ -154,6 +154,7 @@ module.exports = {
   NOTIFICATION_CREATED: "Notification created successfully.",
 
   
+  CONVERSATION_DELETED : "Conversation deleted sucessfully",
 
   ASSET_CREATED_SUCESS : "Asset uploaded sucessfully",
   ASSETS_FETCHED_SUCESS : "Assets fetched sucessfully",
