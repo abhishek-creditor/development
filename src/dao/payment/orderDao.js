@@ -260,12 +260,41 @@ async function grantCatalogAccess(userId, catalogId) {
   });
 
 }
-
 async function getUnlockHistory(userId) {
-  return prisma.credit_usages.findMany({
+  const history = await prisma.credit_usages.findMany({
     where: { user_id: userId },
-    orderBy: { used_at: "desc" }
+    orderBy: { used_at: "desc" },
   });
+  //based on unlock type
+  return Promise.all(
+    history.map(async (h) => {
+      if (h.unlock_type === "LESSON") {
+        const module = await prisma.modules.findUnique({
+          where: { id: h.unlock_id },
+          select: { id: true, title: true, course_id: true },
+        });
+        return { ...h, module };
+      }
+
+      if (h.unlock_type === "COURSE") {
+        const course = await prisma.courses.findUnique({
+          where: { id: h.unlock_id },
+          select: { id: true, title: true },
+        });
+        return { ...h, course };
+      }
+
+      if (h.unlock_type === "CATALOG") {
+        const catalog = await prisma.catalogs.findUnique({
+          where: { id: h.unlock_id },
+          select: { id: true, name: true },
+        });
+        return { ...h, catalog };
+      }
+
+      return h;
+    })
+  );
 }
 
 async function getAllOrders() {
