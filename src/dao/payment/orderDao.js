@@ -259,23 +259,6 @@ async function grantCatalogAccess(userId, catalogId) {
     skipDuplicates: true,
   });
 
-  // fetch modules for all courses
-  const modules = await prisma.modules.findMany({
-    where: { course_id: { in: courseIds } },
-    select: { id: true, order: true, course_id: true },
-  });
-
-  const moduleAccessData = modules.map((m) => ({
-    user_id: userId,
-    course_id: m.course_id,
-    module_id: m.id,
-    module_order: m.order,
-  }));
-
-  return prisma.user_module_access.createMany({
-    data: moduleAccessData,
-    skipDuplicates: true,
-  });
 }
 
 async function getUnlockHistory(userId) {
