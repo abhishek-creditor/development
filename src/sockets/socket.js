@@ -456,6 +456,37 @@ const setupSockets = (io) => {
             }
         });
 
+    // Pin/Unpin Poll via Socket
+    socket.on("pinPoll", async ({ pollId, groupId, userId }) => {
+        try {
+            // Verify user is admin of the group
+            const isAdmin = await groupDao.isUserAdmin(groupId, userId);
+            if (!isAdmin) {
+                socket.emit('error', { message: 'Only group admins can pin polls' });
+                return;
+            }
+
+            // Pin/Unpin poll in database
+            const updated = await groupDao.pinPoll(pollId, userId);
+
+            // Broadcast to all group members
+            io.to(`group_${groupId}`).emit("pollPinned", {
+                pollId: pollId,
+                isPinned: updated.is_pinned,
+                poll: updated,
+                pinnedBy: {
+                    id: userId,
+                    first_name: socket.user.first_name,
+                    last_name: socket.user.last_name
+                }
+            });
+            console.log(`Poll ${pollId} ${updated.is_pinned ? 'pinned' : 'unpinned'} in group ${groupId}`);
+        } catch (error) {
+            console.error("Error pinning/unpinning poll:", error);
+            socket.emit('error', { message: 'Failed to pin/unpin poll' });
+        }
+    });
+
        
         socket.on('disconnect', () => {
             console.log(`User disconnected: ${socket.user.first_name} ${socket.user.last_name} (${socket.user.id})`);
@@ -465,5 +496,6 @@ const setupSockets = (io) => {
         });
     });
 };
+
 
 module.exports = setupSockets;
