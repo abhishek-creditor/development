@@ -291,6 +291,7 @@ model modules {
   resources            resource[]
   user_module_access   user_module_access[]
   user_module_progress user_module_progress[]
+  scenarios            scenarios[]            @relation("ModuleScenarios") 
 
   @@index([course_id])
 }
@@ -1118,6 +1119,7 @@ model credit_usages {
 
 model scenarios {
   id             String               @id @default(uuid())
+  module_id      String?
   title          String               @db.VarChar(150)
   description    String?              @db.Text
   max_attempts   Int                  @default(1)
@@ -1128,6 +1130,9 @@ model scenarios {
 
   decisions      scenario_decisions[]
   attempts       scenario_attempts[]
+  module         modules?               @relation("ModuleScenarios", fields: [module_id], references: [id], onDelete: Cascade)
+
+  @@index([module_id])
 }
 
 model scenario_decisions {
