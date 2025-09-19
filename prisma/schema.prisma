@@ -548,6 +548,7 @@ model chat_message {
   sender_id       String
   content         String
   type            MessageType? @default(TEXT)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   isRead          Boolean?      @default(false)
   conversation_id String
   conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
