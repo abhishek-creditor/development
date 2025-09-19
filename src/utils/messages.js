@@ -223,6 +223,8 @@ module.exports = {
   ANNOUNCEMENT_DELETED_SUCCESSFULLY: "Announcement deleted successfully",
   ANNOUNCEMENT_FETCHED_SUCCESSFULLY: "Announcement fetched successfully",
 
+  SCENARIO_ATTEMPT_STARTED: "Scenario attempt started / resumed successfully",
+
   // Group Messages - Error
   
 
@@ -448,7 +450,8 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   FAILED_TO_VERIFY:"failed to verify webhook signature",
   USER_ID_OR_CREDITS_MISSING:"user id or credit is missing",
   STRIPE_NOT_CREATING_CHECKOUT:"Unable to create subscription session",
-
+  
+  MAX_ATTEMPTS_REACHED_OR_SCENARIO_NOT_FOUND: "Maximum attempts reached or scenario not found",
 
   // Validation messages
 

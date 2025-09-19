@@ -1,3 +1,5 @@
+const messages = require('../../utils/messages');
+const {successResponse, errorResponse} = require('../../utils/apiResponse');
 const scenarioDao = require('../../dao/scenario/scenarioDao');
 
 const createScenario = async (req, res) => {
@@ -27,16 +29,48 @@ const createScenario = async (req, res) => {
 };
 
 
+const updateScenario = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, description, max_attempts, avatar_url, background_url } = req.body;
+
+    if (!id) {
+      return res.status(400).json({ message: "Scenario ID is required" });
+    }
+
+    const updatedScenario = await scenarioDao.updateScenario(id, {
+      title,
+      description,
+      max_attempts,
+      avatar_url,
+      background_url,
+    });
+
+    if (!updatedScenario) {
+      return res.status(404).json({ message: "Scenario not found" });
+    }
+
+    return res.status(200).json({
+      message: "Scenario updated successfully",
+      data: updatedScenario,
+    });
+  } catch (error) {
+    console.error("Error updating scenario:", error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+
 const createDecision = async (req, res) => {
   try {
-    const { scenarioId } = req.params;
+    const { scenarioId } = req.params;  
     const { decisions } = req.body;
 
     if (!decisions || !Array.isArray(decisions) || decisions.length === 0) {
       return res.status(400).json({ message: "At least one decision is required" });
     }
 
-    const newDecisions = await scenarioDao.createDecisions(parseInt(scenarioId), decisions);
+    const newDecisions = await scenarioDao.createDecision(scenarioId, decisions);
 
     return res.status(201).json({
       message: "Decisions created successfully",
@@ -49,7 +83,6 @@ const createDecision = async (req, res) => {
 };
 
 
-
 const createChoices = async (req, res) => {
   try {
     const { decisionId } = req.params;
@@ -59,7 +92,6 @@ const createChoices = async (req, res) => {
       return res.status(400).json({ message: "At least one choice is required" });
     }
 
-    // Validate nextDecisionId for each choice
     for (const choice of choices) {
       if (choice.nextDecisionId) {
         const nextDecision = await prisma.scenario_decisions.findUnique({
@@ -71,7 +103,7 @@ const createChoices = async (req, res) => {
       }
     }
 
-    const newChoices = await scenarioDao.createChoices(parseInt(decisionId), choices);
+    const newChoices = await scenarioDao.createChoices(decisionId, choices);
 
     return res.status(201).json({
       message: "Choices created successfully",
@@ -83,4 +115,25 @@ const createChoices = async (req, res) => {
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };
-module.exports = { createScenario, createDecision, createChoices };
+
+
+
+const getAllScenarios = async (req, res) => {
+  try {
+    const scenarios = await scenarioDao.getAllScenarios();
+
+    return res.status(200).json({
+      message: "Scenarios fetched successfully",
+      data: scenarios,
+    });
+  } catch (error) {
+    console.error("Error fetching scenarios:", error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+
+
+
+
+module.exports = { createScenario, createDecision, createChoices, getAllScenarios, updateScenario };

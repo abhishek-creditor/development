@@ -16,19 +16,39 @@ const createScenario = async (scenarioData) => {
     return newScenario;
   } catch (error) {
     console.error('Error creating scenario:', error);
-    // throw error;
   }
 };
 
 
+
+const updateScenario = async (scenarioId, scenarioData) => {
+  const updatedScenario = await prisma.scenarios.update({
+    where: {
+      id: scenarioId,
+    },
+    data: {
+      title: scenarioData.title,
+      description: scenarioData.description,
+      max_attempts: scenarioData.max_attempts,
+      avatar_url: scenarioData.avatar_url,
+      background_url: scenarioData.background_url,
+    },
+  });
+  return updatedScenario;
+};
+
+
 const createDecision = async (scenarioId, decisionsData) => {
+  if (!scenarioId || typeof scenarioId !== "string") {
+    throw new Error("Invalid scenarioId (must be UUID string)");
+  }
+
   try {
     const newDecisions = await prisma.$transaction(
-      decisionsData.map(decision =>
+      decisionsData.map((decision) =>
         prisma.scenario_decisions.create({
           data: {
             scenario_id: scenarioId,
-            title: decision.title ?? null,
             description: decision.description ?? null,
             decisionOrder: decision.decisionOrder ?? null,
           },
@@ -43,20 +63,19 @@ const createDecision = async (scenarioId, decisionsData) => {
 };
 
 
-
-
 const createChoices = async (decisionId, choicesData) => {
   try {
     const newChoices = await prisma.scenario_choices.createMany({
       data: choicesData.map(choice => ({
         decision_id: decisionId,
         text: choice.text,
-        outcome_type: choice.outcomeType,
+        branch_type: choice.outcomeType.toUpperCase(),  
         feedback: choice.feedback ?? null,
+        next_action: choice.nextAction?.toUpperCase() || "CONTINUE", 
         next_decision_id: choice.nextDecisionId ?? null,
         points: choice.points ?? 0
       })),
-      skipDuplicates: true  // optional, avoid duplicate entries
+      skipDuplicates: true
     });
 
     return newChoices;
@@ -66,4 +85,20 @@ const createChoices = async (decisionId, choicesData) => {
   }
 };
 
-module.exports = { createScenario, createDecision, createChoices };
+
+
+const getAllScenarios = async () => {
+  try {
+    const scenarios = await prisma.scenarios.findMany({
+      orderBy: { created_at: "desc" }, 
+    });
+
+    return scenarios;
+  } catch (error) {
+    console.error("Error in getAllScenarios DAO:", error);
+    throw error;
+  }
+};
+
+
+module.exports = { createScenario, createDecision, createChoices, getAllScenarios, updateScenario };
