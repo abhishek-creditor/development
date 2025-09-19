@@ -57,7 +57,7 @@ const groupRoutes = require("./routes/group/groupRoutes");
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: "*",
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
@@ -78,7 +78,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app"],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
@@ -160,6 +160,7 @@ require('./cron/jobs/refreshCron');
 require('./cron/jobs/expireSubscription');
 
 app.use('/api/assets', assetRoutes);
+app.set('io', io);
 
 //group routes
 app.use("/groups", groupRoutes);
