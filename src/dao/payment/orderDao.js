@@ -215,22 +215,22 @@ async function grantCourseAccess(userId, courseId) {
     },
   });
 
-  const modules = await prisma.modules.findMany({
-    where: { course_id: courseId },
-    select: { id: true, order: true },
-  });
+  // const modules = await prisma.modules.findMany({
+  //   where: { course_id: courseId },
+  //   select: { id: true, order: true },
+  // });
 
-  const moduleAccessData = modules.map((m) => ({
-    user_id: userId,
-    course_id: courseId,
-    module_id: m.id,
-    module_order: m.order,
-  }));
+  // const moduleAccessData = modules.map((m) => ({
+  //   user_id: userId,
+  //   course_id: courseId,
+  //   module_id: m.id,
+  //   module_order: m.order,
+  // }));
 
-  return prisma.user_module_access.createMany({
-    data: moduleAccessData,
-    skipDuplicates: true,
-  });
+  // return prisma.user_module_access.createMany({
+  //   data: moduleAccessData,
+  //   skipDuplicates: true,
+  // });
 }
 
 async function grantCatalogAccess(userId, catalogId) {
