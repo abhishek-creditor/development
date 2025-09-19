@@ -3,15 +3,15 @@ const nodemailer = require("nodemailer");
 require("dotenv").config();
 
 const smtpConfig = {
-  // host: process.env.EMAIL_SERVER_HOST,#
-  service: "gmail",
-  port: 465,
-  secure: true,
+  // host: "smtp.gmail.com",
+  port: 587,
+  secure: false, // must be false for 587
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
 };
+
 
 const transporter = nodemailer.createTransport(smtpConfig);
 
@@ -26,7 +26,9 @@ const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {})
     if (Attachment) {
       // mailOptions.attachments = [Attachment];
     }
-    return await transporter.sendMail(mailOptions);
+    const data =  await transporter.sendMail(mailOptions);
+    console.log(`Data for email: ${data}`)
+    return data
   } catch (error) {
     console.log("Unable to trigger sending email" ,error);
     throw error;

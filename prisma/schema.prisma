@@ -8,66 +8,65 @@ datasource db {
 }
 
 model users {
-  id                     String                  @id @default(uuid())
-  first_name             String                  @db.VarChar(100)
-  last_name              String                  @default("") @db.VarChar(100)
-  email                  String                  @unique @db.VarChar(255)
-  phone                  String                  @db.VarChar(15)
-  password               String?                 @db.VarChar(255)
-  auth_provider          auth_provider_enum      @default(local)
-  provider_id            String?                 @unique @db.VarChar(300)
-  gender                 gender_enum?
-  last_login             DateTime?               @db.Timestamptz(6)
-  created_at             DateTime?               @default(now()) @db.Timestamptz(6)
-  updated_at             DateTime?               @db.Timestamptz(6)
-  image                  String?                 @db.VarChar(300)
-  dob                    DateTime?
-  bio                    String?
-  deleted_at             DateTime?               @db.Timestamptz(6)
-  location               String?                 @db.VarChar(150)
-  createdBy              String?                 @db.VarChar(150)
-  updatedBy              String?                 @db.VarChar(150)
-  timezone               String                  @default("America/Los_Angeles") @db.VarChar(100)
-  social_handles         Json?                   @db.Json
-  total_credits          Int                     @default(0) 
-  subscriptions          subscriptions[]
-  credit_usages          credit_usages[]
-  activity_log           activity_log[]
-  assignment_submission  assignment_submission[]
-  certificates           certificates[]
-  sent_message           chat_message[]  
-  participants           conversation_participants[]        
-  comments               comment[]
-  course_admins          course_admins[]
-  course_instructors     course_instructors[]
-  course_reviews         course_reviews[]
-  courses                courses[]
-  debate_participants    debate_participants[]
-  debate_response        debate_response[]
-  engagement             engagement[]
-  essay_submission       essay_submissions[]
-  events                 event[]                 @relation("EventCreator")
-  eventParticipant       event_participant[]
-  groups                 group_member[]
-  group_messages_sent    group_message[]         @relation("UserMessages")
-  posts                  group_post[]
-  likes                  like[]
-  logs                   logs[]
-  notifications          notifications[]
-  orders                 orders[]
-  eventReminder          reminder[]
-  support_tickets        support_ticket[]
-  ticket_replies         ticket_reply[]
-  user_badges            user_badges[]
-  user_catalog_access    user_catalog_access[]
-  user_course_access     user_course_access[]
-  user_course_progress   user_course_progress[]
-  user_lesson_progress   user_lesson_progress[]
-  user_modules_access    user_module_access[]
-  user_module_progress   user_module_progress[]
-  quiz_attempts          user_quiz_attempts[]
-  user_roles             user_roles[]
-  poll_votes             poll_votes[]
+  id                    String                      @id @default(uuid())
+  first_name            String                      @db.VarChar(100)
+  last_name             String                      @default("") @db.VarChar(100)
+  email                 String                      @unique @db.VarChar(255)
+  phone                 String                      @db.VarChar(15)
+  password              String?                     @db.VarChar(255)
+  auth_provider         auth_provider_enum          @default(local)
+  provider_id           String?                     @unique @db.VarChar(300)
+  gender                gender_enum?
+  last_login            DateTime?                   @db.Timestamptz(6)
+  created_at            DateTime?                   @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime?                   @db.Timestamptz(6)
+  image                 String?                     @db.VarChar(300)
+  dob                   DateTime?
+  bio                   String?
+  deleted_at            DateTime?                   @db.Timestamptz(6)
+  location              String?                     @db.VarChar(150)
+  createdBy             String?                     @db.VarChar(150)
+  updatedBy             String?                     @db.VarChar(150)
+  timezone              String                      @default("America/Los_Angeles") @db.VarChar(100)
+  social_handles        Json?                       @db.Json
+  total_credits         Int                         @default(0)
+  activity_log          activity_log[]
+  assignment_submission assignment_submission[]
+  certificates          certificates[]
+  sent_message          chat_message[]
+  comments              comment[]
+  participants          conversation_participants[]
+  course_admins         course_admins[]
+  course_instructors    course_instructors[]
+  course_reviews        course_reviews[]
+  courses               courses[]
+  credit_usages         credit_usages[]
+  debate_participants   debate_participants[]
+  debate_response       debate_response[]
+  engagement            engagement[]
+  essay_submission      essay_submissions[]
+  events                event[]                     @relation("EventCreator")
+  eventParticipant      event_participant[]
+  groups                group_member[]
+  group_messages_sent   group_message[]             @relation("UserMessages")
+  posts                 group_post[]
+  likes                 like[]
+  logs                  logs[]
+  notifications         notifications[]
+  orders                orders[]
+  eventReminder         reminder[]
+  subscriptions         subscriptions[]
+  support_tickets       support_ticket[]
+  ticket_replies        ticket_reply[]
+  user_badges           user_badges[]
+  user_catalog_access   user_catalog_access[]
+  user_course_access    user_course_access[]
+  user_course_progress  user_course_progress[]
+  user_lesson_progress  user_lesson_progress[]
+  user_modules_access   user_module_access[]
+  user_module_progress  user_module_progress[]
+  quiz_attempts         user_quiz_attempts[]
+  user_roles            user_roles[]
 
   @@index([email])
   @@index([last_login])
@@ -84,22 +83,21 @@ model user_roles {
 }
 
 model orders {
-  id               String      @id @default(uuid())
-  user_id          String
-  type             OrderType
-  total_amount     Decimal     @db.Decimal(10, 2)
-  credits_added    Int?
-  order_date       DateTime    @default(now()) @db.Timestamptz(6)
-  status           OrderStatus @default(PENDING)
-  payment_method   String?     @db.VarChar(100)
-  payment_id       String?     @db.VarChar(150)
-  stripe_session_id String?    @db.VarChar(200)
-  updated_at       DateTime    @default(now()) @db.Timestamptz(6)
-
-  user             users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  payments         payments[]
-  subscription     subscriptions?
-  order_items      order_items[]
+  id                String         @id @default(uuid())
+  user_id           String
+  total_amount      Decimal        @db.Decimal(10, 2)
+  order_date        DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime       @default(now()) @db.Timestamptz(6)
+  payment_id        String?        @db.VarChar(150)
+  payment_method    String?        @db.VarChar(100)
+  credits_added     Int?
+  status            OrderStatus    @default(PENDING)
+  stripe_session_id String?        @db.VarChar(200)
+  type              OrderType
+  order_items       order_items[]
+  user              users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  payments          payments[]
+  subscription      subscriptions?
 
   @@index([user_id])
   @@index([order_date])
@@ -125,7 +123,7 @@ model order_items {
 
 model payments {
   id               String        @id @default(uuid())
-  order_id         String        
+  order_id         String
   amount           Decimal       @db.Decimal(10, 2)
   status           PaymentStatus
   transaction_id   String?       @db.VarChar(100)
@@ -174,7 +172,7 @@ model catalogs {
   updatedBy           String?               @db.VarChar(150)
   category            CatalogCategory       @default(STARTER)
   order               Int?
-  price               Decimal                @default(0.00) @db.Decimal(10, 2)
+  price               Decimal               @default(0.00) @db.Decimal(10, 2)
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
@@ -390,7 +388,7 @@ model quizzes {
 model quiz_questions {
   id                String                    @id @default(uuid())
   quiz_id           String
-  question          String                    @db.Text
+  question          String
   options           Json?
   correct_answer    String
   created_at        DateTime?                 @default(now()) @db.Timestamptz(6)
@@ -431,9 +429,9 @@ model question_options {
   matchWith  String?        @db.VarChar(300)
   isCorrect  Boolean?
   created_at DateTime?      @default(now()) @db.Timestamptz(6)
+  orderIndex Int?
   category   String?        @db.VarChar(150)
   isCategory Boolean?       @default(false)
-  orderIndex Int?
   question   quiz_questions @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
@@ -545,30 +543,30 @@ model notifications {
 model chat_message {
   id              String        @id @default(uuid())
   sender_id       String
-  sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
   content         String
   type            MessageType? @default(TEXT)
-  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   isRead          Boolean?      @default(false)
   conversation_id String
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
   conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  sender          users         @relation(fields: [sender_id], references: [id], onDelete: Cascade)
 }
 
 model conversations {
-  id              String                      @id @default(uuid())
-  createdAt       DateTime                    @default(now())
-  roomid          String
-  cov_messages    chat_message[]
-  participants    conversation_participants[]
+  createdAt    DateTime                    @default(now())
+  id           String                      @id @default(uuid())
+  roomid       String
+  cov_messages chat_message[]
+  participants conversation_participants[]
 }
 
 model conversation_participants {
-  id                  String        @id @default(uuid())
-  conversation_id     String        
-  conversation        conversations  @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
-  user_id             String
-  user                users          @relation(fields : [user_id], references: [id], onDelete: Cascade)
-  joinedAt            DateTime       @default(now())
+  id              String        @id @default(uuid())
+  conversation_id String
+  user_id         String
+  joinedAt        DateTime      @default(now())
+  conversation    conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  user            users         @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 model assignments {
@@ -1073,7 +1071,6 @@ model user_module_access {
   subscription_end   DateTime?    @db.Timestamptz(6)
   status             AccessStatus @default(ACTIVE)
   granted_on         DateTime?    @default(now()) @db.Timestamptz(6)
-
   course             courses      @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   module             modules      @relation(fields: [module_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   user               users        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1085,18 +1082,17 @@ model user_module_access {
 }
 
 model subscriptions {
-  id                     String              @id @default(uuid())
+  id                     String             @id @default(uuid())
   user_id                String
-  order_id               String?             @unique
-  status                 SubscriptionStatus  @default(ACTIVE)
+  order_id               String?            @unique
+  status                 SubscriptionStatus @default(ACTIVE)
   plan_type              String
-  start_date             DateTime            @default(now()) @db.Timestamptz(6)
+  start_date             DateTime           @default(now()) @db.Timestamptz(6)
   next_billing           DateTime?
-  canceled_at            DateTime?           @db.Timestamptz(6)
-  stripe_subscription_id String?             @db.VarChar(200)
-
-  user  users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  order orders? @relation(fields: [order_id], references: [id], onDelete: SetNull)
+  canceled_at            DateTime?          @db.Timestamptz(6)
+  stripe_subscription_id String?            @db.VarChar(200)
+  order                  orders?            @relation(fields: [order_id], references: [id])
+  user                   users              @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([status])
@@ -1104,20 +1100,17 @@ model subscriptions {
 }
 
 model credit_usages {
-  id           String     @id @default(uuid())
-  user_id      String
+  id            String     @id @default(uuid())
+  user_id       String
   credits_spent Int
-  unlock_type  UnlockType
-  unlock_id    String
-  used_at      DateTime   @default(now()) @db.Timestamptz(6)
-
-  user users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  unlock_type   UnlockType
+  unlock_id     String
+  used_at       DateTime   @default(now()) @db.Timestamptz(6)
+  user          users      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([unlock_type, unlock_id])
 }
-
-
 
 enum auth_provider_enum {
   local
