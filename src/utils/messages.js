@@ -155,6 +155,7 @@ module.exports = {
 
   
   CONVERSATION_DELETED : "Conversation deleted sucessfully",
+  USER_MESSAGE_CONVERSATION_SENT : "All conversation of this user sucessfully fetched",
 
   ASSET_CREATED_SUCESS : "Asset uploaded sucessfully",
   ASSETS_FETCHED_SUCESS : "Assets fetched sucessfully",

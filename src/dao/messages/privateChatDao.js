@@ -1,7 +1,7 @@
 const prisma = require("../../config/prismaClient");
 
 
-async function getallConversationIds(userid) {
+async function getallConversation(userid) {
 
 const conversations = await prisma.conversations.findMany({
   where: {
@@ -54,15 +54,7 @@ return AllConversationData;
 }
 
 
-// async function storeToConversationDB(conversationId, sender_id, receiver_id){
-// return await prisma.conversations.create({
-//   data: {
-//     id : conversationId,
-//     user1_id : sender_id,
-//     user2_id : receiver_id,
-//   },
-// })
-// }
+
 
 
 async function getAllConversationMessages(conversationid){
@@ -103,16 +95,6 @@ async function StoreMediaMessage(ImageUrl, conversation_id, userId, type) {
     })
 }
 
-// async function storeMsg(roomid, msg ,sender, receiver ) {
-//   return await prisma.chat_message.create({
-//   data: {
-//     sender_id: sender,
-//     receiver_id: receiver,
-//     content: msg,
-//     conversation_id: roomid
-//   },
-// })
-// }
 
 
 const fetchMessage = async(messageid)=>{
@@ -170,10 +152,8 @@ const deleteConversationFromDB = async(conversation_id) => {
     })
 }
 
-module.exports = {getallConversationIds , 
-                  // storeToConversationDB, 
+module.exports = {getallConversation , 
                   getAllConversationMessages, 
-                  // storeMsg,
                   StoreMediaMessage,
                   fetchMessage,
                   deleteMessageFromDB,

@@ -1,56 +1,47 @@
-const express = require('express');
-const app = express();
-const { createServer } = require('node:http');
-const server = createServer(app);
-const { join } = require('node:path');
-const { Server } = require('socket.io');
-const io = new Server(server);
-const {storeToConversationDB, getAllConversationMessages, storeMsg , getallConversationIds, StoreMediaMessage, fetchMessage, deleteMessageFromDB, fetchLastMessage, getAllImagesInConversation, deleteConversationFromDB} = require('../../dao/messages/StoreMessagesandConversation.js');
+const { getAllConversationMessages , getallConversation, StoreMediaMessage, fetchMessage, deleteMessageFromDB, fetchLastMessage, getAllImagesInConversation, deleteConversationFromDB} = require('../../dao/messages/privateChatDao.js');
 const { errorResponse, successResponse } = require('../../utils/apiResponse.js');
 const messages = require('../../utils/messages.js');
 const { uploadToS3 } = require("../../utils/privateChatImageAws.js");
 const {deleteFromS3, extractS3KeyFromUrl} = require("../../utils/s3Utils.js");
 
-function getRoomId(userId1, userId2) {
-  return [userId1, userId2].sort().join('_'); // e.g., "user123_user456"
-}
 
 const getSocketInstance = (req) => {
   return req.app.get('io');
 };
 
-const getAllConversations = async(req, res)=>{ //console.log("this function will get back all the rooms/conversation for a particular user");
-   let userid = req.user.id;
-   let allConversationIds = await getallConversationIds(userid);
-   res.json({allConversationIds});
+const getAllConversations = async(req, res)=>{ 
+   try{
+    let userid = req.user.id;
+
+    if (!userid || typeof userid !== 'string') {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+    }
+
+    let allConversationIds = await getallConversation(userid);
+    return successResponse(req, res, allConversationIds, 200,  messages.USER_MESSAGE_CONVERSATION_SENT);
+
+   }catch(err){
+    console.log("Error in fetching user's conversations", err);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+   }
 }
 
-const storeConversation = async(req, res)=>{
-   let receiver_id = req.body.reciverid;
-   let sender_id = req.user.id;
-   let conversationId =  getRoomId(sender_id, receiver_id);
-   await storeToConversationDB(conversationId, sender_id, receiver_id);
-   res.send("a new conversation is stored in the database with the respective sender and receiver");
-    
-}
 
-const LoadPreviousConversation = async(req, res)=>{  // console.log("this is load converstion controller");
-    let conversationid = req.body.conversationid;
-    let messages = await getAllConversationMessages(conversationid);
-    res.json({messages});
+const getConversationMessages = async(req, res)=>{  
+    try{
+      let conversationid = req.body.conversationid;
+
+      if(!conversationid){
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+      }
+
+      let messages = await getAllConversationMessages(conversationid);
+      return successResponse(req, res, messages, 200, messages.MESSAGES_FETCHED_SUCCESSFULLY)
+    }catch(err){
+      console.log("Error in fetching this conversation messages", err);
+      return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+    }
 } 
-
-
-const StoreMessage = async (req, res)=>{
-    let roomid = req.body.roomid;
-    let msg = req.body.message;
-    let sender = req.body.senderid;
-    let receiver = req.body.receiver;
-    await storeMsg(roomid, msg ,sender, receiver );
-    res.json({ result :"message stored succesfully"});    
-} 
-
-
 
 
 const sendImageController = async(req, res)=>{
@@ -62,6 +53,14 @@ const sendImageController = async(req, res)=>{
        if(!file){
         return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
        }
+
+       if(!conversation_id){
+        return errorResponse(req, res, 500, "Conversation id is not defined");
+      }
+
+      if(!roomId){
+        return errorResponse(req, res, 500, "room id is not defined");
+      }
 
        const randomString = Math.random().toString(36).substring(2);
         let fileName = `${Date.now()}-${randomString}-${file.originalname}`;
@@ -137,7 +136,15 @@ const deleteMessage = async(req, res)=>{
       const {messageid, conversation_id, roomId}  = req.body;
     
       if(!messageid){
-        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+        return errorResponse(req, res, 500, "message id is not defined");
+      }
+
+      if(!conversation_id){
+        return errorResponse(req, res, 500, "Conversation id is not defined");
+      }
+
+      if(!roomId){
+        return errorResponse(req, res, 500, "room id is not defined");
       }
 
       let message = await fetchMessage(messageid);
@@ -255,9 +262,7 @@ const deleteConversation = async(req, res)=>{
 }
 
 module.exports = {getAllConversations ,
-                    storeConversation, 
-                    LoadPreviousConversation, 
-                    StoreMessage,  
+                    getConversationMessages,   
                     sendImageController,
                     deleteMessage,
                     deleteConversation,
