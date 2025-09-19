@@ -118,22 +118,54 @@ const createChoices = async (req, res) => {
 
 
 
-const getAllScenarios = async (req, res) => {
+const getScenariosByModule = async (req, res) => {
   try {
-    const scenarios = await scenarioDao.getAllScenarios();
+    const { module_id } = req.params;
+
+    if (!module_id) {
+      return res.status(400).json({ message: "Module ID is required." });
+    }
+
+    const scenarios = await scenarioDao.getScenariosByModule(module_id);
+
+    if (scenarios.length === 0) {
+      return res.status(404).json({ message: "No scenarios found for this module." });
+    }
 
     return res.status(200).json({
-      message: "Scenarios fetched successfully",
+      message: "Scenarios fetched successfully.",
       data: scenarios,
     });
   } catch (error) {
-    console.error("Error fetching scenarios:", error);
+    console.error("Error fetching scenarios by module:", error);
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };
 
 
 
+const getScenario = async (req, res) => {
+  try {
+    const { scenarioId } = req.params;
 
+    if (!scenarioId) {
+      return errorResponse(req, res, 400, "Scenario ID is required.");
+    }
 
-module.exports = { createScenario, createDecision, createChoices, getAllScenarios, updateScenario };
+    const scenario = await scenarioDao.getScenario(scenarioId);
+
+    if (!scenario) {
+      return errorResponse(req, res, 404, "Scenario not found.");
+    }
+
+    return res.status(200).json({
+      message: "Scenario fetched successfully.",
+      data: scenario,
+    });
+  } catch (error) {
+    console.error("Error fetching scenario:", error);
+    return errorResponse(req, res, 500, "Internal Server Error.");
+  }
+};
+
+module.exports = { createScenario, createDecision, createChoices, getScenariosByModule, updateScenario, getScenario };

@@ -8,7 +8,8 @@ router.post('/createscenario', scenarioController.createScenario);
 router.put('/:id/updatescenario', scenarioController.updateScenario);
 router.post('/:scenarioId/createdecisions', scenarioController.createDecision);
 router.post('/admin/decisions/:decisionId/choices', scenarioController.createChoices);
-router.get("/allscenarios", scenarioController.getAllScenarios);
+router.get("/:module_id/allscenarios", scenarioController.getScenariosByModule);
+router.get("/:scenarioId/getspecificscenario", scenarioController.getScenario);
 
 
 

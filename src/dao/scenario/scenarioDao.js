@@ -87,18 +87,42 @@ const createChoices = async (decisionId, choicesData) => {
 
 
 
-const getAllScenarios = async () => {
+const getScenariosByModule = async (moduleId) => {
   try {
     const scenarios = await prisma.scenarios.findMany({
-      orderBy: { created_at: "desc" }, 
+      where: {
+        module_id: moduleId, 
+      },
+      orderBy: { created_at: "desc" },
     });
 
     return scenarios;
   } catch (error) {
-    console.error("Error in getAllScenarios DAO:", error);
+    console.error("Error in getScenariosByModule DAO:", error);
     throw error;
   }
 };
 
 
-module.exports = { createScenario, createDecision, createChoices, getAllScenarios, updateScenario };
+
+const getScenario = async (scenarioId) => {
+  try {
+    const scenario = await prisma.scenarios.findUnique({
+      where: {
+        id: scenarioId,
+      },
+      include: {
+        decisions: {
+          include: {
+            choices: true, 
+          },
+        },
+      },
+    });
+    return scenario;
+  } catch (error) {
+    console.error("Error in getScenarioById DAO:", error);
+    throw error;
+  }
+};
+module.exports = { createScenario, createDecision, createChoices, getScenariosByModule, updateScenario, getScenario };
