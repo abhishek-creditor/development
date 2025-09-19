@@ -6,6 +6,7 @@ const createScenario = async (scenarioData) => {
   try {
     const newScenario = await prisma.scenarios.create({
       data: {
+        module_id: scenarioData.moduleId, 
         title: scenarioData.title,
         description: scenarioData.description ?? null,
         max_attempts: scenarioData.max_attempts ?? 1,
@@ -16,25 +17,30 @@ const createScenario = async (scenarioData) => {
     return newScenario;
   } catch (error) {
     console.error('Error creating scenario:', error);
+    throw error;
   }
 };
 
-
-
 const updateScenario = async (scenarioId, scenarioData) => {
-  const updatedScenario = await prisma.scenarios.update({
-    where: {
-      id: scenarioId,
-    },
-    data: {
-      title: scenarioData.title,
-      description: scenarioData.description,
-      max_attempts: scenarioData.max_attempts,
-      avatar_url: scenarioData.avatar_url,
-      background_url: scenarioData.background_url,
-    },
-  });
-  return updatedScenario;
+  try {
+    const updatedScenario = await prisma.scenarios.update({
+      where: {
+        id: scenarioId,
+      },
+      data: {
+        module_id: scenarioData.moduleId, 
+        title: scenarioData.title,
+        description: scenarioData.description,
+        max_attempts: scenarioData.max_attempts,
+        avatar_url: scenarioData.avatar_url,
+        background_url: scenarioData.background_url,
+      },
+    });
+    return updatedScenario;
+  } catch (error) {
+    console.error("Error updating scenario:", error);
+    throw error;
+  }
 };
 
 

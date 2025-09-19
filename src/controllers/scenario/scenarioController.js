@@ -2,15 +2,26 @@ const messages = require('../../utils/messages');
 const {successResponse, errorResponse} = require('../../utils/apiResponse');
 const scenarioDao = require('../../dao/scenario/scenarioDao');
 
+
 const createScenario = async (req, res) => {
   try {
-    const { title, description, max_attempts, avatar_url, background_url } = req.body;
+    const {
+      moduleId, 
+      title,
+      description,
+      max_attempts,
+      avatar_url,
+      background_url
+    } = req.body;
 
-    if (!title) {
-      return res.status(400).json({ message: "Title is required" });
+    if (!title || !moduleId) { 
+      return res.status(400).json({
+        message: "Title and Module ID are required."
+      });
     }
 
     const scenario = await scenarioDao.createScenario({
+      moduleId, 
       title,
       description,
       max_attempts,
@@ -19,26 +30,35 @@ const createScenario = async (req, res) => {
     });
 
     return res.status(201).json({
-      message: "Scenario created successfully",
+      message: "Scenario created successfully.",
       data: scenario,
     });
   } catch (error) {
     console.error("Error creating scenario:", error);
-    return res.status(500).json({ message: "Internal Server Error" });
+    return res.status(500).json({
+      message: "Internal Server Error."
+    });
   }
 };
-
 
 const updateScenario = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, max_attempts, avatar_url, background_url } = req.body;
+    const { 
+      moduleId, 
+      title, 
+      description, 
+      max_attempts, 
+      avatar_url, 
+      background_url 
+    } = req.body;
 
     if (!id) {
       return res.status(400).json({ message: "Scenario ID is required" });
     }
 
     const updatedScenario = await scenarioDao.updateScenario(id, {
+      moduleId, 
       title,
       description,
       max_attempts,
