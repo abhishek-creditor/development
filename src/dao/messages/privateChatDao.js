@@ -1,7 +1,7 @@
 const prisma = require("../../config/prismaClient");
 
 
-async function getallConversationIds(userid) {
+async function getallConversation(userid) {
 
 const conversations = await prisma.conversations.findMany({
   where: {
@@ -54,15 +54,7 @@ return AllConversationData;
 }
 
 
-// async function storeToConversationDB(conversationId, sender_id, receiver_id){
-// return await prisma.conversations.create({
-//   data: {
-//     id : conversationId,
-//     user1_id : sender_id,
-//     user2_id : receiver_id,
-//   },
-// })
-// }
+
 
 
 async function getAllConversationMessages(conversationid){
@@ -103,16 +95,6 @@ async function StoreMediaMessage(ImageUrl, conversation_id, userId, type) {
     })
 }
 
-// async function storeMsg(roomid, msg ,sender, receiver ) {
-//   return await prisma.chat_message.create({
-//   data: {
-//     sender_id: sender,
-//     receiver_id: receiver,
-//     content: msg,
-//     conversation_id: roomid
-//   },
-// })
-// }
 
 
 const fetchMessage = async(messageid)=>{
@@ -132,11 +114,50 @@ const deleteMessageFromDB = async(messageid)=>{
   })
 }
 
-module.exports = {getallConversationIds , 
-                  // storeToConversationDB, 
+const fetchLastMessage = async(conversation_id)=>{
+  return await prisma.chat_message.findMany({
+    where : {
+      conversation_id : conversation_id
+    },
+    orderBy : {
+      createdAt : "desc"
+    },
+    take : 1,
+    include : {
+      sender: { select: { id: true, first_name: true, last_name: true } }
+    }
+  })
+}
+
+
+const getAllImagesInConversation = async(conversation_id)=>{
+      return await prisma.chat_message.findMany({
+        where : {
+          conversation_id : conversation_id,
+          type : 'IMAGE'
+        },
+        select : {
+          content : true,
+          type : true,
+        }
+      })
+}
+
+
+const deleteConversationFromDB = async(conversation_id) => {
+    return await prisma.conversations.delete({
+      where : {
+        id : conversation_id,
+      }
+    })
+}
+
+module.exports = {getallConversation , 
                   getAllConversationMessages, 
-                  // storeMsg,
                   StoreMediaMessage,
                   fetchMessage,
                   deleteMessageFromDB,
+                  fetchLastMessage,
+                  getAllImagesInConversation,
+                  deleteConversationFromDB,
                 };

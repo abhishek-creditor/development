@@ -1,13 +1,10 @@
 const jwt = require('jsonwebtoken');
 const  prisma  = require('../config/prismaClient');
 const { findUserById } = require('../dao/auth/auth');
-const { image } = require('../config/cloudinaryConfig');
 
 
-function getRoomId(userId1, userId2) {
-  return [userId1, userId2].sort().join('_'); 
-}
 
+const { privateChatSocket } = require("./privateChatSocket.js");
 
 
 
@@ -44,133 +41,8 @@ const setupSockets = (io) => {
     });
 
     io.on('connection', (socket) => {
-        if (socket.user) {
-            console.log(`User connected: ${socket.user.first_name} ${socket.user.last_name}`);
-        }
-
-         socket.join(`user_${socket.user.id}`); //socket join the personal room
-
-        // console.log(`User connected: ${socket.user.first_name} ${socket.user.last_name}`);
         
-         socket.on("startConversation", async({to})=>{
-            let from = socket.user.id;
-            let roomId = getRoomId(from, to);  //create new room for conversation
-
-           let newConversation = await prisma.conversations.create({
-              data : {
-                roomid : roomId,
-              }
-            });
-            
-            let conversationid = newConversation.id;
-
-            //add participants to this conversation 
-            let AddedParticipants = await prisma.conversation_participants.createMany({
-              data : [
-                { conversation_id : newConversation.id, user_id : from },
-                { conversation_id : newConversation.id, user_id : to }
-              ]
-            })
-
-            console.log("A new conversation is started and stored in conversation table..  from : ", from ," to : ", to, " roomid : ", roomId);
-            
-            socket.join(roomId);
-        
-            io.to(socket.id).emit("roomidforsender", {conversationid, roomId, to}); //to is displayed on user conversation subject
-            console.log("user who initated joined the room and room id is sent to sender: ", socket.id);
-         })
-        
-        socket.on("joinRoom", async(roomID, conversationId) => {
-            socket.join(roomID);
-            console.log("A user joint on this room : ", roomID);
-            //when a client joins a room then all the chat_messages in that converstaion which are not sended by that user should me set as true at isRead field
-            await prisma.chat_message.updateMany({
-                where: {
-                    conversation_id: conversationId,
-                    sender_id: { not: socket.user.id },   // don’t mark your own messages
-                    isRead: false
-                },
-                data: {
-                    isRead: true,
-                }
-                });
-
-                io.to(socket.id).emit("messagesRead", {
-                    conversationId: conversationId,
-                });
-        });
-        
-           socket.on('sendMessage', async({conversationid, roomId, message,  }) => {
-            let from = socket.user.id;
-            let image = socket.user.image;
-
-            let storedmsg = await prisma.chat_message.create({
-              data : {
-                sender_id : from ,
-                content : message,
-                type : 'TEXT',
-                conversation_id : conversationid
-              },
-              include: {
-                sender: { select: { id: true, first_name: true, last_name: true, image : true } }
-              }
-           });
-
-           let messageid = storedmsg.id;
-           let type = 'TEXT'
-            io.to(roomId).emit('receiveMessage', { from, message , image, messageid ,type, conversationid}); //this will send the msg to client and client will emit an event messageRead if the current userid and the senderid are different to server
-            console.log("message emited to room");
-    
-
-            const participants = await prisma.conversation_participants.findMany({
-                where: { conversation_id: conversationid },
-                include : {
-                  user: {
-                    select: { id: true, first_name: true, last_name: true, image: true }
-                  }
-                }
-            });
-
-            participants.forEach( p => {
-              const otherUser = participants.find(u => u.user_id !== p.user_id);
-              
-               const personalizedPayload = {
-                  id: conversationid,
-                  room: roomId,
-                  // show OTHER user’s name & image
-                  title: `${otherUser.user.first_name} ${otherUser.user.last_name}`,
-                  image: otherUser.user.image,
-                  lastMessage: storedmsg.content,
-                  lastMessageType : storedmsg.type,
-                  isRead : storedmsg.isRead,
-                  lastMessageFrom: `${storedmsg.sender.id}`,
-                  lastMessageAt: storedmsg.createdAt
-                };
-
-              io.to(`user_${p.user_id}`).emit("conversationUpdated", personalizedPayload);
-            });
-
-          });
-        
-        socket.on("messageSeenByReceiver", async({messageid, conversationid})=>{
-            console.log("messageid: ", messageid);
-
-            await prisma.chat_message.update({
-                where : {
-                    id : messageid
-                },
-                data : {
-                    isRead : true
-                }
-            })
-            io.to(socket.id).emit("messagesRead", {conversationId : conversationid});
-        })
-       
-        
-        socket.on("leaveRoom", (roomId) => {
-        socket.leave(roomId);
-        console.log(`Socket ${socket.id} left room ${roomId}`);
-        });
+        privateChatSocket(io , socket); //private chat socket code
 
         // Join Group Room
         socket.on("joinGroup", async ({ groupId, userId }) => {
