@@ -154,6 +154,8 @@ module.exports = {
   NOTIFICATION_CREATED: "Notification created successfully.",
 
   
+  CONVERSATION_DELETED : "Conversation deleted sucessfully",
+  USER_MESSAGE_CONVERSATION_SENT : "All conversation of this user sucessfully fetched",
 
   ASSET_CREATED_SUCESS : "Asset uploaded sucessfully",
   ASSETS_FETCHED_SUCESS : "Assets fetched sucessfully",
@@ -222,6 +224,14 @@ module.exports = {
   ANNOUNCEMENT_UPDATED_SUCCESSFULLY: "Announcement updated successfully",
   ANNOUNCEMENT_DELETED_SUCCESSFULLY: "Announcement deleted successfully",
   ANNOUNCEMENT_FETCHED_SUCCESSFULLY: "Announcement fetched successfully",
+
+  POLL_CREATED_SUCCESSFULLY: "Poll created successfully.",
+  FAILED_TO_CREATE_POLL: "Failed to create poll.",
+  POLL_NOT_FOUND: "Poll not found.",
+  POLL_FETCHED_SUCCESSFULLY: "Poll fetched successfully.",
+  FAILED_TO_FETCH_POLL: "Failed to fetch poll.",
+  VOTE_SUBMITTED_SUCCESSFULLY: "Vote submitted successfully.",
+  FAILED_TO_SUBMIT_VOTE: "Failed to submit vote.",
 
   // Group Messages - Error
   

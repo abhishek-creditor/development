@@ -1,26 +1,24 @@
 const jwt = require('jsonwebtoken');
-const prisma = require('../config/prismaClient');
+const  prisma  = require('../config/prismaClient');
 const { findUserById } = require('../dao/auth/auth');
-const groupDao = require('../dao/group/groupDao');
+const groupDao = require('../dao/group/groupDao')
 
-function getRoomId(userId1, userId2) {
-  return [userId1, userId2].sort().join('_'); 
-}
 
-let user_socketMap = {};
-let conversations = []; 
+const { privateChatSocket } = require("./privateChatSocket.js");
+
+
 
 const setupSockets = (io) => {
-    io.use(async (socket, next) => {
+    io.use( async (socket, next) => {
         const token = socket.handshake.auth.token;
         if (!token) {
-            return next(new Error('Authentication error: No token provided'));
+            return next(new Error('Authentication error: No token provied'));
         }
         
-        try {
+        try{
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
             
-            const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET);
-            const user = await findUserById(decoded.id); // Also fix: use 'id' instead of 'userId'
+            const user = await findUserById(decoded.id);
 
             if (!user) {
                 return next(new Error('Authentication error: User not found'));
@@ -31,54 +29,21 @@ const setupSockets = (io) => {
                 first_name: user.first_name,
                 last_name: user.last_name,
                 role: user.user_roles[0].role,
+                image : user.image,
             };
             next();
-        } catch (err) {
+        }
+        catch(err){
             console.error('Socket authentication error:', err.message);
             return next(new Error('Authentication error: Invalid token'));
         }
+        
     });
 
     io.on('connection', (socket) => {
-        console.log(`User connected: ${socket.user.first_name} ${socket.user.last_name}`);
         
-        // Store user socket mapping
-        user_socketMap[socket.user.id] = socket.id;
-        
-        // Test connection
-        socket.on('testConnection', () => {
-            socket.emit('testResponse', { 
-                message: `Hello ${socket.user.first_name}, socket server is working!` 
-            });
-        });
+        privateChatSocket(io , socket); //private chat socket code
 
-        
-        socket.on("startConversation", ({ from, to }) => {
-            let roomId = getRoomId(from, to);
-            let conversation = { user1: from, user2: to, roomid: roomId };
-            conversations.push(conversation);
-            console.log("A new conversation is stored in conversation table");
-            
-            socket.join(roomId);
-        
-            let sender_SocketId = user_socketMap[from];
-            io.to(sender_SocketId).emit("roomidforsender", roomId);
-            console.log("User who initiated joined the room and room id is sent to sender: ", sender_SocketId, "roomid:", roomId, "from: ", from);
-        });
-        
-        socket.on("joinRoom", (roomID) => {
-            socket.join(roomID);
-            console.log("A user joined room:", roomID);
-        });
-        
-        socket.on('sendMessage', ({ room, from, to, message }) => {
-            console.log("Sending message to room:", room);
-            io.to(room).emit('receiveMessage', { from, message });
-            console.log("Message emitted to room");
-        });
-
-       
-        
         // Join Group Room
         socket.on("joinGroup", async ({ groupId, userId }) => {
             try {
@@ -456,14 +421,43 @@ const setupSockets = (io) => {
             }
         });
 
+    // Pin/Unpin Poll via Socket
+    socket.on("pinPoll", async ({ pollId, groupId, userId }) => {
+        try {
+            // Verify user is admin of the group
+            const isAdmin = await groupDao.isUserAdmin(groupId, userId);
+            if (!isAdmin) {
+                socket.emit('error', { message: 'Only group admins can pin polls' });
+                return;
+            }
+
+            // Pin/Unpin poll in database
+            const updated = await groupDao.pinPoll(pollId, userId);
+
+            // Broadcast to all group members
+            io.to(`group_${groupId}`).emit("pollPinned", {
+                pollId: pollId,
+                isPinned: updated.is_pinned,
+                poll: updated,
+                pinnedBy: {
+                    id: userId,
+                    first_name: socket.user.first_name,
+                    last_name: socket.user.last_name
+                }
+            });
+            console.log(`Poll ${pollId} ${updated.is_pinned ? 'pinned' : 'unpinned'} in group ${groupId}`);
+        } catch (error) {
+            console.error("Error pinning/unpinning poll:", error);
+            socket.emit('error', { message: 'Failed to pin/unpin poll' });
+        }
+    });
+
        
         socket.on('disconnect', () => {
-            console.log(`User disconnected: ${socket.user.first_name} ${socket.user.last_name} (${socket.user.id})`);
-            
-            // Remove from user socket mapping
-            delete user_socketMap[socket.user.id];
+            console.log(`Socket User disconnected: ${socket.user.first_name}, id - ${socket.user.id}`);
         });
     });
 };
+
 
 module.exports = setupSockets;

@@ -1,45 +1,38 @@
-const { url } = require('../../config/cloudinaryConfig');
 const prisma = require('../../config/prismaClient');
 
-const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid)=>{
-    try {
-      return await prisma.modules.create({
-          data : {
-            course_id : courseid,  
-            title : title,
-            description : description,
-            order : order,
-            estimated_duration : estimated_duration,
-            module_status : module_status,
-            thumbnail : thumbnail,
-            createdBy : userid,
-            updatedBy : userid
-          }
-      })
-    } catch (error) {
-      throw error
-    }
+const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price)=>{
+    return await prisma.modules.create({
+        data : {
+          course_id : courseid,  
+          title : title,
+          description : description,
+          order : order,
+          estimated_duration : estimated_duration,
+          module_status : module_status,
+          thumbnail : thumbnail,
+          createdBy : userid,
+          updatedBy : userid,
+          price : price,
+        }
+    })
 }
 
-const editModule = async(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid )=>{
-  try {
-   return await prisma.modules.update({
-          where : {
-             id : moduleid
-          },
-          data : {
-            title : title,
-            description : description,
-            order : order,
-            estimated_duration : estimated_duration,
-            module_status : module_status,
-            thumbnail : thumbnail,
-            updatedBy : userid
-          }
-   })
-  } catch (error) {
-    throw error
-  }
+const editModule = async(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid, price )=>{
+ return await prisma.modules.update({
+        where : {
+           id : moduleid
+        },
+        data : {
+          title : title,
+          description : description,
+          order : order,
+          estimated_duration : estimated_duration,
+          module_status : module_status,
+          thumbnail : thumbnail,
+          updatedBy : userid,
+          price : price,
+        }
+ })
 }
 
 
