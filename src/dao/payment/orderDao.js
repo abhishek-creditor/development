@@ -215,22 +215,22 @@ async function grantCourseAccess(userId, courseId) {
     },
   });
 
-  const modules = await prisma.modules.findMany({
-    where: { course_id: courseId },
-    select: { id: true, order: true },
-  });
+  // const modules = await prisma.modules.findMany({
+  //   where: { course_id: courseId },
+  //   select: { id: true, order: true },
+  // });
 
-  const moduleAccessData = modules.map((m) => ({
-    user_id: userId,
-    course_id: courseId,
-    module_id: m.id,
-    module_order: m.order,
-  }));
+  // const moduleAccessData = modules.map((m) => ({
+  //   user_id: userId,
+  //   course_id: courseId,
+  //   module_id: m.id,
+  //   module_order: m.order,
+  // }));
 
-  return prisma.user_module_access.createMany({
-    data: moduleAccessData,
-    skipDuplicates: true,
-  });
+  // return prisma.user_module_access.createMany({
+  //   data: moduleAccessData,
+  //   skipDuplicates: true,
+  // });
 }
 
 async function grantCatalogAccess(userId, catalogId) {
@@ -259,30 +259,42 @@ async function grantCatalogAccess(userId, catalogId) {
     skipDuplicates: true,
   });
 
-  // fetch modules for all courses
-  const modules = await prisma.modules.findMany({
-    where: { course_id: { in: courseIds } },
-    select: { id: true, order: true, course_id: true },
-  });
-
-  const moduleAccessData = modules.map((m) => ({
-    user_id: userId,
-    course_id: m.course_id,
-    module_id: m.id,
-    module_order: m.order,
-  }));
-
-  return prisma.user_module_access.createMany({
-    data: moduleAccessData,
-    skipDuplicates: true,
-  });
 }
-
 async function getUnlockHistory(userId) {
-  return prisma.credit_usages.findMany({
+  const history = await prisma.credit_usages.findMany({
     where: { user_id: userId },
-    orderBy: { used_at: "desc" }
+    orderBy: { used_at: "desc" },
   });
+  //based on unlock type
+  return Promise.all(
+    history.map(async (h) => {
+      if (h.unlock_type === "LESSON") {
+        const module = await prisma.modules.findUnique({
+          where: { id: h.unlock_id },
+          select: { id: true, title: true, course_id: true },
+        });
+        return { ...h, module };
+      }
+
+      if (h.unlock_type === "COURSE") {
+        const course = await prisma.courses.findUnique({
+          where: { id: h.unlock_id },
+          select: { id: true, title: true },
+        });
+        return { ...h, course };
+      }
+
+      if (h.unlock_type === "CATALOG") {
+        const catalog = await prisma.catalogs.findUnique({
+          where: { id: h.unlock_id },
+          select: { id: true, name: true },
+        });
+        return { ...h, catalog };
+      }
+
+      return h;
+    })
+  );
 }
 
 async function getAllOrders() {

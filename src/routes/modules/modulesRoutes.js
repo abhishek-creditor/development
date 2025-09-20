@@ -14,6 +14,6 @@ router.get('/:moduleid/view', modulesController.viewModule)
 // GET all modules
 router.get('/getAllModules', modulesController.getModulesByCourseId);
 //api to fetch all lesson unlocked by user
-router.get('/getUserModulesByUserId',modulesController.getUnlockedModulesByUser);
+router.get('/getUserModulesByUserId/:userId',modulesController.getUnlockedModulesByUser);
 
 module.exports = router;
