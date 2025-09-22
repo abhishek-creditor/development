@@ -6,6 +6,7 @@ router.use(verifyToken);
 
 router.post('/createscenario', scenarioController.createScenario);
 router.put('/:id/updatescenario', scenarioController.updateScenario);
+router.delete("/:scenarioId/deletescenario", scenarioController.deleteScenario);
 router.post('/:scenarioId/createdecisions', scenarioController.createDecision);
 router.post('/admin/decisions/:decisionId/choices', scenarioController.createChoices);
 router.get("/:module_id/allscenarios", scenarioController.getScenariosByModule);

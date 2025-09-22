@@ -43,6 +43,21 @@ const updateScenario = async (scenarioId, scenarioData) => {
   }
 };
 
+const deleteScenario = async (scenarioId) => {
+  try {
+    const deletedScenario = await prisma.scenarios.delete({
+      where: { id: scenarioId },
+    });
+    return deletedScenario;
+  } catch (error) {
+    if (error.code === "P2025") {
+      // Record not found
+      return null;
+    }
+    throw error;
+  }
+};
+
 
 const createDecision = async (scenarioId, decisionsData) => {
   if (!scenarioId || typeof scenarioId !== "string") {
@@ -131,4 +146,12 @@ const getScenario = async (scenarioId) => {
     throw error;
   }
 };
-module.exports = { createScenario, createDecision, createChoices, getScenariosByModule, updateScenario, getScenario };
+module.exports = { 
+  createScenario, 
+  createDecision,
+  deleteScenario, 
+  createChoices, 
+  getScenariosByModule, 
+  updateScenario, 
+  getScenario 
+};

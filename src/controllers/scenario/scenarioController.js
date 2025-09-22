@@ -81,6 +81,31 @@ const updateScenario = async (req, res) => {
 };
 
 
+const deleteScenario = async (req, res) => {
+  try {
+    const { scenarioId } = req.params;
+
+    if (!scenarioId) {
+      return res.status(400).json({ message: "Scenario ID is required." });
+    }
+
+    const deletedScenario = await scenarioDao.deleteScenario(scenarioId);
+
+    if (!deletedScenario) {
+      return res.status(404).json({ message: "Scenario not found." });
+    }
+
+    return res.status(200).json({
+      message: "Scenario deleted successfully.",
+      data: deletedScenario,
+    });
+  } catch (error) {
+    console.error("Error deleting scenario:", error);
+    return res.status(500).json({ message: "Internal Server Error." });
+  }
+};
+
+
 const createDecision = async (req, res) => {
   try {
     const { scenarioId } = req.params;  
@@ -188,4 +213,12 @@ const getScenario = async (req, res) => {
   }
 };
 
-module.exports = { createScenario, createDecision, createChoices, getScenariosByModule, updateScenario, getScenario };
+module.exports = { 
+  createScenario, 
+  createDecision, 
+  createChoices, 
+  getScenariosByModule, 
+  updateScenario, 
+  getScenario,
+  deleteScenario 
+};
