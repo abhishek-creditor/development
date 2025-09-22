@@ -5,9 +5,11 @@ require("dotenv").config();
 const smtpConfig = {
   // host: process.env.EMAIL_SERVER_HOST,#
   service: "gmail",
+  port: 465,
+  secure: true,
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS, // App Password, not your Gmail password
+    pass: process.env.EMAIL_PASS,
   },
 };
 
@@ -22,11 +24,9 @@ const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {})
       text: emailBody,
     };
     if (Attachment) {
-      mailOptions.attachments = [Attachment];
+      // mailOptions.attachments = [Attachment];
     }
-    const data =  await transporter.sendMail(mailOptions);
-    console.log(`Data for email: ${data}`)
-    return data
+    return await transporter.sendMail(mailOptions);
   } catch (error) {
     console.log("Unable to trigger sending email" ,error);
     throw error;
