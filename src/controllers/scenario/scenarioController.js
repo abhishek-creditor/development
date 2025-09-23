@@ -84,24 +84,17 @@ const updateScenario = async (req, res) => {
 const deleteScenario = async (req, res) => {
   try {
     const { scenarioId } = req.params;
-
     if (!scenarioId) {
-      return res.status(400).json({ message: "Scenario ID is required." });
+      return errorResponse(req, res, 400, messages.SCENARIO_ID_REQUIRED);
     }
-
-    const deletedScenario = await scenarioDao.deleteScenario(scenarioId);
-
-    if (!deletedScenario) {
-      return res.status(404).json({ message: "Scenario not found." });
+    const deleted = await scenarioDao.deleteScenario(scenarioId);
+    if (!deleted) {
+      return errorResponse(req, res, 404, "Scenario not found");
     }
-
-    return res.status(200).json({
-      message: "Scenario deleted successfully.",
-      data: deletedScenario,
-    });
+    return successResponse(req, res, deleted, 200, messages.SCENARIO_DELETED);
   } catch (error) {
     console.error("Error deleting scenario:", error);
-    return res.status(500).json({ message: "Internal Server Error." });
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
 
@@ -213,6 +206,57 @@ const getScenario = async (req, res) => {
   }
 };
 
+
+
+
+
+
+
+const startScenarioAttempt = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { scenarioId } = req.params;
+
+    const data = await scenarioDao.startOrResumeScenarioAttempt(userId, scenarioId);
+
+    if (!data) {
+      return errorResponse(
+        req,
+        res,
+        403,
+        messages.MAX_ATTEMPTS_REACHED_OR_SCENARIO_NOT_FOUND
+      );
+    }
+
+    return successResponse(req, res, data, 200, messages.SCENARIO_ATTEMPT_STARTED);
+  } catch (error) {
+    console.error("Error starting/resuming scenario:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+
+
+const submitScenarioResponse = async (req, res) => {
+  try {
+    const { attemptId, choiceId } = req.body;
+
+    if (!attemptId || !choiceId) {
+      return errorResponse(req, res, 400, messages.MISSING_REQUIRED_FIELDS);
+    }
+    const result = await scenarioDao.submitResponseAndCalculateScore(attemptId, choiceId);
+
+    if (!result) {
+      return errorResponse(req, res, 404, messages.ATTEMPT_OR_CHOICE_NOT_FOUND);
+    }
+    return successResponse(req, res, result, 200, messages.RESPONSE_SUBMITTED_AND_SCORE_UPDATED);
+  } catch (error) {
+    console.error('Error submitting scenario response:', error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+
 module.exports = { 
   createScenario, 
   createDecision, 
@@ -220,5 +264,7 @@ module.exports = {
   getScenariosByModule, 
   updateScenario, 
   getScenario,
-  deleteScenario 
+  deleteScenario,
+  startScenarioAttempt,
+  submitScenarioResponse 
 };
