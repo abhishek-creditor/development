@@ -69,6 +69,8 @@ model users {
   user_roles             user_roles[]
   poll_votes             poll_votes[]
   scenario_attempts      scenario_attempts[]
+  sent_group_invitations     group_invitations[] @relation("GroupInvitesInviter")
+  received_group_invitations group_invitations[] @relation("GroupInvitesInvitee")
 
   @@index([email])
   @@index([last_login])
@@ -636,6 +638,8 @@ model groups {
   post        group_post[]
   course      courses?        @relation(fields: [course_id], references: [id])
   resources   resource[]
+  invitations group_invitations[]
+
 }
 
 model group_member {
@@ -1205,6 +1209,25 @@ model scenario_responses {
   @@index([choice_id])
 }
 
+model group_invitations {
+  id           String            @id @default(cuid())
+  group_id     String
+  inviter_id   String
+  invitee_id   String
+  token        String            @unique
+  status       InvitationStatus  @default(PENDING)
+  expires_at   DateTime?
+  createdAt    DateTime          @default(now())
+
+  group        groups            @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  inviter      users             @relation("GroupInvitesInviter", fields: [inviter_id], references: [id], onDelete: Cascade)
+  invitee      users             @relation("GroupInvitesInvitee", fields: [invitee_id], references: [id], onDelete: Cascade)
+
+  @@index([group_id])
+  @@index([invitee_id, status])
+}
+
+
 
 enum auth_provider_enum {
   local
@@ -1438,6 +1461,7 @@ enum CatalogCategory {
 enum GroupType {
   UNIVERSAL
   COURSE
+  PRIVATE
 }
 
 enum FileType {
@@ -1479,4 +1503,11 @@ enum NextAction {
 enum AttemptStatus {
   IN_PROGRESS
   COMPLETED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
 }
