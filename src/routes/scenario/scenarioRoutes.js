@@ -15,6 +15,11 @@ router.get("/:scenarioId/getspecificscenario", scenarioController.getScenario);
 
 router.post("/:scenarioId/start", scenarioController.startScenarioAttempt);
 router.post('/submit-response', scenarioController.submitScenarioResponse);
+router.get('/:scenarioId/attempts', scenarioController.getScenarioUserAttempts);
+router.get("/:scenarioId/score", scenarioController.getScenarioScore);
+router.get("/:scenarioId/remaining-attempts", scenarioController.getRemainingScenarioAttempts);
+
+
 
 
 

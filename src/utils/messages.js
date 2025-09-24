@@ -225,6 +225,9 @@ module.exports = {
 
   SCENARIO_ATTEMPT_STARTED: "Scenario attempt started / resumed successfully",
   SCENARIO_DELETED: "Scenario deleted successfully",
+  SCORES_FETCHED_SUCCESSFULLY: "All users’ scenario attempt scores fetched successfully",
+  SCENARIO_ATTEMPTS_FETCHED: "Scenario attempts fetched successfully",
+
   POLL_CREATED_SUCCESSFULLY: "Poll created successfully.",
   FAILED_TO_CREATE_POLL: "Failed to create poll.",
   POLL_NOT_FOUND: "Poll not found.",
@@ -461,6 +464,7 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   
   MAX_ATTEMPTS_REACHED_OR_SCENARIO_NOT_FOUND: "Maximum attempts reached or scenario not found",
   SCENARIO_ID_REQUIRED: "Scenario ID is required",
+  SCENARIO_NOT_FOUND: "Scenario not found",
   
   // Validation messages
 

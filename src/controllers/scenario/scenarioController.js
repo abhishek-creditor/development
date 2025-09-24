@@ -257,6 +257,94 @@ const submitScenarioResponse = async (req, res) => {
 };
 
 
+
+const getScenarioUserAttempts = async (req, res) => {
+  try {
+    const { scenarioId } = req.params;
+    if (!scenarioId) {
+      return errorResponse(req, res, 400, 'scenarioId is required');
+    }
+
+    const attempts = await scenarioDao.getScenarioAttemptsByScenarioId(scenarioId);
+    
+    // Group attempts by user
+    const grouped = {};
+    attempts.forEach((a) => {
+      const userId = a.user_id;
+      if (!grouped[userId]) {
+        grouped[userId] = {
+          userId,
+          name: `${(a.user.first_name || a.user.firstName || '').trim()} ${(a.user.last_name || a.user.lastName || '').trim()}`.trim(),
+          email: a.user.email || null,
+          totalAttempts: 0,
+          attempts: []
+        };
+      }
+
+      grouped[userId].totalAttempts += 1;
+      grouped[userId].attempts.push({
+        attemptId: a.id,
+        attemptNo: a.attempt_no,
+        score: a.score,
+        status: a.status,
+        completedAt: a.completed_at
+      });
+    });
+
+    return successResponse(req, res, Object.values(grouped), 200, messages.SCENARIO_ATTEMPTS_FETCHED || 'Scenario attempts fetched');
+  } catch (error) {
+    console.error('Error fetching scenario user attempts:', error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+const getScenarioScore = async (req, res) => {
+  try {
+    const { scenarioId } = req.params;  
+    const userId = req.user.id;          
+
+    const result = await scenarioDao.getScenarioScore(userId, scenarioId);
+
+    if (!result) {
+      return errorResponse(req, res, 404, messages.ATTEMPT_NOT_FOUND);
+    }
+
+    return successResponse(req, res, result, 200, messages.SCORES_FETCHED_SUCCESSFULLY);
+  } catch (error) {
+    console.error("Error fetching scenario score:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+
+
+const getRemainingScenarioAttempts = async (req, res) => {
+  try {
+    const userId = req.user.id;          
+    const { scenarioId } = req.params;  
+    const scenario = await scenarioDao.getScenarioMaxAttempts(scenarioId);
+    if (!scenario) {
+      return errorResponse(req, res, 404, messages.SCENARIO_NOT_FOUND);
+    }
+    const attempted = await scenarioDao.getUserScenarioAttemptCount(userId, scenarioId);
+
+    const maxAttempts = scenario.max_attempts || 1;
+    const remaining = Math.max(0, maxAttempts - attempted);
+
+    return successResponse(
+      req,
+      res,
+      { scenarioId, maxAttempts, attempted, remainingAttempts: remaining },
+      200,
+      messages.REMAINING_ATTEMPTS_FETCHED
+    );
+  } catch (error) {
+    console.error("Error fetching remaining scenario attempts:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+
 module.exports = { 
   createScenario, 
   createDecision, 
@@ -266,5 +354,8 @@ module.exports = {
   getScenario,
   deleteScenario,
   startScenarioAttempt,
-  submitScenarioResponse 
+  submitScenarioResponse,
+  getScenarioUserAttempts,
+  getScenarioScore,
+  getRemainingScenarioAttempts
 };

@@ -322,6 +322,68 @@ const submitResponseAndCalculateScore = async (attemptId, choiceId) => {
 };
 
 
+const getScenarioAttemptsByScenarioId = async (scenarioId) => {
+  return await prisma.scenario_attempts.findMany({
+    where: { scenario_id: scenarioId },
+    select: {
+      id: true,
+      attempt_no: true,
+      score: true,
+      completed_at: true,
+      user_id: true,
+      user: {
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          email: true,
+        }
+      },
+      _count: {
+        select: { responses: true }
+      }
+    },
+    orderBy: { attempt_no: 'asc' }
+  });
+};
+
+
+const getScenarioScore = async (userId, scenarioId) => {
+  const attempt = await prisma.scenario_attempts.findFirst({
+    where: {
+      user_id: userId,
+      scenario_id: scenarioId,
+    },
+    orderBy: { started_at: "desc" },
+    select: { score: true }
+  });
+
+  if (!attempt) return null;
+
+  return { score: attempt.score ?? 0 };
+};
+
+
+
+const getScenarioMaxAttempts = async (scenarioId) => {
+  return await prisma.scenarios.findUnique({
+    where: { id: scenarioId },
+    select: { max_attempts: true }
+  });
+};
+
+
+const getUserScenarioAttemptCount = async (userId, scenarioId) => {
+  return await prisma.scenario_attempts.count({
+    where: {
+      user_id: userId,
+      scenario_id: scenarioId,
+      status: "COMPLETED"   
+    },
+  });
+};
+
+
 module.exports = { 
   createScenario, 
   createDecision,
@@ -331,5 +393,10 @@ module.exports = {
   updateScenario, 
   getScenario,
   startOrResumeScenarioAttempt,
-  submitResponseAndCalculateScore 
+  submitResponseAndCalculateScore,
+  getScenarioAttemptsByScenarioId,
+  getScenarioScore,
+  getScenarioMaxAttempts,
+  getUserScenarioAttemptCount
+  
 };
