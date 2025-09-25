@@ -9,6 +9,9 @@ router.delete("/me", verifyToken, ctrl.deleteMyPrivateGroup);
 
 router.get("/all", verifyToken, ctrl.getAllPrivateGroups);
 
+// List PRIVATE groups where the logged-in user is a member
+router.get("/member-of", verifyToken, ctrl.getMyMemberPrivateGroups);
+
 // Edit private group (group admin or system admin)
 router.patch("/:groupId", verifyToken, mediaUploadMiddleware, ctrl.updatePrivateGroup);
 

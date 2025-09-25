@@ -130,6 +130,32 @@ exports.getAllPrivateGroups = async (req, res) => {
 	}
 };
 
+// Get PRIVATE groups where current user is a member
+exports.getMyMemberPrivateGroups = async (req, res) => {
+	try {
+		const userId = req.user.id;
+		const groups = await prisma.groups.findMany({
+			where: {
+				group_type: 'PRIVATE',
+				members: { some: { user_id: userId } }
+			},
+			select: {
+				id: true,
+				name: true,
+				description: true,
+				thumbnail: true,
+				createdAt: true,
+				created_by: true,
+				members: { where: { user_id: userId }, select: { role: true } }
+			},
+			orderBy: { createdAt: 'desc' }
+		});
+		return successResponse(req, res, groups, 200, 'Private groups (member-of) fetched');
+	} catch (e) {
+		return errorResponse(req, res, 500, 'Failed to fetch private groups (member-of)');
+	}
+};
+
 // Update private group details (name, description, thumbnail)
 exports.updatePrivateGroup = async (req, res) => {
 	try {
