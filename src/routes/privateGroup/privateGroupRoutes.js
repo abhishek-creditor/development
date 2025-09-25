@@ -1,0 +1,29 @@
+const router = require("express").Router();
+const ctrl = require("../../controllers/privategroup/privateGroupController");
+const { verifyToken } = require("../../middleware/authMiddleware");
+const { mediaUploadMiddleware } = require("../../middleware/mediaUploadMiddleware");
+
+router.post("/", verifyToken, mediaUploadMiddleware, ctrl.createPrivateGroup);
+router.get("/me", verifyToken, ctrl.getMyPrivateGroup);
+router.delete("/me", verifyToken, ctrl.deleteMyPrivateGroup);
+
+router.get("/all", verifyToken, ctrl.getAllPrivateGroups);
+
+router.get("/:groupId/members", verifyToken, ctrl.getMembers);
+router.post("/:groupId/leave", verifyToken, ctrl.leaveGroup);
+
+router.post("/:groupId/invitations", verifyToken, ctrl.inviteMembers);
+router.get("/invitations/:token", ctrl.getInvitationByToken);
+router.post("/invitations/:token/accept", verifyToken, ctrl.acceptInvitation);
+router.post("/invitations/:token/reject", verifyToken, ctrl.rejectInvitation);
+
+router.post("/:groupId/messages", verifyToken, mediaUploadMiddleware, ctrl.sendMessage);
+router.get("/:groupId/messages", verifyToken, ctrl.getMessages);
+
+router.post("/:groupId/polls", verifyToken, ctrl.createPoll);
+router.get("/:groupId/polls/:pollId", verifyToken, ctrl.getPoll);
+router.post("/:groupId/polls/:pollId/vote", verifyToken, ctrl.votePoll);
+router.post("/:groupId/polls/:pollId/pin", verifyToken, ctrl.pinPoll);
+router.get("/:groupId/polls/pinned", verifyToken, ctrl.getPinnedPolls);
+
+module.exports = router;

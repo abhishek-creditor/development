@@ -54,6 +54,7 @@ const privateChatRoutes = require('./routes/message/privateChatRoutes.js');
 
 //group routes
 const groupRoutes = require("./routes/group/groupRoutes");
+const privateGroupRoutes = require('./routes/privateGroup/privateGroupRoutes');
 
 const server = http.createServer(app);
 const io = socketIo(server, {
@@ -165,6 +166,7 @@ app.set('io', io);
 
 //group routes
 app.use("/groups", groupRoutes);
+app.use('/api/private-groups', privateGroupRoutes);
 
 
 

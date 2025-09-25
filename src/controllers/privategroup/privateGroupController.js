@@ -1,0 +1,412 @@
+const prisma = require('../../config/prismaClient');
+const dao = require('../../dao/privategroup/privateGroupDao');
+const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const messages = require('../../utils/messages');
+const { s3 } = require('../../utils/s3Utils');
+const crypto = require('crypto');
+
+const getSocketInstance = (req) => req.app.get('io');
+
+// Roles helpers (DB + token fallbacks)
+const getUserRoles = async (userId, req) => {
+	const rows = await prisma.user_roles.findMany({
+		where: { user_id: userId },
+		select: { role: true }
+	});
+	const dbRoles = rows.map(r => String(r.role).toLowerCase());
+
+	const tokenRoles = [];
+	if (req.user?.role) tokenRoles.push(String(req.user.role).toLowerCase());
+	if (Array.isArray(req.user?.roles)) {
+		tokenRoles.push(...req.user.roles.map(r => String(r).toLowerCase()));
+	}
+	return new Set([...dbRoles, ...tokenRoles]);
+};
+
+// Allow if: has 'user' OR no roles at all. Block only if explicitly admin or instructor without 'user'.
+const canCreatePrivateGroup = async (userId, req) => {
+  const roles = await getUserRoles(userId, req);
+
+  if (roles.size === 0) return true; // no role → allow
+  if (roles.has('user'))
+    return true; // any role → allow
+
+  return false;
+};
+
+
+// Admin bypass (view/access)
+const isSystemAdmin = async (userId, req) => {
+	const roles = await getUserRoles(userId, req);
+	return roles.has('admin');
+};
+
+exports.createPrivateGroup = async (req, res) => {
+	try {
+		const userId = req.user.id;
+
+		if (!(await canCreatePrivateGroup(userId, req))) {
+			return errorResponse(req, res, 403, "Only standard users (role=user) can create private groups");
+		}
+
+		const existing = await dao.findUserPrivateGroup(userId);
+		if (existing) return errorResponse(req, res, 400, "You already have a private group. Delete it first.");
+
+		const { name, description, invited_user_ids } = req.body;
+		if (!name) return errorResponse(req, res, 400, messages.GROUP_NAME_REQUIRED);
+
+		let thumbnail = null;
+		if (req.file) {
+			const fileName = `${Date.now()}-${req.file.originalname}`;
+			const key = `group-thumbnails/${userId}/${fileName}`;
+			const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+			const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
+			const result = await s3.upload(params).promise();
+			thumbnail = result.Location;
+		} else if (req.body.thumbnail) {
+			thumbnail = req.body.thumbnail;
+		}
+
+		const group = await dao.createPrivateGroup({
+			name, description, created_by: userId, group_type: 'PRIVATE', thumbnail
+		});
+		await dao.addAdminMember(group.id, userId);
+
+		if (Array.isArray(invited_user_ids) && invited_user_ids.length) {
+			await dao.addMembers(group.id, invited_user_ids);
+			const io = getSocketInstance(req);
+			if (io) io.emit('privateGroupMembersAdded', { groupId: group.id, users: invited_user_ids });
+		}
+
+		const io = getSocketInstance(req);
+		if (io) io.emit('privateGroupCreated', { group });
+
+		return successResponse(req, res, group, 201, "Private group created successfully");
+	} catch (e) {
+		console.error("createPrivateGroup error:", e);
+		return errorResponse(req, res, 500, "Failed to create private group");
+	}
+};
+
+exports.getMyPrivateGroup = async (req, res) => {
+	try {
+		const group = await dao.findUserPrivateGroup(req.user.id);
+		return successResponse(req, res, group, 200, "Private group fetched");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to fetch private group");
+	}
+};
+
+exports.deleteMyPrivateGroup = async (req, res) => {
+	try {
+		const userId = req.user.id;
+		const group = await dao.findUserPrivateGroup(userId);
+		if (!group) return errorResponse(req, res, 404, "No private group found");
+
+		await dao.deleteGroup(group.id);
+
+		const io = getSocketInstance(req);
+		if (io) io.emit('privateGroupDeleted', { groupId: group.id, deletedBy: userId });
+
+		return successResponse(req, res, null, 200, "Private group deleted");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to delete private group");
+	}
+};
+
+exports.getAllPrivateGroups = async (req, res) => {
+	try {
+		if (!(await isSystemAdmin(req.user.id, req))) {
+			return errorResponse(req, res, 403, "Only admins can access all private groups");
+		}
+		const groups = await prisma.groups.findMany({
+			where: { group_type: 'PRIVATE' },
+			include: { members: true },
+			orderBy: { createdAt: 'desc' }
+		});
+		return successResponse(req, res, groups, 200, "All private groups fetched");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to fetch private groups");
+	}
+};
+
+exports.getMembers = async (req, res) => {
+	try {
+		const { groupId } = req.params;
+		const adminBypass = await isSystemAdmin(req.user.id, req);
+		const isMember = await dao.isUserMember(groupId, req.user.id);
+		if (!adminBypass && !isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+		const members = await dao.getMembers(groupId);
+		return successResponse(req, res, members, 200, messages.GROUP_MEMBERS_FETCHED_SUCCESSFULLY);
+	} catch (e) {
+		return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_GROUP_MEMBERS);
+	}
+};
+
+exports.leaveGroup = async (req, res) => {
+	try {
+		const { groupId } = req.params;
+		const group = await prisma.groups.findUnique({ where: { id: groupId } });
+		if (!group) return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
+		if (group.created_by === req.user.id) {
+			return errorResponse(req, res, 400, "Group creator cannot leave their private group");
+		}
+		const isMember = await dao.isUserMember(groupId, req.user.id);
+		if (!isMember) return errorResponse(req, res, 400, messages.NOT_MEMBER_OF_GROUP_TO_LEAVE);
+
+		await dao.removeMember(groupId, req.user.id);
+		const io = getSocketInstance(req);
+		if (io) io.to(`group_${groupId}`).emit('userLeftGroup', { userId: req.user.id, groupId });
+
+		return successResponse(req, res, null, 200, messages.LEFT_GROUP_SUCCESSFULLY);
+	} catch (e) {
+		return errorResponse(req, res, 500, messages.FAILED_TO_LEAVE_GROUP);
+	}
+};
+
+exports.inviteMembers = async (req, res) => {
+	try {
+		const { groupId } = req.params;
+		const { user_ids = [], expires_in_hours = 72 } = req.body;
+		if (!user_ids.length) return errorResponse(req, res, 400, "User IDs are required");
+
+		const group = await prisma.groups.findUnique({ where: { id: groupId } });
+		if (!group) return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
+		if (group.group_type !== 'PRIVATE') return errorResponse(req, res, 400, "Only for private groups");
+
+		const canInvite = (await dao.isUserAdmin(groupId, req.user.id)) || (await isSystemAdmin(req.user.id, req));
+		if (!canInvite) return errorResponse(req, res, 403, "Only group admins or system admins can invite");
+
+		const expires_at = new Date(Date.now() + expires_in_hours * 3600 * 1000);
+		const tokens = [];
+
+		for (const invitee_id of user_ids) {
+			const token = crypto.randomBytes(24).toString('hex');
+			await dao.createInvitation(groupId, req.user.id, invitee_id, token, expires_at);
+			tokens.push({ invitee_id, token });
+		}
+
+		const io = getSocketInstance(req);
+		if (io) io.emit('privateGroupInvitationSent', { groupId, invites: tokens });
+
+		return successResponse(req, res, tokens, 201, "Invitations created");
+	} catch (e) {
+		console.error("inviteMembers error:", e);
+		return errorResponse(req, res, 500, "Failed to create invitations");
+	}
+};
+
+exports.getInvitationByToken = async (req, res) => {
+	try {
+		const { token } = req.params;
+		const inv = await dao.getInvitationByToken(token);
+		if (!inv) return errorResponse(req, res, 404, "Invitation not found");
+		if (inv.status !== 'PENDING') return errorResponse(req, res, 400, `Invitation already ${inv.status.toLowerCase()}`);
+		if (inv.expires_at && inv.expires_at < new Date()) return errorResponse(req, res, 400, "Invitation expired");
+
+		return successResponse(req, res, {
+			group: { id: inv.group_id, name: inv.group.name },
+			invitee: inv.invitee,
+			inviter: inv.inviter,
+			status: inv.status
+		}, 200, "Invitation fetched");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to fetch invitation");
+	}
+};
+
+exports.acceptInvitation = async (req, res) => {
+	try {
+		const { token } = req.params;
+		const inv = await dao.getInvitationByToken(token);
+		if (!inv) return errorResponse(req, res, 404, "Invitation not found");
+		if (inv.invitee_id !== req.user.id) return errorResponse(req, res, 403, "This invitation is not for you");
+		if (inv.status !== 'PENDING') return errorResponse(req, res, 400, `Invitation already ${inv.status.toLowerCase()}`);
+		if (inv.expires_at && inv.expires_at < new Date()) return errorResponse(req, res, 400, "Invitation expired");
+
+		const alreadyMember = await dao.isUserMember(inv.group_id, req.user.id);
+		if (!alreadyMember) await dao.addMembers(inv.group_id, [req.user.id]);
+		await dao.updateInvitationStatus(inv.id, 'ACCEPTED');
+
+		const io = getSocketInstance(req);
+		if (io) io.to(`group_${inv.group_id}`).emit('privateGroupInvitationAccepted', { groupId: inv.group_id, userId: req.user.id });
+
+		return successResponse(req, res, null, 200, "Joined the group");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to accept invitation");
+	}
+};
+
+exports.rejectInvitation = async (req, res) => {
+	try {
+		const { token } = req.params;
+		const inv = await dao.getInvitationByToken(token);
+		if (!inv) return errorResponse(req, res, 404, "Invitation not found");
+		if (inv.invitee_id !== req.user.id) return errorResponse(req, res, 403, "This invitation is not for you");
+		if (inv.status !== 'PENDING') return errorResponse(req, res, 400, `Invitation already ${inv.status.toLowerCase()}`);
+
+		await dao.updateInvitationStatus(inv.id, 'REJECTED');
+
+		const io = getSocketInstance(req);
+		if (io) io.emit('privateGroupInvitationRejected', { groupId: inv.group_id, userId: req.user.id });
+
+		return successResponse(req, res, null, 200, "Invitation rejected");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to reject invitation");
+	}
+};
+
+exports.sendMessage = async (req, res) => {
+	try {
+		const { groupId } = req.params;
+		const userId = req.user.id;
+
+		const group = await prisma.groups.findUnique({ where: { id: groupId } });
+		if (!group) return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
+		if (group.group_type !== 'PRIVATE') return errorResponse(req, res, 400, "Only for private groups");
+
+		const adminBypass = await isSystemAdmin(userId, req);
+		const isMember = await dao.isUserMember(groupId, userId);
+		if (!adminBypass && !isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+		let content = req.body.content && String(req.body.content).trim();
+		let mimeType = null;
+		let messageType = 'TEXT';
+		if ((!content || !content.length) && !req.file) {
+			return errorResponse(req, res, 400, messages.CONTENT_OR_MEDIA_REQUIRED);
+		}
+
+		if (req.file) {
+			const fileName = `${Date.now()}-${req.file.originalname}`;
+			const key = `group-media/messages/${groupId}/${userId}/${fileName}`;
+			const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+			const result = await s3.upload({ Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype }).promise();
+			content = result.Location;
+			mimeType = req.file.mimetype;
+			if (mimeType.startsWith('image/')) messageType = 'IMAGE';
+			else if (mimeType.startsWith('video/')) messageType = 'VIDEO';
+			else if (mimeType.startsWith('audio/')) messageType = 'AUDIO';
+			else messageType = 'FILE';
+		}
+
+		const msg = await dao.createMessage({
+			group_id: groupId,
+			sender_id: userId,
+			content,
+			type: messageType,
+			mime_type: mimeType,
+			timeStamp: new Date()
+		});
+
+		const io = getSocketInstance(req);
+		if (io) io.to(`group_${groupId}`).emit('newGroupMessage', msg);
+
+		return successResponse(req, res, msg, 201, messages.MESSAGE_SENT_SUCCESSFULLY);
+	} catch (e) {
+		return errorResponse(req, res, 500, messages.FAILED_TO_SEND_MESSAGE);
+	}
+};
+
+exports.getMessages = async (req, res) => {
+	try {
+		const { groupId } = req.params;
+		const userId = req.user.id;
+
+		const adminBypass = await isSystemAdmin(userId, req);
+		const isMember = await dao.isUserMember(groupId, userId);
+		if (!adminBypass && !isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+		const { page = 1, limit = 50 } = req.query;
+		const skip = (page - 1) * limit;
+
+		const msgs = await dao.getMessages(groupId, skip, parseInt(limit));
+		const total = await dao.countMessages(groupId);
+
+		return successResponse(req, res, {
+			messages: msgs.reverse(),
+			pagination: {
+				currentPage: parseInt(page),
+				totalPages: Math.ceil(total / limit),
+				totalMessages: total,
+				hasNext: page * limit < total,
+				hasPrev: page > 1
+			}
+		}, 200, messages.MESSAGES_FETCHED_SUCCESSFULLY);
+	} catch (e) {
+		return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_MESSAGES);
+	}
+};
+
+exports.createPoll = async (req, res) => {
+	try {
+		const { groupId } = req.params;
+		const userId = req.user.id;
+		const isMember = await dao.isUserMember(groupId, userId);
+		if (!isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+		const poll = await dao.createPoll({
+			group_id: groupId,
+			sender_id: userId,
+			poll_question: req.body.poll_question,
+			poll_expires_at: req.body.poll_expires_at,
+			poll_allow_multiple: req.body.poll_allow_multiple,
+			poll_is_anonymous: req.body.poll_is_anonymous,
+			options: req.body.options || []
+		});
+
+		const io = getSocketInstance(req);
+		if (io) io.to(`group_${groupId}`).emit('pollCreated', { poll });
+
+		return successResponse(req, res, poll, 201, messages.POLL_CREATED_SUCCESSFULLY);
+	} catch (e) {
+		return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_POLL);
+	}
+};
+
+exports.getPoll = async (req, res) => {
+	try {
+		const poll = await dao.getPollById(req.params.pollId);
+		if (!poll) return errorResponse(req, res, 404, "Poll not found");
+		const isMember = await dao.isUserMember(poll.group_id, req.user.id);
+		if (!isMember) return errorResponse(req, res, 403, "You are not a member of this group");
+		return successResponse(req, res, poll, 200, "Poll fetched successfully");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to fetch poll");
+	}
+};
+
+exports.votePoll = async (req, res) => {
+	try {
+		const updated = await dao.votePoll({ message_id: req.params.pollId, option_id: req.body.option_id, user_id: req.user.id });
+		const io = getSocketInstance(req);
+		if (io) io.to(`group_${updated.group_id}`).emit('pollUpdated', { pollId: req.params.pollId, updated, voterId: req.user.id, option_id: req.body.option_id });
+		return successResponse(req, res, updated, 200, "Vote submitted successfully");
+	} catch (e) {
+		const status = e.status || 500;
+		return errorResponse(req, res, status, status === 500 ? "Failed to submit vote" : e.message);
+	}
+};
+
+exports.pinPoll = async (req, res) => {
+	try {
+		const updated = await dao.pinPoll(req.params.pollId, req.user.id);
+		const io = getSocketInstance(req);
+		if (io) io.to(`group_${updated.group_id}`).emit('pollPinned', { pollId: req.params.pollId, isPinned: updated.is_pinned, poll: updated, pinnedBy: { id: req.user.id, first_name: req.user.first_name, last_name: req.user.last_name } });
+		return successResponse(req, res, updated, 200, updated.is_pinned ? "Poll pinned successfully" : "Poll unpinned successfully");
+	} catch (e) {
+		const status = e.status || 500;
+		return errorResponse(req, res, status, status === 500 ? "Failed to pin/unpin poll" : e.message);
+	}
+};
+
+exports.getPinnedPolls = async (req, res) => {
+	try {
+		const isMember = await dao.isUserMember(req.params.groupId, req.user.id);
+		if (!isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+		const polls = await dao.getPinnedPolls(req.params.groupId);
+		return successResponse(req, res, polls, 200, "Pinned polls fetched successfully");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to fetch pinned polls");
+	}
+};
