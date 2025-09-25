@@ -9,6 +9,12 @@ router.delete("/me", verifyToken, ctrl.deleteMyPrivateGroup);
 
 router.get("/all", verifyToken, ctrl.getAllPrivateGroups);
 
+// Edit private group (group admin or system admin)
+router.patch("/:groupId", verifyToken, mediaUploadMiddleware, ctrl.updatePrivateGroup);
+
+// Admin: delete any private group
+router.delete("/:groupId", verifyToken, ctrl.adminDeleteGroup);
+
 router.get("/:groupId/members", verifyToken, ctrl.getMembers);
 router.post("/:groupId/leave", verifyToken, ctrl.leaveGroup);
 

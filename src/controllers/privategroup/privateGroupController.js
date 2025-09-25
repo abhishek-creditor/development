@@ -130,6 +130,56 @@ exports.getAllPrivateGroups = async (req, res) => {
 	}
 };
 
+// Update private group details (name, description, thumbnail)
+exports.updatePrivateGroup = async (req, res) => {
+	try {
+		const { groupId } = req.params;
+		const userId = req.user.id;
+
+		const group = await prisma.groups.findUnique({ where: { id: groupId } });
+		if (!group) return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
+		if (group.group_type !== 'PRIVATE') return errorResponse(req, res, 400, 'Only private groups can be updated here');
+
+		const isGroupAdmin = await dao.isUserAdmin(groupId, userId);
+		const adminBypass = await isSystemAdmin(userId, req);
+		if (!isGroupAdmin && !adminBypass) {
+			return errorResponse(req, res, 403, 'Only group admins or system admins can edit the group');
+		}
+
+		const updates = {};
+		if (typeof req.body.name === 'string' && req.body.name.trim().length) {
+			updates.name = req.body.name.trim();
+		}
+		if (typeof req.body.description === 'string') {
+			updates.description = req.body.description;
+		}
+
+		// Handle thumbnail from file or direct URL
+		if (req.file) {
+			const fileName = `${Date.now()}-${req.file.originalname}`;
+			const key = `group-thumbnails/${group.created_by}/${fileName}`;
+			const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+			const result = await s3.upload({ Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype }).promise();
+			updates.thumbnail = result.Location;
+		} else if (req.body.thumbnail && typeof req.body.thumbnail === 'string') {
+			updates.thumbnail = req.body.thumbnail;
+		}
+
+		if (Object.keys(updates).length === 0) {
+			return successResponse(req, res, group, 200, 'No changes provided');
+		}
+
+		const updated = await prisma.groups.update({ where: { id: groupId }, data: updates });
+
+		const io = getSocketInstance(req);
+		if (io) io.emit('privateGroupUpdated', { groupId, updates, updatedBy: userId });
+
+		return successResponse(req, res, updated, 200, 'Private group updated successfully');
+	} catch (e) {
+		return errorResponse(req, res, 500, 'Failed to update private group');
+	}
+};
+
 exports.getMembers = async (req, res) => {
 	try {
 		const { groupId } = req.params;
@@ -408,5 +458,32 @@ exports.getPinnedPolls = async (req, res) => {
 		return successResponse(req, res, polls, 200, "Pinned polls fetched successfully");
 	} catch (e) {
 		return errorResponse(req, res, 500, "Failed to fetch pinned polls");
+	}
+};
+
+// Admin: delete any private group by id
+exports.adminDeleteGroup = async (req, res) => {
+	try {
+		const userId = req.user.id;
+		const { groupId } = req.params;
+
+		if (!(await isSystemAdmin(userId, req))) {
+			return errorResponse(req, res, 403, "Only admins can delete private groups");
+		}
+
+		const group = await prisma.groups.findUnique({ where: { id: groupId } });
+		if (!group) return errorResponse(req, res, 404, messages.GROUP_NOT_FOUND);
+		if (group.group_type !== 'PRIVATE') {
+			return errorResponse(req, res, 400, "Only private groups can be deleted via this endpoint");
+		}
+
+		await dao.deleteGroup(groupId);
+
+		const io = getSocketInstance(req);
+		if (io) io.emit('privateGroupDeleted', { groupId, deletedBy: userId, isAdminAction: true });
+
+		return successResponse(req, res, null, 200, "Private group deleted by admin");
+	} catch (e) {
+		return errorResponse(req, res, 500, "Failed to delete private group");
 	}
 };
