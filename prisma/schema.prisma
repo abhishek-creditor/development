@@ -9,6 +9,7 @@ datasource db {
 
 model users {
   id                    String                      @id @default(uuid())
+  organization_id       String?
   first_name            String                      @db.VarChar(100)
   last_name             String                      @default("") @db.VarChar(100)
   email                 String                      @unique @db.VarChar(255)
@@ -30,6 +31,7 @@ model users {
   timezone              String                      @default("America/Los_Angeles") @db.VarChar(100)
   social_handles        Json?                       @db.Json
   total_credits         Int                         @default(0)
+  organizations         organizations?              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   activity_log          activity_log[]
   assignment_submission assignment_submission[]
   certificates          certificates[]
@@ -122,17 +124,19 @@ model order_items {
 }
 
 model payments {
-  id               String        @id @default(uuid())
+  id               String            @id @default(uuid())
+  organization_id  String?
   order_id         String
-  amount           Decimal       @db.Decimal(10, 2)
+  amount           Decimal           @db.Decimal(10, 2)
   status           PaymentStatus
-  transaction_id   String?       @db.VarChar(100)
-  payment_method   String?       @db.VarChar(50)
+  transaction_id   String?           @db.VarChar(100)
+  payment_method   String?           @db.VarChar(50)
   payment_url      String?
   gateway_response Json?
-  created_at       DateTime      @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime      @default(now()) @db.Timestamptz(6)
-  order            orders        @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  created_at       DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime          @default(now()) @db.Timestamptz(6)
+  order            orders            @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  organizations    organizations?    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 
   @@index([order_id])
   @@index([transaction_id])
@@ -163,6 +167,7 @@ model course_admins {
 
 model catalogs {
   id                  String                @id @default(uuid())
+  organization_id     String?
   name                String                @unique @db.VarChar(100)
   description         String?
   thumbnail           String?               @db.VarChar(300)
@@ -173,6 +178,9 @@ model catalogs {
   category            CatalogCategory       @default(STARTER)
   order               Int?
   price               Decimal               @default(0.00) @db.Decimal(10, 2)
+
+  organizations       organizations?        @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
   catalog_courses     catalog_courses[]
   order_items         order_items[]
   user_catalog_access user_catalog_access[]
@@ -228,6 +236,7 @@ model user_course_access {
 
 model courses {
   id                   String                 @id @default(uuid())
+  organization_id      String?
   title                String                 @db.VarChar(150)
   description          String?
   learning_objectives  String[]
@@ -254,6 +263,7 @@ model courses {
   course_instructors   course_instructors[]
   reviews              course_reviews[]
   instructor           users?                 @relation(fields: [instructor_id], references: [id], onUpdate: NoAction)
+  organizations        organizations?         @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   event                event[]
   groups               groups[]
   modules              modules[]
@@ -521,19 +531,21 @@ model course_reviews {
 }
 
 model notifications {
-  id           String    @id @default(uuid())
-  user_id      String
-  type         String
-  title        String    @db.VarChar(150)
-  message      String    @db.VarChar(500)
-  read         Boolean   @default(false)
-  created_at   DateTime  @default(now()) @db.Timestamptz(6)
-  updated_at   DateTime  @updatedAt @db.Timestamptz(6)
-  related_id   String?
-  related_type String?
-  email_sent   Boolean   @default(false)
-  deleted_at   DateTime? @db.Timestamptz(6)
-  user         users     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id                        String            @id @default(uuid())
+  organization_id           String?  
+  user_id                   String
+  type                      String
+  title                     String            @db.VarChar(150)
+  message                   String            @db.VarChar(500)
+  read                      Boolean           @default(false)
+  created_at                DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime          @updatedAt @db.Timestamptz(6)
+  related_id                String?
+  related_type              String?
+  email_sent                Boolean           @default(false)
+  deleted_at                DateTime?         @db.Timestamptz(6)
+  user                      users             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  organizations             organizations?    @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([type])
@@ -617,22 +629,24 @@ model assignment_questions {
 }
 
 model groups {
-  id          String          @id @default(cuid())
-  name        String
-  description String?
-  thumbnail   String?         @db.VarChar(300)
-  created_by  String
-  createdAt   DateTime        @default(now())
-  createdBy   String?         @db.VarChar(150)
-  updatedBy   String?         @db.VarChar(150)
-  course_id   String?
-  group_type  GroupType       @default(UNIVERSAL)
-  events      event[]
-  members     group_member[]
-  messages    group_message[]
-  post        group_post[]
-  course      courses?        @relation(fields: [course_id], references: [id])
-  resources   resource[]
+  id                      String             @id @default(cuid())
+  organization_id         String?
+  name                    String
+  description             String?
+  thumbnail               String?             @db.VarChar(300)
+  created_by              String
+  createdAt               DateTime            @default(now())
+  createdBy               String?             @db.VarChar(150)
+  updatedBy               String?             @db.VarChar(150)
+  course_id               String?
+  group_type              GroupType           @default(UNIVERSAL)
+  events                  event[]
+  members                 group_member[]
+  messages                group_message[]
+  post                    group_post[]
+  course                  courses?            @relation(fields: [course_id], references: [id])
+  organizations           organizations?      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  resources               resource[]
 }
 
 model group_member {
@@ -776,6 +790,7 @@ model engagement {
 
 model event {
   id                   String                 @id @default(cuid())
+  organization_id      String?
   title                String
   description          String?
   startTime            DateTime
@@ -791,6 +806,7 @@ model event {
   course               courses?               @relation(fields: [course_id], references: [id])
   creator              users                  @relation("EventCreator", fields: [creatorId], references: [id])
   group                groups?                @relation(fields: [groupId], references: [id])
+  organizations        organizations?         @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   participants         event_participant[]
   recurrenceExceptions recurrence_exception[]
   recurrenceRule       recurrence_rule?
@@ -870,18 +886,20 @@ model essay_submissions {
 }
 
 model support_ticket {
-  id          String         @id @default(uuid())
-  student_id  String
-  category    TicketCategory
-  priority    TicketPriority
-  subject     String
-  description String
-  attachments String?
-  status      TicketStatus   @default(PENDING)
-  created_at  DateTime       @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime       @updatedAt @db.Timestamptz(6)
-  student     users          @relation(fields: [student_id], references: [id], onDelete: Cascade)
-  replies     ticket_reply[]
+  id                       String               @id @default(uuid())
+  organization_id          String?
+  student_id               String
+  category                 TicketCategory
+  priority                 TicketPriority
+  subject                  String
+  description              String
+  attachments              String?
+  status                   TicketStatus         @default(PENDING)
+  created_at               DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime             @updatedAt @db.Timestamptz(6)
+  student                  users                @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  organizations            organizations?       @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  replies                  ticket_reply[]
 
   @@index([student_id])
   @@index([status])
@@ -1006,37 +1024,30 @@ model refresh_token {
 }
 
 model assets {
-  id          String         @id @default(uuid())
-  title       String
-  description String?
-  category_id String
-  uploaded_by String?
-  url         String
-  file_size   Int?
-  created_at  DateTime       @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime       @updatedAt @db.Timestamptz(6)
-  file_type   FileType
-  category    asset_category @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  id                  String           @id @default(uuid())
+  title               String
+  organization_id     String?
+  description         String?
+  category_id         String
+  uploaded_by         String?
+  url                 String
+  file_size           Int?
+  created_at          DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime         @updatedAt @db.Timestamptz(6)
+  file_type           FileType
+  category            asset_category   @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  organizations       organizations?   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 }
 
-model organizations {
-  id          String           @id @default(uuid())
-  name        String
-  description String?
-  created_by  String?
-  created_at  DateTime         @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime         @updatedAt @db.Timestamptz(6)
-  categories  asset_category[]
-}
 
 model asset_category {
-  id              String        @id @default(uuid())
-  name            String
-  created_by      String?
-  created_at      DateTime      @default(now()) @db.Timestamptz(6)
-  organization_id String
-  organization    organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade)
-  asset           assets[]
+  id                 String          @id @default(uuid())
+  name               String
+  created_by         String?
+  created_at         DateTime        @default(now()) @db.Timestamptz(6)
+  organization_id    String?
+  organization       organizations?  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  asset              assets[]
 }
 
 model user_module_access {
@@ -1061,6 +1072,7 @@ model user_module_access {
 
 model subscriptions {
   id                     String             @id @default(uuid())
+  organization_id        String?
   user_id                String
   order_id               String?            @unique
   status                 SubscriptionStatus @default(ACTIVE)
@@ -1071,7 +1083,7 @@ model subscriptions {
   stripe_subscription_id String?            @db.VarChar(200)
   order                  orders?            @relation(fields: [order_id], references: [id])
   user                   users              @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
+  organizations          organizations?     @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   @@index([user_id])
   @@index([status])
   @@index([order_id])
@@ -1112,6 +1124,36 @@ model poll_votes {
   user      users       @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@unique([message_id, user_id,option_id]) 
+}
+
+
+model organizations {
+  id                String    @id @default(uuid())
+  name              String
+  description       String?
+  logo_url          String?   @db.VarChar(300)
+  monthly_price     Decimal?  @db.Decimal(10,2)     
+  annual_price      Decimal?  @db.Decimal(10,2)
+  user_limit        Int?                             
+  storage_limit     BigInt?                          
+  credit            Int       @default(1000)
+  status            OrgStatus @default(ACTIVE)       
+  created_by        String?
+  created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime  @updatedAt @db.Timestamptz(6)
+
+  users             users[]
+  groups            groups[]
+  courses           courses[]
+  catalogs          catalogs[]
+  payments          payments[]
+  tickets           support_ticket[]
+  notifications     notifications[]
+  events            event[]
+  assets            assets[]
+  asset_categories  asset_category[]
+  subscriptions     subscriptions[]
+
 }
 
 
@@ -1373,4 +1415,10 @@ enum SubscriptionStatus {
   ACTIVE
   CANCELED
   EXPIRED
+}
+
+enum OrgStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
 }

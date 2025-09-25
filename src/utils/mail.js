@@ -11,7 +11,6 @@ const ses = new SESClient({
   }
 }) 
 
-// const transporter = nodemailer.createTransport(smtpConfig);
 
 const sendMail = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
