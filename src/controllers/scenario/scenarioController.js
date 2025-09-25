@@ -1,84 +1,53 @@
 const messages = require('../../utils/messages');
 const {successResponse, errorResponse} = require('../../utils/apiResponse');
 const scenarioDao = require('../../dao/scenario/scenarioDao');
+const {
+  scenarioSchema, scenarioUpdateSchema, scenarioIdParamSchema, 
+  decisionIdParamSchema, createDecisionsBodySchema, createChoicesBodySchema,
+  scenarioIdRequiredParamSchema}
+  = require('../../validator/scenarioValidate');
 
 
 const createScenario = async (req, res) => {
-  try {
-    const {
-      moduleId, 
-      title,
-      description,
-      max_attempts,
-      avatar_url,
-      background_url
-    } = req.body;
-
-    if (!title || !moduleId) { 
-      return res.status(400).json({
-        message: "Title and Module ID are required."
-      });
+    try {
+        const { error, value } = scenarioSchema.validate(req.body);
+        if (error) {
+            return errorResponse(req, res, 400, error.details[0].message);
+        }
+        const scenario = await scenarioDao.createScenario(value);
+        
+        return successResponse(req, res, scenario, 201, messages.SCENARIO_CREATED_SUCCESSFULLY);
+    } catch (error) {
+        console.error("Error creating scenario:", error);
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
     }
-
-    const scenario = await scenarioDao.createScenario({
-      moduleId, 
-      title,
-      description,
-      max_attempts,
-      avatar_url,
-      background_url,
-    });
-
-    return res.status(201).json({
-      message: "Scenario created successfully.",
-      data: scenario,
-    });
-  } catch (error) {
-    console.error("Error creating scenario:", error);
-    return res.status(500).json({
-      message: "Internal Server Error."
-    });
-  }
 };
+
+
 
 const updateScenario = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { 
-      moduleId, 
-      title, 
-      description, 
-      max_attempts, 
-      avatar_url, 
-      background_url 
-    } = req.body;
-
-    if (!id) {
-      return res.status(400).json({ message: "Scenario ID is required" });
+    try {
+        const paramResult = scenarioIdParamSchema.validate(req.params);
+        if (paramResult.error) {
+            return errorResponse(req, res, 400, paramResult.error.details[0].message);
+        }
+        const { id } = paramResult.value;
+        const { error, value } = scenarioUpdateSchema.validate(req.body);
+        if (error) {
+            return errorResponse(req, res, 400, error.details[0].message);
+        }
+        const updatedScenario = await scenarioDao.updateScenario(id, value);
+        
+        if (!updatedScenario) { 
+            return errorResponse(req, res, 404, messages.SCENARIO_NOT_FOUND);
+        }
+        return successResponse(req, res, updatedScenario, 200, messages.SCENARIO_UPDATED_SUCCESSFULLY);
+    } catch (error) {
+        console.error("Error updating scenario:", error);
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
     }
-
-    const updatedScenario = await scenarioDao.updateScenario(id, {
-      moduleId, 
-      title,
-      description,
-      max_attempts,
-      avatar_url,
-      background_url,
-    });
-
-    if (!updatedScenario) {
-      return res.status(404).json({ message: "Scenario not found" });
-    }
-
-    return res.status(200).json({
-      message: "Scenario updated successfully",
-      data: updatedScenario,
-    });
-  } catch (error) {
-    console.error("Error updating scenario:", error);
-    return res.status(500).json({ message: "Internal Server Error" });
-  }
 };
+
 
 
 const deleteScenario = async (req, res) => {
@@ -89,7 +58,7 @@ const deleteScenario = async (req, res) => {
     }
     const deleted = await scenarioDao.deleteScenario(scenarioId);
     if (!deleted) {
-      return errorResponse(req, res, 404, "Scenario not found");
+      return errorResponse(req, res, 404, messages.SCENARIO_NOT_FOUND);
     }
     return successResponse(req, res, deleted, 200, messages.SCENARIO_DELETED);
   } catch (error) {
@@ -100,60 +69,64 @@ const deleteScenario = async (req, res) => {
 
 
 const createDecision = async (req, res) => {
-  try {
-    const { scenarioId } = req.params;  
-    const { decisions } = req.body;
-
-    if (!decisions || !Array.isArray(decisions) || decisions.length === 0) {
-      return res.status(400).json({ message: "At least one decision is required" });
+    try {
+        const paramResult = scenarioIdRequiredParamSchema.validate(req.params);
+        if (paramResult.error) {
+            return errorResponse(req, res, 400, paramResult.error.details[0].message);
+        }
+        const { scenarioId } = paramResult.value;
+        const bodyResult = createDecisionsBodySchema.validate(req.body);
+        if (bodyResult.error) {
+            return errorResponse(req, res, 400, bodyResult.error.details[0].message);
+        }
+        const { decisions } = bodyResult.value;
+        
+        const newDecisions = await scenarioDao.createDecision(scenarioId, decisions);
+        
+        return res.status(201).json({
+            success: true,
+            message: "Decisions created successfully",
+            data: newDecisions,
+        });
+    } catch (error) {
+        console.error("Error creating decision(s):", error);
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
     }
-
-    const newDecisions = await scenarioDao.createDecision(scenarioId, decisions);
-
-    return res.status(201).json({
-      message: "Decisions created successfully",
-      data: newDecisions,
-    });
-  } catch (error) {
-    console.error("Error creating decision(s):", error);
-    return res.status(500).json({ message: "Internal Server Error" });
-  }
 };
+
+
 
 
 const createChoices = async (req, res) => {
-  try {
-    const { decisionId } = req.params;
-    const { choices } = req.body;
-
-    if (!choices || !Array.isArray(choices) || choices.length === 0) {
-      return res.status(400).json({ message: "At least one choice is required" });
-    }
-
-    for (const choice of choices) {
-      if (choice.nextDecisionId) {
-        const nextDecision = await prisma.scenario_decisions.findUnique({
-          where: { id: choice.nextDecisionId }
-        });
-        if (!nextDecision) {
-          return res.status(400).json({ message: `Invalid nextDecisionId: ${choice.nextDecisionId}` });
+    try {
+        const paramResult = decisionIdParamSchema.validate(req.params);
+        if (paramResult.error) {
+            return errorResponse(req, res, 400, paramResult.error.details[0].message);
         }
-      }
+        const { decisionId } = paramResult.value;
+        const bodyResult = createChoicesBodySchema.validate(req.body);
+        if (bodyResult.error) {
+            return errorResponse(req, res, 400, bodyResult.error.details[0].message);
+        }
+        const { choices } = bodyResult.value;
+        for (const choice of choices) {
+            if (choice.nextDecisionId) {
+                const nextDecision = await prisma.scenario_decisions.findUnique({
+                    where: { id: choice.nextDecisionId }
+                });
+                if (!nextDecision) {
+                    return errorResponse(req, res, 400, `Invalid nextDecisionId: ${choice.nextDecisionId}`);
+                }
+            }
+        }
+        
+        const newChoices = await scenarioDao.createChoices(decisionId, choices);
+        return successResponse(req, res, newChoices, 201, messages.CHOICES_CREATED_SUCCESSFULLY);
+    } catch (error) {
+        console.error("Error creating choices:", error);
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
     }
-
-    const newChoices = await scenarioDao.createChoices(decisionId, choices);
-
-    return res.status(201).json({
-      message: "Choices created successfully",
-      data: newChoices
-    });
-
-  } catch (error) {
-    console.error("Error creating choices:", error);
-    return res.status(500).json({ message: "Internal Server Error" });
-  }
 };
-
 
 
 const getScenariosByModule = async (req, res) => {
@@ -161,25 +134,18 @@ const getScenariosByModule = async (req, res) => {
     const { module_id } = req.params;
 
     if (!module_id) {
-      return res.status(400).json({ message: "Module ID is required." });
+      return errorResponse(req, res, 400, messages.MODULE_ID_REQUIRED);
     }
-
     const scenarios = await scenarioDao.getScenariosByModule(module_id);
-
     if (scenarios.length === 0) {
-      return res.status(404).json({ message: "No scenarios found for this module." });
+      return errorResponse(req, res, 404, messages.NO_SCENARIOS_FOUND_FOR_MODULE);
     }
-
-    return res.status(200).json({
-      message: "Scenarios fetched successfully.",
-      data: scenarios,
-    });
+    return successResponse(req, res, scenarios, 200, messages.SCORES_FETCHED_SUCCESSFULLY);
   } catch (error) {
     console.error("Error fetching scenarios by module:", error);
-    return res.status(500).json({ message: "Internal Server Error" });
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
-
 
 
 const getScenario = async (req, res) => {
@@ -187,29 +153,18 @@ const getScenario = async (req, res) => {
     const { scenarioId } = req.params;
 
     if (!scenarioId) {
-      return errorResponse(req, res, 400, "Scenario ID is required.");
+      return errorResponse(req, res, 400, messages.SCENARIO_ID_REQUIRED);
     }
-
     const scenario = await scenarioDao.getScenario(scenarioId);
-
     if (!scenario) {
-      return errorResponse(req, res, 404, "Scenario not found.");
+      return errorResponse(req, res, 404, messages.SCENARIO_NOT_FOUND);
     }
-
-    return res.status(200).json({
-      message: "Scenario fetched successfully.",
-      data: scenario,
-    });
+    return successResponse(req, res, scenario, 200, messages.SCORES_FETCHED_SUCCESSFULLY);
   } catch (error) {
     console.error("Error fetching scenario:", error);
-    return errorResponse(req, res, 500, "Internal Server Error.");
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
-
-
-
-
-
 
 
 const startScenarioAttempt = async (req, res) => {
@@ -218,7 +173,6 @@ const startScenarioAttempt = async (req, res) => {
     const { scenarioId } = req.params;
 
     const data = await scenarioDao.startOrResumeScenarioAttempt(userId, scenarioId);
-
     if (!data) {
       return errorResponse(
         req,
@@ -227,7 +181,6 @@ const startScenarioAttempt = async (req, res) => {
         messages.MAX_ATTEMPTS_REACHED_OR_SCENARIO_NOT_FOUND
       );
     }
-
     return successResponse(req, res, data, 200, messages.SCENARIO_ATTEMPT_STARTED);
   } catch (error) {
     console.error("Error starting/resuming scenario:", error);
@@ -245,7 +198,6 @@ const submitScenarioResponse = async (req, res) => {
       return errorResponse(req, res, 400, messages.MISSING_REQUIRED_FIELDS);
     }
     const result = await scenarioDao.submitResponseAndCalculateScore(attemptId, choiceId);
-
     if (!result) {
       return errorResponse(req, res, 404, messages.ATTEMPT_OR_CHOICE_NOT_FOUND);
     }
@@ -257,14 +209,12 @@ const submitScenarioResponse = async (req, res) => {
 };
 
 
-
 const getScenarioUserAttempts = async (req, res) => {
   try {
     const { scenarioId } = req.params;
     if (!scenarioId) {
-      return errorResponse(req, res, 400, 'scenarioId is required');
+      return errorResponse(req, res, 400, messages.SCENARIO_ID_REQUIRED);
     }
-
     const attempts = await scenarioDao.getScenarioAttemptsByScenarioId(scenarioId);
     
     // Group attempts by user
@@ -298,24 +248,22 @@ const getScenarioUserAttempts = async (req, res) => {
   }
 };
 
+
 const getScenarioScore = async (req, res) => {
   try {
     const { scenarioId } = req.params;  
     const userId = req.user.id;          
 
     const result = await scenarioDao.getScenarioScore(userId, scenarioId);
-
     if (!result) {
       return errorResponse(req, res, 404, messages.ATTEMPT_NOT_FOUND);
     }
-
     return successResponse(req, res, result, 200, messages.SCORES_FETCHED_SUCCESSFULLY);
   } catch (error) {
     console.error("Error fetching scenario score:", error);
     return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
   }
 };
-
 
 
 const getRemainingScenarioAttempts = async (req, res) => {
@@ -330,7 +278,6 @@ const getRemainingScenarioAttempts = async (req, res) => {
 
     const maxAttempts = scenario.max_attempts || 1;
     const remaining = Math.max(0, maxAttempts - attempted);
-
     return successResponse(
       req,
       res,

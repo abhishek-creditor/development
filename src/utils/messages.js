@@ -227,6 +227,10 @@ module.exports = {
   SCENARIO_DELETED: "Scenario deleted successfully",
   SCORES_FETCHED_SUCCESSFULLY: "All users’ scenario attempt scores fetched successfully",
   SCENARIO_ATTEMPTS_FETCHED: "Scenario attempts fetched successfully",
+  SCENARIO_CREATED_SUCCESSFULLY: "Scenario created successfully",
+  SCENARIO_UPDATED_SUCCESSFULLY: "Scenario updated successfully",
+  RESPONSE_SUBMITTED_AND_SCORE_UPDATED: "Response submitted and score updated successfully",
+  CHOICES_CREATED_SUCCESSFULLY: "Choices created successfully",
 
   POLL_CREATED_SUCCESSFULLY: "Poll created successfully.",
   FAILED_TO_CREATE_POLL: "Failed to create poll.",
@@ -463,9 +467,11 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   STRIPE_NOT_CREATING_CHECKOUT:"Unable to create subscription session",
   
   MAX_ATTEMPTS_REACHED_OR_SCENARIO_NOT_FOUND: "Maximum attempts reached or scenario not found",
-  SCENARIO_ID_REQUIRED: "Scenario ID is required",
   SCENARIO_NOT_FOUND: "Scenario not found",
-  
+  MODULE_ID_REQUIRED: "Module ID is required",
+  NO_SCENARIOS_FOUND_FOR_MODULE: "No scenarios found for this module",
+  ATTEMPT_OR_CHOICE_NOT_FOUND: "Attempt or choice not found",
+  SCENARIO_ID_REQUIRED: "Scenario ID is required",
   // Validation messages
 
   REQUIRED_FIELD: (field) => `${field} is required`,

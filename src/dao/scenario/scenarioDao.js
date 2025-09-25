@@ -21,6 +21,7 @@ const createScenario = async (scenarioData) => {
   }
 };
 
+
 const updateScenario = async (scenarioId, scenarioData) => {
   try {
     const updatedScenario = await prisma.scenarios.update({
@@ -42,6 +43,7 @@ const updateScenario = async (scenarioId, scenarioData) => {
     throw error;
   }
 };
+
 
 const deleteScenario = async (scenarioId) => {
   try {
@@ -111,7 +113,6 @@ const createChoices = async (decisionId, choicesData) => {
 };
 
 
-
 const getScenariosByModule = async (moduleId) => {
   try {
     const scenarios = await prisma.scenarios.findMany({
@@ -127,7 +128,6 @@ const getScenariosByModule = async (moduleId) => {
     throw error;
   }
 };
-
 
 
 const getScenario = async (scenarioId) => {
@@ -152,10 +152,6 @@ const getScenario = async (scenarioId) => {
 };
 
 
-
-
-
-
 const startOrResumeScenarioAttempt = async (userId, scenarioId) => {
   const scenario = await prisma.scenarios.findUnique({
     where: { id: scenarioId },
@@ -178,7 +174,6 @@ const startOrResumeScenarioAttempt = async (userId, scenarioId) => {
       status: "COMPLETED"
     }
   });
-
   if (completedAttemptsCount >= scenario.max_attempts) return null;
 
   // Resume existing in-progress attempt
@@ -235,6 +230,7 @@ const startOrResumeScenarioAttempt = async (userId, scenarioId) => {
     }))
   };
 };
+
 
 const submitResponseAndCalculateScore = async (attemptId, choiceId) => {
   return await prisma.$transaction(async (tx) => {
@@ -299,7 +295,6 @@ const submitResponseAndCalculateScore = async (attemptId, choiceId) => {
 
     let isScenarioComplete = false;
     let nextDecisionId = choice.next_decision_id ?? null;
-
     if (choice.branch_type === "FAILURE" || choice.next_action === "END") {
       updateData.status = "COMPLETED";
       updateData.completed_at = new Date();
@@ -312,7 +307,6 @@ const submitResponseAndCalculateScore = async (attemptId, choiceId) => {
       where: { id: attempt.id },
       data: updateData
     });
-
     return {
       score: updatedAttempt.score,
       nextDecisionId,
@@ -357,12 +351,9 @@ const getScenarioScore = async (userId, scenarioId) => {
     orderBy: { started_at: "desc" },
     select: { score: true }
   });
-
   if (!attempt) return null;
-
   return { score: attempt.score ?? 0 };
 };
-
 
 
 const getScenarioMaxAttempts = async (scenarioId) => {
@@ -384,6 +375,7 @@ const getUserScenarioAttemptCount = async (userId, scenarioId) => {
 };
 
 
+
 module.exports = { 
   createScenario, 
   createDecision,
@@ -398,5 +390,4 @@ module.exports = {
   getScenarioScore,
   getScenarioMaxAttempts,
   getUserScenarioAttemptCount
-  
 };
