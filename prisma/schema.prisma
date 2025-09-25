@@ -71,6 +71,8 @@ model users {
   scenario_attempts      scenario_attempts[]
   sent_group_invitations     group_invitations[] @relation("GroupInvitesInviter")
   received_group_invitations group_invitations[] @relation("GroupInvitesInvitee")
+  consultation   consultation[]    
+  website_service website_service[] 
 
   @@index([email])
   @@index([last_login])
@@ -1227,6 +1229,42 @@ model group_invitations {
   @@index([invitee_id, status])
 }
 
+model credit_pricing {
+  id          String     @id @default(uuid())
+  unlock_type UnlockType
+  service_key ServiceType 
+  credits     Int
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+
+  consultations   consultation[]
+  websiteServices website_service[]
+
+  @@unique([unlock_type, service_key]) 
+}
+
+model consultation {
+  id             String   @id @default(uuid())
+  user_id        String
+  scheduled_at   DateTime
+  status         String
+  pricing_id     String
+  pricing        credit_pricing @relation(fields: [pricing_id], references: [id])
+  created_at     DateTime @default(now())
+
+  user           users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model website_service {
+  id             String   @id @default(uuid())
+  user_id        String
+  status         String
+  pricing_id     String
+  pricing        credit_pricing @relation(fields: [pricing_id], references: [id])
+  created_at     DateTime @default(now())
+
+  user           users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
 
 
 enum auth_provider_enum {
@@ -1476,6 +1514,8 @@ enum UnlockType {
   COURSE
   CATALOG
   LESSON
+  CONSULTATION
+  WEBSITE_SERVICES
 }
 
 enum OrderType {
@@ -1510,4 +1550,10 @@ enum InvitationStatus {
   ACCEPTED
   REJECTED
   EXPIRED
+}
+
+enum ServiceType {
+  CONSULTATION
+  WEBSITE_NORMAL
+  WEBSITE_PREMIUM
 }
