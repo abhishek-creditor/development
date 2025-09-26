@@ -1,6 +1,11 @@
 const prisma = require('../../config/prismaClient');
 exports.createGroup = (data) => prisma.groups.create({ data });
-exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
+exports.getGroups = () => prisma.groups.findMany({
+  where: {
+    group_type: { in: ['UNIVERSAL', 'COURSE'] }
+  },
+  include: { members: true }
+});
 exports.getGroupById = async (id) => {
   return await prisma.groups.findUnique({
     where: { id: id },  
@@ -480,17 +485,11 @@ exports.pinPoll = async (message_id, user_id) => {
 };
 exports.getPinnedPolls = async (group_id) => {
   return prisma.group_message.findMany({
-    where: {
-      group_id,
-      type: "POLL",
-      is_pinned: true,
-    },
+    where: { group_id, type: "POLL", is_pinned: true },
     include: {
       poll_options: { include: { votes: true } },
       poll_votes: true,
-      sender: {
-        select: { id: true, first_name: true, last_name: true, image: true }
-      }
+      sender: { select: { id: true, first_name: true, last_name: true, image: true } }
     },
     orderBy: { timeStamp: "desc" }
   });
