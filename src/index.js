@@ -10,6 +10,7 @@ require("dotenv").config();
 const bodyParser = require("body-parser");
 const paymentController = require("./controllers/payment/paymentController");
 require("./cron/notificationCron");
+require("./cron/privateChat/privateChatCron.js");
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
@@ -50,7 +51,7 @@ const scormRoutes = require("./routes/scorm/scormRoutes")
 const assetRoutes = require("./routes/assests/assestRoutes");
 // Notifications routes
 const notificationRoutes = require('./routes/notifications/notificationsRoutes');
-
+const privateChatRoutes = require('./routes/message/privateChatRoutes.js');
 
 //group routes
 const groupRoutes = require("./routes/group/groupRoutes");
@@ -99,6 +100,7 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 setupSockets(io);
+app.set('io', io);
 app.use("/src", express.static(path.join(__dirname, "src")));
 
 require("./config/passport")(passport);
@@ -134,7 +136,7 @@ app.use('/api/user/course/:courseid/modules/:moduleid/assessment/essay', userEss
 
 app.use("/api/chatbot",  chatbotRoutes);
 
-// app.use("/api/private-messaging" , socketRouter); //all the Private messages routes are in the socketRouter file 
+app.use("/api/private-messaging" , privateChatRoutes);
 
 // app.use(fileUpload());
 

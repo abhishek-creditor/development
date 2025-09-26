@@ -1,5 +1,4 @@
 const prisma = require('../../config/prismaClient');
-
 exports.createGroup = (data) => prisma.groups.create({ data });
 exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
 exports.getGroupById = async (id) => {
