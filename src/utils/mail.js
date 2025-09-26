@@ -1,55 +1,74 @@
 const nodemailer = require("nodemailer");
 // const config = require("../config/");
+const { SESClient, SendEmailCommand } = require('@aws-sdk/client-ses');
 require("dotenv").config();
 
-const smtpConfig = {
-  // host: process.env.EMAIL_SERVER_HOST,#
-  service: "gmail",
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-};
+const ses = new SESClient({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_SES_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SES_SECRET_ACCESS_KEY
+  }
+}) 
 
-const transporter = nodemailer.createTransport(smtpConfig);
 
-const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
+const sendMail = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: emailTo,
-      subject: emailSubject,
-      text: emailBody,
+    const params = {
+      Destination: {
+        ToAddresses: Array.isArray(emailTo) ? emailTo : [emailTo],
+      },
+      Message: {
+        Body: {
+          Text: { Data: emailBody },
+        },
+        Subject: { Data: emailSubject },
+      },
+      Source: process.env.EMAIL_USER, // must be a verified sender in SES
     };
-    if (Attachment) {
-      // mailOptions.attachments = [Attachment];
+
+    // Attachments need a different SES API (SendRawEmail), not SendEmail
+    if (Attachment && Object.keys(Attachment).length > 0) {
+      console.warn("⚠️ Attachments require SendRawEmail, not SendEmail. Ignoring Attachment for now.");
     }
-    return await transporter.sendMail(mailOptions);
+
+    const result = await ses.send(new SendEmailCommand(params));
+    console.log("Email sent:", result.MessageId);
+    return result;
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.error("Unable to trigger sending email:", error);
     throw error;
   }
 };
 
-const sendMailToMultiUsers = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
+
+const sendMailToMultiUsers = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: emailTo.join(', '),
-      subject: emailSubject,
-      text: emailBody,
+    const params = {
+      Destination: {
+        ToAddresses: Array.isArray(emailTo) ? emailTo : [emailTo],
+      },
+      Message: {
+        Body: {
+          Text: { Data: emailBody },
+        },
+        Subject: { Data: emailSubject },
+      },
+      Source: process.env.EMAIL_USER, // must be verified in SES
     };
-    if (Attachment) {
-      mailOptions.attachments = [Attachment];
+
+    if (Attachment && Object.keys(Attachment).length > 0) {
+      console.warn("⚠️ Attachments require SendRawEmail (not SendEmail). Ignoring Attachment for now.");
     }
 
-    return await transporter.sendMail(mailOptions);
+    const result = await ses.send(new SendEmailCommand(params));
+    console.log("Multi-user email sent:", result.MessageId);
+    return result;
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.error("Unable to trigger sending email:", error);
     throw error;
   }
 };
+
 
 module.exports = { sendMail,sendMailToMultiUsers };

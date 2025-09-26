@@ -4,6 +4,7 @@ const passport = require("passport");
 const multer = require('multer');
 const upload = multer({ storage: multer.memoryStorage() })
 
+
 // const { verifyToken } = require("../../../middleware/authMiddleware");
 const {
     registerUser,

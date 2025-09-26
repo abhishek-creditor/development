@@ -1,3 +1,4 @@
+
 const groupDao = require("../../dao/group/groupDao");
 const prisma = require('../../config/prismaClient');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
@@ -23,12 +24,26 @@ exports.createGroup = async (req, res) => {
       return errorResponse(req, res, 400, messages.GROUP_NAME_REQUIRED);
     }
 
+     let thumbnail = null;
+    if (req.file) {
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-thumbnails/${req.user.id}/${fileName}`;
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
+      const result = await s3.upload(params).promise();
+      thumbnail = result.Location;
+    } else if (req.body.thumbnail) {
+      thumbnail = req.body.thumbnail;
+    }
+
+
     const group = await prisma.groups.create({
       data: {
         name,
         description,
         created_by: req.user.id,
         group_type: 'UNIVERSAL' 
+        ,thumbnail
       },
     });
 
@@ -119,12 +134,25 @@ exports.createCourseGroup = async (req, res) => {
       return errorResponse(req, res, 400, messages.GROUP_NAME_ALREADY_EXISTS);
     }
 
+      let thumbnail = null;
+    if (req.file) {
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-thumbnails/${req.user.id}/${fileName}`;
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
+      const result = await s3.upload(params).promise();
+      thumbnail = result.Location;
+    } else if (req.body.thumbnail) {
+      thumbnail = req.body.thumbnail;
+    }
+
     
     const group = await groupDao.createCourseGroup({
       name,
       description,
       course_id,
       created_by: userId,
+      thumbnail
     });
 
     
@@ -960,11 +988,36 @@ exports.updateGroup = async (req, res) => {
       return errorResponse(req, res, 403, messages.ONLY_GROUP_ADMINS_CAN_EDIT_GROUP);
     }
 
-    // Update group
-    const updatedGroup = await groupDao.updateGroup(groupId, {
+    let thumbnail = undefined; // undefined=no change, null=clear, string=set
+
+    // 1) Prefer explicit body.thumbnail (works for JSON and multipart text fields)
+    if (typeof req.body.thumbnail === 'string') {
+      const v = req.body.thumbnail.trim();
+      if (v === '') {
+        thumbnail = null; // clear thumbnail
+      } else {
+        thumbnail = v;    // accept any non-empty string (URL, S3 link, etc.)
+      }
+    }
+
+    // 2) If not provided above, fallback to file upload
+    if (thumbnail === undefined && req.file) {
+      const fileName = `${Date.now()}-${req.file.originalname}`;
+      const key = `group-thumbnails/${req.user.id}/${fileName}`;
+      const Bucket = process.env.S3_PROFILE_BUCKET_NAME || process.env.S3_BUCKET_NAME;
+      const params = { Bucket, Key: key, Body: req.file.buffer, ContentType: req.file.mimetype };
+      const result = await s3.upload(params).promise();
+      thumbnail = result.Location;
+    }
+
+    const updateData = {
       name: name || group.name,
       description: description !== undefined ? description : group.description
-    });
+    };
+    if (thumbnail !== undefined) {
+      updateData.thumbnail = thumbnail;
+    }
+    const updatedGroup = await groupDao.updateGroup(groupId, updateData);
 
     // Emit socket event for group update
     const io = getSocketInstance(req);
@@ -1630,4 +1683,137 @@ try {
   console.error("GetAnnouncementById Error:", err);
   return errorResponse(req, res, 500, messages.FAILED_TO_FETCH_ANNOUNCEMENT);
 }
+};
+exports.createPoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { groupId } = req.params;
+    const { poll_question, poll_expires_at, poll_allow_multiple, poll_is_anonymous, options } = req.body;
+
+    // Validate group membership
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+    }
+
+    // Create poll
+    const poll = await groupDao.createPoll({
+      group_id: groupId,
+      sender_id: userId,
+      poll_question,
+      poll_expires_at,
+      poll_allow_multiple,
+      poll_is_anonymous,
+      options
+    });
+
+    // Broadcast to the group in real-time
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('pollCreated', { poll });
+    }
+
+    return successResponse(req, res, poll, 201, messages.POLL_CREATED_SUCCESSFULLY);
+  } catch (err) {
+    console.error("CreatePoll Error:", err);
+    return errorResponse(req, res, 500, messages.FAILED_TO_CREATE_POLL);
+  }
+};
+
+//  Vote in
+exports.votePoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { groupId, pollId } = req.params;
+    const { option_id } = req.body;
+
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+    const updated = await groupDao.votePoll({ message_id: pollId, option_id, user_id: userId });
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${groupId}`).emit('pollUpdated', {
+        pollId,
+        updated,      // includes poll_options with votes
+        voterId: userId,
+        option_id
+      });
+    }
+    return successResponse(req, res, updated, 200, messages.VOTE_SUBMITTED_SUCCESSFULLY);
+  } catch (err) {
+    const status = err.status || 500;
+    const msg = status === 500 ? messages.FAILED_TO_SUBMIT_VOTE : err.message;
+    return errorResponse(req, res, status, msg);
+  }
+};
+exports.getPoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { pollId } = req.params;
+
+    const poll = await groupDao.getPollById(pollId);
+    if (!poll) return errorResponse(req, res, 404, "Poll not found");
+
+    const isMember = await groupDao.isUserMember(poll.group_id, userId);
+    if (!isMember) return errorResponse(req, res, 403, "You are not a member of this group");
+
+    return successResponse(req, res, poll, 200, "Poll fetched successfully");
+  } catch (err) {
+    console.error("GetPoll Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch poll");
+  }
+};
+// ... existing code ...
+
+// Pin/Unpin Poll
+exports.pinPoll = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { pollId } = req.params;
+
+    const updated = await groupDao.pinPoll(pollId, userId);
+    
+    // Broadcast to the group in real-time
+    const io = getSocketInstance(req);
+    if (io) {
+      io.to(`group_${updated.group_id}`).emit('pollPinned', {
+        pollId: pollId,
+        isPinned: updated.is_pinned,
+        poll: updated,
+        pinnedBy: {
+          id: userId,
+          first_name: req.user.first_name,
+          last_name: req.user.last_name
+        }
+      });
+    }
+
+    const message = updated.is_pinned ? "Poll pinned successfully" : "Poll unpinned successfully";
+    return successResponse(req, res, updated, 200, message);
+  } catch (err) {
+    const status = err.status || 500;
+    const msg = status === 500 ? "Failed to pin/unpin poll" : err.message;
+    return errorResponse(req, res, status, msg);
+  }
+};
+
+// Get Pinned Polls
+exports.getPinnedPolls = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { groupId } = req.params;
+
+    // Check if user is member of the group
+    const isMember = await groupDao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+    }
+
+    const pinnedPolls = await groupDao.getPinnedPolls(groupId);
+    return successResponse(req, res, pinnedPolls, 200, "Pinned polls fetched successfully");
+  } catch (err) {
+    console.error("GetPinnedPolls Error:", err);
+    return errorResponse(req, res, 500, "Failed to fetch pinned polls");
+  }
 };

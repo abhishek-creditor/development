@@ -6,7 +6,8 @@ const moduleSchema = Joi.object({
      order: Joi.number().integer(),
      estimated_duration : Joi.number().integer(),
      module_status: Joi.string().valid('DRAFT','PUBLISHED', 'ARCHIVED').required(),
-     thumbnail : Joi.string().max(300)
+     thumbnail : Joi.string().max(300),
+     price : Joi.number().precision(2).required(),
 })
 
 

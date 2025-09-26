@@ -12,11 +12,11 @@ const createModule = async(req, res)=>{
     let { error , value } = moduleSchema.validate(req.body);
     if (error) return errorResponse(req, res, 400, error.details[0].message);
 
-    const { title, description, order, estimated_duration, module_status, thumbnail } = value;
+    const { title, description, order, estimated_duration, module_status, thumbnail, price } = value;
     let courseid  = req.params.courseid;
     let userid = req.user.id;
     
-    let createdmodule = await modulesDao.createmodule(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid);
+    let createdmodule = await modulesDao.createmodule(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price);
 
 if (createdmodule.module_status === "PUBLISHED") {
   console.log(" Module is published, sending notifications...");
@@ -36,11 +36,11 @@ const updateModule = async(req, res)=>{
   try{
     let { error , value } = moduleSchema.validate(req.body);
     if (error) return errorResponse(req, res, 400, error.details[0].message);
-    let {title, description, order, estimated_duration, module_status, thumbnail } = value;
+    let {title, description, order, estimated_duration, module_status, thumbnail, price } = value;
 
     let moduleid = req.params.moduleid;
     let userid = req.user.id;
-    let updatedModule = await modulesDao.editModule(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid );
+    let updatedModule = await modulesDao.editModule(moduleid , title, description, order, estimated_duration, module_status, thumbnail, userid, price );
     return successResponse(req, res, updatedModule, 200, messages.UPDATED_MODULE  )
   }catch(err){
      console.log("error in updating module ", err);
@@ -101,7 +101,7 @@ const getModulesByCourseId = async (req, res) => {
 
 const getUnlockedModulesByUser = async(req, res)=> {
   try {
-    const { userId } = req.body;
+    const { userId } = req.params;
 
     if (!userId || typeof userId !== "string") {
       return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);

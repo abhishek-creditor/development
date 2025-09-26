@@ -3,4 +3,3 @@ node_modules/
 tmp
 package-lock.json
 src/public/certificates
-prisma/migrations/
