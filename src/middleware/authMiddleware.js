@@ -1,10 +1,11 @@
 const jwt = require("jsonwebtoken");
 const { findUserRoles } = require("../dao/auth/auth");
 const redisClient = require("../config/redis");
+const prisma = require('../config/prismaClient')
 
 const verifyToken = async (req, res, next) => {
   try {
-      let accessToken = req.cookies?.token;
+      let accessToken = req.cookies?.token || req.cookies?.accessToken;
 
       if (!accessToken && req.headers.authorization?.startsWith("Bearer ")) {
           accessToken = req.headers.authorization.split(" ")[1];
@@ -84,7 +85,7 @@ const accessTo = (...allowedRoles) => {
 
         if (!roles) {
             roles = await findUserRoles(req.user.id);
-            redisClient.set(`user_roles_${req.user.id}`, JSON.stringify(roles), 'EX', 3600); 
+            redisClient.set(`user_roles_${req.user.id}`, JSON.stringify(roles), {EX: 3600}); 
             console.log(`User roles for ${req.user.id} cached successfully :  user_roles_${req.user.id}`);
         } else {
             roles =  JSON.parse(roles);

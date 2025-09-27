@@ -77,21 +77,19 @@ const fetchModulesWithResourceUrl = async (courseid) => {
 
     const result = [];
 
-    for (const module of modules) {
-      const resource = await prisma.resource.findFirst({
-        where: { module_id: module.id },
-        select: { 
-          id : true,
-          url: true,
-         }
-      });
+  for (const module of modules) {
+    const resource = await prisma.resource.findFirst({
+      where: { module_id: module.id, resource_type: 'SCORM' },
+      select: { id: true, url: true },
+      orderBy: { created_at: 'desc' },
+    });
 
-      result.push({
-        ...module,
-        resource_id : resource?.id || null,
-        resource_url: resource?.url || null,
-      });
-    }
+    result.push({
+      ...module,
+      resource_id: resource?.id || null,
+      resource_url: resource ? convertToProxyUrl(resource.url, resource.id) : null,
+    });
+  }
 
     return result;
   } catch (error) {
@@ -99,10 +97,40 @@ const fetchModulesWithResourceUrl = async (courseid) => {
   }
 };
 
+const convertToProxyUrl = (resourceUrl, resourceId) => {
+  if (!resourceUrl) return null;
+  
+  if (resourceUrl.startsWith('/api/scorm/proxy/')) {
+    return resourceUrl;
+  }
+  
+  let keyFromUrl;
+  
+  if (resourceUrl.startsWith('scorm/')) {
+    keyFromUrl = resourceUrl;
+  } else {
+   
+    try {
+      const u = new URL(resourceUrl);
+      let pathname = u.pathname.replace(/^\/+/, '');
+      keyFromUrl = decodeURIComponent(pathname);
+    } catch (e) {
+      
+      keyFromUrl = `scorm/${resourceId}/index.html`;
+    }
+  }
+  
+ 
+  const prefix = `scorm/${resourceId}/`;
+  let relPath = keyFromUrl.startsWith(prefix) ? keyFromUrl.substring(prefix.length) : 'index.html';
+  return `/api/scorm/proxy/${resourceId}/${relPath}`;
+};
+
+
 const fetchPublishedModules = async (courseid) => {
   try {
     const modules = await prisma.modules.findMany({
-      where: { course_id: courseid, module_status : 'PUBLISHED' },
+      where: { course_id: courseid, module_status: 'PUBLISHED' },
       orderBy: { order: 'asc' },
     });
 
@@ -111,24 +139,24 @@ const fetchPublishedModules = async (courseid) => {
     for (const module of modules) {
       const resource = await prisma.resource.findFirst({
         where: { module_id: module.id },
-        select: { 
-          id : true,
-          url: true,
-         }
+        select: { id: true, url: true },
       });
 
       result.push({
         ...module,
-        resource_id : resource?.id || null,
-        resource_url: resource?.url || null,
+        resource_id: resource?.id || null,
+        resource_url: resource ? convertToProxyUrl(resource.url, resource.id) : null,
       });
     }
 
     return result;
   } catch (error) {
-    throw error
+    console.error('Error in fetchPublishedModules:', error.message);
+    throw new Error('Failed to fetch published modules');
   }
 };
+
+
 
 const  getUserRole = async(userId)=>{
     return await prisma.user_roles.findFirst({
