@@ -19,7 +19,7 @@ function rateLimit(action, limit, windowSeconds) {
       }
 
       if (attempts === 0) {
-        await redisClient.set(key, 1, "EX", windowSeconds);
+        await redisClient.set(key, 1, {EX: windowSeconds});
       } else {
         await redisClient.multi()
           .incr(key)

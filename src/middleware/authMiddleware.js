@@ -84,7 +84,7 @@ const accessTo = (...allowedRoles) => {
 
         if (!roles) {
             roles = await findUserRoles(req.user.id);
-            redisClient.set(`user_roles_${req.user.id}`, JSON.stringify(roles), 'EX', 3600); 
+            redisClient.set(`user_roles_${req.user.id}`, JSON.stringify(roles), {EX: 3600}); 
             console.log(`User roles for ${req.user.id} cached successfully :  user_roles_${req.user.id}`);
         } else {
             roles =  JSON.parse(roles);
