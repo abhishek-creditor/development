@@ -472,6 +472,11 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   ERROR_UPDATING_WEB_SERVICE: "Failed to update website service.",
   WEB_SERVICE_DELETED: "Website service deleted successfully.",
   ERROR_DELETING_WEB_SERVICE: "Failed to delete website service.",
+   CONSULTATION_CREATED: "Consultation created successfully.",
+  ERROR_CREATING_CONSULTATION: "Failed to create consultation.",
+  WEB_SERVICE_CREATED: "Website service created successfully.",
+  ERROR_CREATING_WEB_SERVICE: "Failed to create website service.",
+  MISSING_REQUIRED_IDS:"Missing required fields: user_id, status, pricing_id",
 
 
   // Validation messages
