@@ -1,5 +1,4 @@
 const prisma = require('../../config/prismaClient');
-
 exports.createGroup = (data) => prisma.groups.create({ data });
 exports.getGroups = () => prisma.groups.findMany({ include: { members: true } });
 exports.getGroupById = async (id) => {
@@ -343,3 +342,156 @@ exports.updateAnnouncement = (announcementId, data) => prisma.group_post.update(
 exports.deleteAnnouncement = (announcementId) => prisma.group_post.delete({
   where: { id: announcementId }
 });
+// ✅ Create Poll
+exports.createPoll = async (data) => {
+  const {
+    group_id,
+    sender_id,
+    poll_question,      // <- get question from frontend
+    poll_expires_at,
+    poll_allow_multiple,
+    poll_is_anonymous,
+    options
+  } = data;
+
+  return prisma.group_message.create({
+    data: {
+      group_id,
+      sender_id,
+      type: "POLL",
+      content: poll_question,   
+      poll_question,               
+      poll_expires_at,
+      poll_allow_multiple,
+      poll_is_anonymous,
+      poll_options: {
+        create: options.map((opt) => ({ option_text: opt }))
+      }
+    },
+    include: { poll_options: true }
+  });
+};
+// creditor_backend/src/dao/group/groupDao.js
+exports.votePoll = async ({ message_id, option_id, user_id }) => {
+  return prisma.$transaction(async (tx) => {
+    const poll = await tx.group_message.findUnique({
+      where: { id: message_id },
+      select: { poll_allow_multiple: true, poll_expires_at: true }
+    });
+    if (!poll) throw Object.assign(new Error("Poll not found"), { status: 404 });
+    if (poll.poll_expires_at && new Date(poll.poll_expires_at) < new Date()) {
+      throw Object.assign(new Error("Poll has expired"), { status: 400 });
+    }
+
+    const opt = await tx.poll_options.findFirst({ where: { id: option_id, message_id } });
+    if (!opt) throw Object.assign(new Error("Option does not belong to this poll"), { status: 400 });
+
+    if (!poll.poll_allow_multiple) {
+      // SINGLE-CHOICE: tap same option = unvote; different option = switch
+      const existing = await tx.poll_votes.findFirst({ where: { message_id, user_id } });
+      if (existing) {
+        if (existing.option_id === option_id) {
+          await tx.poll_votes.delete({ where: { id: existing.id } }); // unvote
+        } else {
+          await tx.poll_votes.delete({ where: { id: existing.id } }); // switch
+          await tx.poll_votes.create({ data: { message_id, option_id, user_id } });
+        }
+      } else {
+        await tx.poll_votes.create({ data: { message_id, option_id, user_id } });
+      }
+    } else {
+      // MULTI-SELECT: toggle only this option (do not touch other selections)
+      const existing = await tx.poll_votes.findUnique({
+        where: { message_id_user_id_option_id: { message_id, user_id, option_id } }
+      });
+      if (existing) {
+        await tx.poll_votes.delete({ where: { id: existing.id } }); // unvote this option
+      } else {
+        await tx.poll_votes.create({ data: { message_id, option_id, user_id } }); // add this option
+      }
+    }
+
+    return tx.group_message.findUnique({
+      where: { id: message_id },
+      include: { poll_options: { include: { votes: true } }, poll_votes: true }
+    });
+  });
+};
+
+// ✅ Get Poll with results
+exports.getPollById = async (message_id) => {
+  if (!message_id) throw new Error("message_id is required"); // add safety check
+  return prisma.group_message.findUnique({
+    where: { id: message_id },
+    include: {
+      poll_options: { include: { votes: true } },
+      poll_votes: true
+    }
+  });
+};
+// ✅ Pin/Unpin Poll
+exports.pinPoll = async (message_id, user_id) => {
+  return prisma.$transaction(async (tx) => {
+    // Check if poll exists and user is admin
+    const poll = await tx.group_message.findUnique({
+      where: { id: message_id },
+      select: { 
+        id: true, 
+        group_id: true, 
+        type: true,
+        is_pinned: true 
+      }
+    });
+    
+    if (!poll) throw Object.assign(new Error("Poll not found"), { status: 404 });
+    if (poll.type !== "POLL") throw Object.assign(new Error("This is not a poll"), { status: 400 });
+    
+    // Check if user is admin of the group
+    const isAdmin = await tx.group_member.findFirst({
+      where: { 
+        group_id: poll.group_id, 
+        user_id: user_id, 
+        role: 'ADMIN' 
+      }
+    });
+    
+    if (!isAdmin) throw Object.assign(new Error("Only group admins can pin polls"), { status: 403 });
+    
+    // Update pin status
+    const updated = await tx.group_message.update({
+      where: { id: message_id },
+      data: { is_pinned: !poll.is_pinned },
+      include: { 
+        poll_options: { include: { votes: true } }, 
+        poll_votes: true,
+        sender: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true
+          }
+        }
+      }
+    });
+    
+    return updated;
+  });
+};
+exports.getPinnedPolls = async (group_id) => {
+  return prisma.group_message.findMany({
+    where: {
+      group_id,
+      type: "POLL",
+      is_pinned: true,
+    },
+    include: {
+      poll_options: { include: { votes: true } },
+      poll_votes: true,
+      sender: {
+        select: { id: true, first_name: true, last_name: true, image: true }
+      }
+    },
+    orderBy: { timeStamp: "desc" }
+  });
+};
