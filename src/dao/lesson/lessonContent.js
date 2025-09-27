@@ -17,11 +17,25 @@ const createLessonContent = async(lesson_id, content) => {
     }
 }
 
-const getLessonContent = async(lesson_id) => {
-    try{
-     const lessonContent = await prisma.lesson_contents.findUnique({
-        where: {lesson_id: lesson_id}
-     })
+const getLessonContent = async (lesson_id, title, order) => {
+  try {
+    const lessonContent = await prisma.lesson_contents.findFirst({
+      where: {
+        lesson_id,
+        lesson: {
+          title,
+          order
+        }
+      },
+      include: {
+        lesson: {
+          select: {
+            title: true,
+            order: true
+          }
+        }
+      }
+    });
 
      return lessonContent;
     }
