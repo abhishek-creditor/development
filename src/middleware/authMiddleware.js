@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const { findUserRoles } = require("../dao/auth/auth");
 const redisClient = require("../config/redis");
-const prisma = require("../config/prisma");
+const prisma = require('../config/prismaClient')
 
 const verifyToken = async (req, res, next) => {
   try {
