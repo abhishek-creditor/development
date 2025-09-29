@@ -273,9 +273,9 @@ const loginUser = async (req, res) => {
     // Set httpOnly access token cookie so navigation/new tabs carry auth
     res.cookie("token", accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
-      path: '/',
+      secure: true,
+      sameSite: 'None',
+      path: '/'
     });
 
     await issueRefreshToken(res, { userId: existingUser.id});
