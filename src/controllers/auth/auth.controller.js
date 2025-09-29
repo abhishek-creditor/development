@@ -347,8 +347,10 @@ const forgotPassword = async (req, res) => {
   Creditor LMS Team
   `;
   
-      // 5. Send the email
-      await sendMail(user.email, emailSubject, emailBody);
+    
+  sendMail(user.email, emailSubject, emailBody)
+  .then(() => console.log("Reset email sent"))
+  .catch(err => console.log(`Email send failed: ${err}`));
   
     res.json({ message: "Reset token generated", token: resetToken });
   }
