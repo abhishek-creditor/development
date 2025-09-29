@@ -25,14 +25,15 @@ const getUserRoles = async (userId, req) => {
 
 // Allow if: has 'user' OR no roles at all. Block only if explicitly admin or instructor without 'user'.
 const canCreatePrivateGroup = async (userId, req) => {
-  const roles = await getUserRoles(userId, req);
-
-  if (roles.size === 0) return true; // no role → allow
-  if (roles.has('user'))
-    return true; // any role → allow
-
-  return false;
-};
+	const roles = await getUserRoles(userId, req);
+  
+	if (roles.size === 0) return true; // no role → allow
+	if (roles.has('user') || roles.has('admin') || roles.has('instructor')) {
+	  return true; // user, admin, or instructor → allow
+	}
+  
+	return false;
+  };
 
 
 // Admin bypass (view/access)
