@@ -95,8 +95,6 @@ const createDecision = async (req, res) => {
 };
 
 
-
-
 const createChoices = async (req, res) => {
     try {
         const paramResult = decisionIdParamSchema.validate(req.params);
@@ -111,15 +109,13 @@ const createChoices = async (req, res) => {
         const { choices } = bodyResult.value;
         for (const choice of choices) {
             if (choice.nextDecisionId) {
-                const nextDecision = await prisma.scenario_decisions.findUnique({
-                    where: { id: choice.nextDecisionId }
-                });
+                const nextDecision = await scenarioDao.validateNextDecisionExistence(choice.nextDecisionId);
+               
                 if (!nextDecision) {
                     return errorResponse(req, res, 400, `Invalid nextDecisionId: ${choice.nextDecisionId}`);
                 }
             }
         }
-        
         const newChoices = await scenarioDao.createChoices(decisionId, choices);
         return successResponse(req, res, newChoices, 201, messages.CHOICES_CREATED_SUCCESSFULLY);
     } catch (error) {
@@ -127,6 +123,9 @@ const createChoices = async (req, res) => {
         return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
     }
 };
+
+
+
 
 
 const getScenariosByModule = async (req, res) => {

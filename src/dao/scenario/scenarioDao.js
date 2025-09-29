@@ -90,6 +90,15 @@ const createDecision = async (scenarioId, decisionsData) => {
 };
 
 
+
+const validateNextDecisionExistence = async (nextDecisionId) => {
+    return prisma.scenario_decisions.findUnique({
+        where: { id: nextDecisionId },
+        select: { id: true }
+    });
+};
+
+
 const createChoices = async (decisionId, choicesData) => {
   try {
     const newChoices = await prisma.scenario_choices.createMany({
@@ -380,6 +389,7 @@ module.exports = {
   createScenario, 
   createDecision,
   deleteScenario, 
+  validateNextDecisionExistence,
   createChoices, 
   getScenariosByModule, 
   updateScenario, 
