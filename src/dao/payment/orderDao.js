@@ -374,7 +374,35 @@ async function grantFreeCredits(userIds, credits) {
     )
   );
 }
+async function createCreditPricing (data) {
+  return prisma.credit_pricing.create({
+    data
+  });
+};
 
+// Get all credit pricing entries
+async function getAllCreditPricing() {
+  return prisma.credit_pricing.findMany({
+    orderBy: { created_at: "desc" }
+  });
+};
+
+// Update credits for a pricing entry
+async function updateCreditPricing (id, updates) {
+  return prisma.credit_pricing.update({
+    where: { id },
+    data: updates
+  });
+};
+
+async function getCreditsById (pricingId) {
+  const pricing = await prisma.credit_pricing.findUnique({
+    where: { id: pricingId },
+    select: { credits: true }
+  });
+
+  return pricing ? pricing.credits : null;
+};
 
 module.exports = {
   cancelSubscription,
@@ -400,5 +428,9 @@ module.exports = {
   grantCatalogAccess,
   createSubscription,
   deductCredits,
- getUserBalance
+ getUserBalance,
+  createCreditPricing,
+  getAllCreditPricing,
+  updateCreditPricing,
+  getCreditsById
  };
