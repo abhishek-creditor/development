@@ -144,10 +144,11 @@ const verifyAsync = promisify(jwt.verify);
 
 function cookieOptionsForRefresh(expiresAt) {
   return {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'None',
-    expires: expiresAt,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      path: '/',
   };
 }
 
