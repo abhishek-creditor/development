@@ -147,6 +147,7 @@ module.exports = {
   FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
   QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
 
+  USER_PROGRESS_FETCHED : "User progress fetched successfully",
 
 
   NOTIFICATIONS_FETCHED: "All notifications fetched successfully.",

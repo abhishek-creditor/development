@@ -1,0 +1,31 @@
+const { successResponse, errorResponse } = require('../../utils/apiResponse');
+const messages = require('../../utils/messages');
+const { getUserById } = require('../../dao/user/userDao');
+const { getAllCompletedCourse, getAllUserCourses , getCompletedModules, } = require('../../dao/user/userProgressDao');
+
+const getUserProgress = async(req, res) => {
+    try{
+        const userId = req.user.id;
+
+        const user = await getUserById(userId);
+        if (!user) {
+            return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+        }
+
+        const completedCourseCount = await getAllCompletedCourse(userId); 
+
+        const allActiveCoursesCount = await getAllUserCourses(userId);
+
+        const modulesCompletedCount = await getCompletedModules(userId);
+        
+        const quizCompletedCount = await getcompletedQuizzes(userId);
+
+        return successResponse(req, res, {completedCourseCount, modulesCompletedCount, quizCompletedCount, allActiveCoursesCount }, 200, messages.USER_PROGRESS_FETCHED);
+    }
+    catch(err){
+        console.log("Error in fetching user progress ", err);
+        return errorResponse(req, res , 500, messages.INTERNAL_SERVER_ERROR);
+    }
+}
+
+module.exports = { getUserProgress };
