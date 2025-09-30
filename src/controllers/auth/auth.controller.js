@@ -274,6 +274,7 @@ const loginUser = async (req, res) => {
     res.cookie("token", accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
+      expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
       sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
       path: '/',
     });

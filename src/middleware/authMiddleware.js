@@ -56,10 +56,11 @@ const verifyToken = async (req, res, next) => {
       );
 
       res.cookie("token", newAccessToken, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "None",
-          path: '/'
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
+        sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+        path: '/',
       });
 
       req.user = decodedRefresh;

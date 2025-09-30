@@ -55,9 +55,10 @@ const generateToken = (res, body) => {
 
   res.cookie("token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production' ? true : false,
-    expires: expiresAt,
-    sameSite: "None",
+      secure: process.env.NODE_ENV === 'production',
+      expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      path: '/',
   });
   return token;
 };
@@ -144,10 +145,11 @@ const verifyAsync = promisify(jwt.verify);
 
 function cookieOptionsForRefresh(expiresAt) {
   return {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'None',
-    expires: expiresAt,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      path: '/',
   };
 }
 
