@@ -55,11 +55,11 @@ const verifyToken = async (req, res, next) => {
           { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
       );
 
-      res.cookie("token", newAccessToken, {
+      res.cookie("Access-Token", newAccessToken, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "None",
-          path: '/'
+          secure: true,
+          sameSite: 'None',
+          path: '/',
       });
 
       req.user = decodedRefresh;
