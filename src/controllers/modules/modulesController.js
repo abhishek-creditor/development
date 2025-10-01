@@ -117,7 +117,48 @@ const getUnlockedModulesByUser = async(req, res)=> {
   }
 }
 
+const markModuleAsCompleted = async(req, res)=> {
+      try{
+        let userId = req.user.id;
+        let moduleid = req.params.moduleid;
+        let courseid = req.params.courseid;
+
+        if (!userId || typeof userId !== "string") {
+        return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+        }
+
+        if (!courseid) {
+        return errorResponse(req, res, 400, messages.COURSE_ID_REQUIRED);
+        }
+
+        if (!moduleid) {
+        return errorResponse(req, res, 400, messages.INTERNAL_SERVER_ERROR);
+        }
+
+
+       let markedModule = await modulesDao.markUserModuleAsComplete(userId, moduleid);
+
+       let courseModulesCount = await modulesDao.getCourseModulesCount(courseid);
+
+       let CompletedUserCourseModulesCount = await modulesDao.getCompletedUserCourseModules(userId, courseid);
+
+       if(courseModulesCount == CompletedUserCourseModulesCount){
+          let userCourseMarkedCompleted = await modulesDao.markCourseAsComplete(userId, courseid);
+       }
+       
+       return successResponse(req, res, markedModule , 200, messages.MARK_MODULE_COMPLETED);
+      }
+      catch(err){
+        console.log("error in marking the module as completed ", err);
+        return errorResponse(req, res, 500 , messages.INTERNAL_SERVER_ERROR);
+      }
+
+
+
+
+}
+
 
 module.exports = {
-  getModulesByCourseId, createModule, updateModule, deleteModule, viewModule,getUnlockedModulesByUser
+  getModulesByCourseId, createModule, updateModule, deleteModule, viewModule,getUnlockedModulesByUser, markModuleAsCompleted
 };

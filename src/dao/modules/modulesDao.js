@@ -1,3 +1,4 @@
+const { ContentStatus } = require('@prisma/client');
 const prisma = require('../../config/prismaClient');
 
 const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price)=>{
@@ -195,7 +196,56 @@ const getUnlockedModulesByUser = async (userId)=> {
   });
 }
 
+const markUserModuleAsComplete = async(userId, moduleid)=>{
+    return await prisma.user_module_progress.create({
+      data : {
+        user_id : userId,
+        module_id : moduleid,
+        completed : true,
+        completed_at : Date.now(),
+        last_accessed : Date.now(),
+        progress : 100,
+      }
+    })
+}
+
+const getCourseModulesCount = async(courseid)=>{
+    return await prisma.modules.count({
+      where : {
+       course_id :  courseid,
+       ContentStatus : "PUBLISHED"
+      }
+    })
+}
+
+const getCompletedUserCourseModules = async(userId, courseid)=>{
+    return await prisma.user_module_progress.count({
+          where: {
+            user_id: userId,         // user ID
+            completed: true,         // only completed modules
+            module: {
+              course_id: courseid    // modules must belong to this course
+            }
+          }
+      });
+
+}
+
+
+const markCourseAsComplete = async(userId, courseid)=>{
+      return await prisma.user_course_progress.create({
+        data : {
+          user_id : userId,
+          course_id : courseid,
+          progress : 100,
+          completed : true,
+          completed_at : Date.now(),
+        }
+      })
+}
+
 module.exports = {
    fetchModulesWithResourceUrl, createmodule, editModule , deleteModule, fetchmodule
    , fetchPublishedModules , getUserRole,getUnlockedModulesByUser
+   , markUserModuleAsComplete, getCourseModulesCount, getCompletedUserCourseModules, markCourseAsComplete, 
 };

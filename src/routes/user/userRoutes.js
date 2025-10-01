@@ -48,6 +48,5 @@ router.put('/convert-to-admin', convertToAdmin);
 
 //user Progress routes
 router.get('/dashboard/userProgress', getUserProgress );
-router.put('/')
 
 module.exports = router;

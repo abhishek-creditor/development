@@ -16,4 +16,7 @@ router.get('/getAllModules', modulesController.getModulesByCourseId);
 //api to fetch all lesson unlocked by user
 router.get('/getUserModulesByUserId/:userId',modulesController.getUnlockedModulesByUser);
 
+// mark module as completed for a user
+router.post('/:moduleid/mark-complete', modulesController.markModuleAsCompleted );
+
 module.exports = router;
