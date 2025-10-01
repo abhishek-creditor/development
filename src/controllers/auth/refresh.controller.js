@@ -16,7 +16,7 @@ async function refreshTokenHandler(req, res) {
       httpOnly: true,
       secure: true,
       sameSite: 'None',
-      partitioned: true,
+      // partitioned: true,
       path: '/',
   });
   

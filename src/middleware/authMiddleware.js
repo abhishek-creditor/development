@@ -60,7 +60,7 @@ const verifyToken = async (req, res, next) => {
           httpOnly: true,
           secure: true,
           sameSite: 'None',
-          partitioned: true,
+          // partitioned: true,
           path: '/',
       });
 
