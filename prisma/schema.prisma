@@ -8,69 +8,73 @@ datasource db {
 }
 
 model users {
-  id                    String                      @id @default(uuid())
-  first_name            String                      @db.VarChar(100)
-  last_name             String                      @default("") @db.VarChar(100)
-  email                 String                      @unique @db.VarChar(255)
-  phone                 String                      @db.VarChar(15)
-  password              String?                     @db.VarChar(255)
-  auth_provider         auth_provider_enum          @default(local)
-  provider_id           String?                     @unique @db.VarChar(300)
-  gender                gender_enum?
-  last_login            DateTime?                   @db.Timestamptz(6)
-  created_at            DateTime?                   @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime?                   @db.Timestamptz(6)
-  image                 String?                     @db.VarChar(300)
-  dob                   DateTime?
-  bio                   String?
-  deleted_at            DateTime?                   @db.Timestamptz(6)
-  location              String?                     @db.VarChar(150)
-  createdBy             String?                     @db.VarChar(150)
-  updatedBy             String?                     @db.VarChar(150)
-  timezone              String                      @default("America/Los_Angeles") @db.VarChar(100)
-  social_handles        Json?                       @db.Json
-  total_credits         Int                         @default(0)
-  organization_id       String?
-  activity_log          activity_log[]
-  assignment_submission assignment_submission[]
-  certificates          certificates[]
-  sent_message          chat_message[]
-  comments              comment[]
-  participants          conversation_participants[]
-  course_admins         course_admins[]
-  course_instructors    course_instructors[]
-  course_reviews        course_reviews[]
-  courses               courses[]
-  credit_usages         credit_usages[]
-  debate_participants   debate_participants[]
-  debate_response       debate_response[]
-  engagement            engagement[]
-  essay_submission      essay_submissions[]
-  events                event[]                     @relation("EventCreator")
-  eventParticipant      event_participant[]
-  groups                group_member[]
-  group_messages_sent   group_message[]             @relation("UserMessages")
-  posts                 group_post[]
-  likes                 like[]
-  logs                  logs[]
-  notifications         notifications[]
-  orders                orders[]
-  poll_votes            poll_votes[]
-  eventReminder         reminder[]
-  subscriptions         subscriptions[]
-  support_tickets       support_ticket[]
-  ticket_replies        ticket_reply[]
-  user_badges           user_badges[]
-  user_catalog_access   user_catalog_access[]
-  user_course_access    user_course_access[]
-  user_course_progress  user_course_progress[]
-  user_lesson_progress  user_lesson_progress[]
-  user_modules_access   user_module_access[]
-  user_module_progress  user_module_progress[]
-  quiz_attempts         user_quiz_attempts[]
-  user_roles            user_roles[]
-  scenario_attempts     scenario_attempts[]
-  organizations         organizations?              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  id                         String                      @id @default(uuid())
+  first_name                 String                      @db.VarChar(100)
+  last_name                  String                      @default("") @db.VarChar(100)
+  email                      String                      @unique @db.VarChar(255)
+  phone                      String                      @db.VarChar(15)
+  password                   String?                     @db.VarChar(255)
+  auth_provider              auth_provider_enum          @default(local)
+  provider_id                String?                     @unique @db.VarChar(300)
+  gender                     gender_enum?
+  last_login                 DateTime?                   @db.Timestamptz(6)
+  created_at                 DateTime?                   @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime?                   @db.Timestamptz(6)
+  image                      String?                     @db.VarChar(300)
+  dob                        DateTime?
+  bio                        String?
+  deleted_at                 DateTime?                   @db.Timestamptz(6)
+  location                   String?                     @db.VarChar(150)
+  createdBy                  String?                     @db.VarChar(150)
+  updatedBy                  String?                     @db.VarChar(150)
+  timezone                   String                      @default("America/Los_Angeles") @db.VarChar(100)
+  social_handles             Json?                       @db.Json
+  total_credits              Int                         @default(0)
+  organization_id            String?
+  activity_log               activity_log[]
+  assignment_submission      assignment_submission[]
+  certificates               certificates[]
+  sent_message               chat_message[]
+  comments                   comment[]
+  consultation               consultation[]
+  participants               conversation_participants[]
+  course_admins              course_admins[]
+  course_instructors         course_instructors[]
+  course_reviews             course_reviews[]
+  courses                    courses[]
+  credit_usages              credit_usages[]
+  debate_participants        debate_participants[]
+  debate_response            debate_response[]
+  engagement                 engagement[]
+  essay_submission           essay_submissions[]
+  events                     event[]                     @relation("EventCreator")
+  eventParticipant           event_participant[]
+  received_group_invitations group_invitations[]         @relation("GroupInvitesInvitee")
+  sent_group_invitations     group_invitations[]         @relation("GroupInvitesInviter")
+  groups                     group_member[]
+  group_messages_sent        group_message[]             @relation("UserMessages")
+  posts                      group_post[]
+  likes                      like[]
+  logs                       logs[]
+  notifications              notifications[]
+  orders                     orders[]
+  poll_votes                 poll_votes[]
+  eventReminder              reminder[]
+  scenario_attempts          scenario_attempts[]
+  subscriptions              subscriptions[]
+  support_tickets            support_ticket[]
+  ticket_replies             ticket_reply[]
+  user_badges                user_badges[]
+  user_catalog_access        user_catalog_access[]
+  user_course_access         user_course_access[]
+  user_course_progress       user_course_progress[]
+  user_lesson_progress       user_lesson_progress[]
+  user_modules_access        user_module_access[]
+  user_module_progress       user_module_progress[]
+  quiz_attempts              user_quiz_attempts[]
+  user_roles                 user_roles[]
+  organizations              organizations?              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  website_service            website_service[]
 
   @@index([email])
   @@index([last_login])
@@ -297,9 +301,9 @@ model modules {
   course               courses                @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   quizzes              quizzes[]
   resources            resource[]
+  scenarios            scenarios[]
   user_module_access   user_module_access[]
   user_module_progress user_module_progress[]
-  scenarios            scenarios[]
 
   @@index([course_id])
 }
@@ -630,23 +634,24 @@ model assignment_questions {
 }
 
 model groups {
-  id              String          @id @default(cuid())
+  id              String              @id @default(cuid())
   name            String
   description     String?
   created_by      String
-  createdAt       DateTime        @default(now())
-  createdBy       String?         @db.VarChar(150)
-  updatedBy       String?         @db.VarChar(150)
+  createdAt       DateTime            @default(now())
+  createdBy       String?             @db.VarChar(150)
+  updatedBy       String?             @db.VarChar(150)
   course_id       String?
-  group_type      GroupType       @default(UNIVERSAL)
-  thumbnail       String?         @db.VarChar(300)
+  group_type      GroupType           @default(UNIVERSAL)
+  thumbnail       String?             @db.VarChar(300)
   organization_id String?
   events          event[]
+  invitations     group_invitations[]
   members         group_member[]
   messages        group_message[]
   post            group_post[]
-  course          courses?        @relation(fields: [course_id], references: [id])
-  organizations   organizations?  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  course          courses?            @relation(fields: [course_id], references: [id])
+  organizations   organizations?      @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   resources       resource[]
 }
 
@@ -1103,6 +1108,138 @@ model credit_usages {
   @@index([unlock_type, unlock_id])
 }
 
+model scenarios {
+  id             String               @id @default(uuid())
+  module_id      String
+  title          String               @db.VarChar(150)
+  description    String?
+  max_attempts   Int                  @default(1)
+  avatar_url     String?              @db.VarChar(255)
+  background_url String?              @db.VarChar(255)
+  created_at     DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?            @default(now()) @db.Timestamptz(6)
+  attempts       scenario_attempts[]
+  decisions      scenario_decisions[]
+  module         modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
+
+  @@index([module_id])
+}
+
+model scenario_decisions {
+  id            String               @id @default(uuid())
+  scenario_id   String
+  description   String
+  decisionOrder Int?
+  created_at    DateTime             @default(now()) @db.Timestamptz(6)
+  choices       scenario_choices[]   @relation("DecisionChoices")
+  nextChoices   scenario_choices[]   @relation("NextDecision")
+  scenario      scenarios            @relation(fields: [scenario_id], references: [id], onDelete: Cascade)
+  responses     scenario_responses[] @relation("DecisionResponses")
+
+  @@index([scenario_id])
+}
+
+model scenario_choices {
+  id               String               @id @default(uuid())
+  decision_id      String
+  text             String               @db.VarChar(300)
+  branch_type      BranchType
+  points           Int                  @default(0)
+  feedback         String?
+  next_action      NextAction
+  next_decision_id String?
+  created_at       DateTime             @default(now()) @db.Timestamptz(6)
+  decision         scenario_decisions   @relation("DecisionChoices", fields: [decision_id], references: [id], onDelete: Cascade)
+  nextDecision     scenario_decisions?  @relation("NextDecision", fields: [next_decision_id], references: [id], onDelete: Cascade)
+  responses        scenario_responses[]
+
+  @@index([decision_id])
+  @@index([next_decision_id])
+}
+
+model scenario_attempts {
+  id           String               @id @default(uuid())
+  scenario_id  String
+  user_id      String
+  status       AttemptStatus        @default(IN_PROGRESS)
+  score        Int                  @default(0)
+  attempt_no   Int                  @default(1)
+  started_at   DateTime             @default(now()) @db.Timestamptz(6)
+  completed_at DateTime?
+  scenario     scenarios            @relation(fields: [scenario_id], references: [id], onDelete: Cascade)
+  user         users                @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  responses    scenario_responses[]
+
+  @@index([scenario_id])
+  @@index([user_id])
+}
+
+model scenario_responses {
+  id             String             @id @default(uuid())
+  attempt_id     String
+  decision_id    String
+  choice_id      String
+  points_awarded Int                @default(0)
+  created_at     DateTime           @default(now()) @db.Timestamptz(6)
+  attempt        scenario_attempts  @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+  choice         scenario_choices   @relation(fields: [choice_id], references: [id], onDelete: Cascade)
+  decision       scenario_decisions @relation("DecisionResponses", fields: [decision_id], references: [id], onDelete: Cascade)
+
+  @@index([attempt_id])
+  @@index([decision_id])
+  @@index([choice_id])
+}
+
+model group_invitations {
+  id         String           @id @default(cuid())
+  group_id   String
+  inviter_id String
+  invitee_id String
+  token      String           @unique
+  status     InvitationStatus @default(PENDING)
+  expires_at DateTime?
+  createdAt  DateTime         @default(now())
+  group      groups           @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  invitee    users            @relation("GroupInvitesInvitee", fields: [invitee_id], references: [id], onDelete: Cascade)
+  inviter    users            @relation("GroupInvitesInviter", fields: [inviter_id], references: [id], onDelete: Cascade)
+
+  @@index([group_id])
+  @@index([invitee_id, status])
+}
+
+model credit_pricing {
+  id              String            @id @default(uuid())
+  unlock_type     UnlockType
+  service_key     ServiceType
+  credits         Int
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @updatedAt
+  consultations   consultation[]
+  websiteServices website_service[]
+
+  @@unique([unlock_type, service_key])
+}
+
+model consultation {
+  id           String         @id @default(uuid())
+  user_id      String
+  scheduled_at DateTime
+  status       String
+  pricing_id   String
+  created_at   DateTime       @default(now())
+  pricing      credit_pricing @relation(fields: [pricing_id], references: [id])
+  user         users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model website_service {
+  id         String         @id @default(uuid())
+  user_id    String
+  status     String
+  pricing_id String
+  created_at DateTime       @default(now())
+  pricing    credit_pricing @relation(fields: [pricing_id], references: [id])
+  user       users          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
 
 model poll_options {
   id          String        @id @default(cuid())
@@ -1151,114 +1288,6 @@ model organizations {
   subscriptions    subscriptions[]
   tickets          support_ticket[]
   users            users[]
-}
-
-
-model scenarios {
-  id             String               @id @default(uuid())
-  module_id      String
-  title          String               @db.VarChar(150)
-  description    String?              @db.Text
-  max_attempts   Int                  @default(1)
-  avatar_url     String?              @db.VarChar(255)
-  background_url String?              @db.VarChar(255)
-  created_at     DateTime             @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime?            @default(now()) @db.Timestamptz(6)
-
-  decisions      scenario_decisions[]
-  attempts       scenario_attempts[]
-  module           modules                @relation(fields: [module_id], references: [id], onDelete: Cascade)
-
-  @@index([module_id])
-}
-
-model scenario_decisions {
-  id            String             @id @default(uuid())
-  scenario_id   String
-  description   String             @db.Text
-  decisionOrder Int?
-  created_at    DateTime           @default(now()) @db.Timestamptz(6)
-
-  scenario      scenarios          @relation(fields: [scenario_id], references: [id], onDelete: Cascade)
-  choices       scenario_choices[] @relation("DecisionChoices")
-  nextChoices   scenario_choices[] @relation("NextDecision")
-  responses     scenario_responses[] @relation("DecisionResponses")
-
-  @@index([scenario_id])
-}
-
-model scenario_choices {
-  id               String              @id @default(uuid())
-  decision_id      String
-  text             String              @db.VarChar(300)
-  branch_type      BranchType
-  points           Int                 @default(0)
-  feedback         String?             @db.Text
-  next_action      NextAction
-  next_decision_id String?
-  created_at       DateTime            @default(now()) @db.Timestamptz(6)
-
-  decision      scenario_decisions   @relation("DecisionChoices", fields: [decision_id], references: [id], onDelete: Cascade)
-  nextDecision  scenario_decisions?  @relation("NextDecision", fields: [next_decision_id], references: [id], onDelete: Cascade)
-  responses     scenario_responses[]
-
-  @@index([decision_id])
-  @@index([next_decision_id])
-}
-
-model scenario_attempts {
-  id            String               @id @default(uuid())
-  scenario_id   String
-  user_id       String
-  status        AttemptStatus        @default(IN_PROGRESS)
-  score         Int                  @default(0)
-  attempt_no    Int                  @default(1)
-  started_at    DateTime             @default(now()) @db.Timestamptz(6)
-  completed_at  DateTime?
-
-  scenario      scenarios            @relation(fields: [scenario_id], references: [id], onDelete: Cascade)
-  responses     scenario_responses[]
-  user          users                @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  @@index([scenario_id])
-  @@index([user_id])
-}
-
-model scenario_responses {
-  id             String              @id @default(uuid())
-  attempt_id     String
-  decision_id    String
-  choice_id      String
-  points_awarded Int                 @default(0)
-  created_at     DateTime            @default(now()) @db.Timestamptz(6)
-
-  attempt        scenario_attempts   @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
-  decision       scenario_decisions  @relation("DecisionResponses", fields: [decision_id], references: [id], onDelete: Cascade)
-  choice         scenario_choices    @relation(fields: [choice_id], references: [id], onDelete: Cascade)
-
-  @@index([attempt_id])
-  @@index([decision_id])
-  @@index([choice_id])
-}
-
-
-
-
-
-enum BranchType {
-  SUCCESS
-  FAILURE
-  NEUTRAL
-}
-
-enum NextAction {
-  CONTINUE
-  END
-}
-
-enum AttemptStatus {
-  IN_PROGRESS
-  COMPLETED
 }
 
 enum auth_provider_enum {
@@ -1493,6 +1522,7 @@ enum CatalogCategory {
 enum GroupType {
   UNIVERSAL
   COURSE
+  PRIVATE
 }
 
 enum FileType {
@@ -1507,6 +1537,8 @@ enum UnlockType {
   COURSE
   CATALOG
   LESSON
+  CONSULTATION
+  WEBSITE_SERVICES
 }
 
 enum OrderType {
@@ -1520,6 +1552,34 @@ enum SubscriptionStatus {
   EXPIRED
 }
 
+enum BranchType {
+  SUCCESS
+  FAILURE
+  NEUTRAL
+}
+
+enum NextAction {
+  CONTINUE
+  END
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum ServiceType {
+  CONSULTATION
+  WEBSITE_NORMAL
+  WEBSITE_PREMIUM
+}
 
 enum OrgStatus {
   ACTIVE

@@ -53,11 +53,11 @@ const generateToken = (res, body) => {
 
   const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
 
-  res.cookie("token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production' ? true : false,
-    expires: expiresAt,
-    sameSite: "None",
+  res.cookie("Access-Token", token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'None',
+      path: '/',
   });
   return token;
 };
@@ -144,10 +144,11 @@ const verifyAsync = promisify(jwt.verify);
 
 function cookieOptionsForRefresh(expiresAt) {
   return {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'None',
-    expires: expiresAt,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      path: '/',
   };
 }
 

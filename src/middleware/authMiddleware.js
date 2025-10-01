@@ -5,7 +5,7 @@ const prisma = require('../config/prismaClient')
 
 const verifyToken = async (req, res, next) => {
   try {
-      let accessToken = req.cookies?.token || req.cookies?.accessToken;
+      let accessToken = req.cookies?.['Access-Token']
 
       if (!accessToken && req.headers.authorization?.startsWith("Bearer ")) {
           accessToken = req.headers.authorization.split(" ")[1];
@@ -25,7 +25,7 @@ const verifyToken = async (req, res, next) => {
           }
       }
 
-      let refreshToken = req.cookies?.refreshToken;
+      let refreshToken = req.cookies?.['Refresh-Token'];
       if (!refreshToken && req.headers["x-refresh-token"]) {
           refreshToken = req.headers["x-refresh-token"];
       }
@@ -55,10 +55,11 @@ const verifyToken = async (req, res, next) => {
           { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
       );
 
-      res.cookie("accessToken", newAccessToken, {
+      res.cookie("Access-Token", newAccessToken, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "strict",
+          secure: true,
+          sameSite: 'None',
+          path: '/',
       });
 
       req.user = decodedRefresh;

@@ -30,7 +30,7 @@ router.post("/verify-otp", verifyOtp);
 router.post("/resend-otp", resendOtp);
 router.post("/login", loginUser);
 router.get("/logout", logoutUser);
-router.post("/forgot-password", rateLimit("forgot_password", 3, 60*60*24),forgotPassword);
+router.post("/forgot-password" , rateLimit('forgot_password', 3, 86400),forgotPassword);
 router.post("/reset-password", resetPassword);
 router.get("/refresh", refreshTokenHandler)
 

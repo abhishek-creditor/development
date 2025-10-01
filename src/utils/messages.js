@@ -467,13 +467,32 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   FAILED_TO_VERIFY:"failed to verify webhook signature",
   USER_ID_OR_CREDITS_MISSING:"user id or credit is missing",
   STRIPE_NOT_CREATING_CHECKOUT:"Unable to create subscription session",
-  
+    
   MAX_ATTEMPTS_REACHED_OR_SCENARIO_NOT_FOUND: "Maximum attempts reached or scenario not found",
   SCENARIO_NOT_FOUND: "Scenario not found",
   MODULE_ID_REQUIRED: "Module ID is required",
   NO_SCENARIOS_FOUND_FOR_MODULE: "No scenarios found for this module",
   ATTEMPT_OR_CHOICE_NOT_FOUND: "Attempt or choice not found",
-  SCENARIO_ID_REQUIRED: "Scenario ID is required",
+  SCENARIO_ID_REQUIRED: "Scenario ID is required",  ERROR_FETCHING_CONSULTATIONS: "Failed to fetch consultations.",
+  ERROR_FETCHING_USER_CONSULTATIONS: "Failed to fetch user's consultations.",
+  CONSULTATION_STATUS_UPDATED: "Consultation status updated successfully.",
+  ERROR_UPDATING_CONSULTATION: "Failed to update consultation.",
+  CONSULTATION_DELETED: "Consultation deleted successfully.",
+  ERROR_DELETING_CONSULTATION: "Failed to delete consultation.",
+
+  ERROR_FETCHING_WEB_SERVICES: "Failed to fetch website services.",
+  ERROR_FETCHING_USER_WEB_SERVICES: "Failed to fetch user's website services.",
+  WEB_SERVICE_STATUS_UPDATED: "Website service status updated successfully.",
+  ERROR_UPDATING_WEB_SERVICE: "Failed to update website service.",
+  WEB_SERVICE_DELETED: "Website service deleted successfully.",
+  ERROR_DELETING_WEB_SERVICE: "Failed to delete website service.",
+   CONSULTATION_CREATED: "Consultation created successfully.",
+  ERROR_CREATING_CONSULTATION: "Failed to create consultation.",
+  WEB_SERVICE_CREATED: "Website service created successfully.",
+  ERROR_CREATING_WEB_SERVICE: "Failed to create website service.",
+  MISSING_REQUIRED_IDS:"Missing required fields: user_id, status, pricing_id",
+
+
   // Validation messages
 
   REQUIRED_FIELD: (field) => `${field} is required`,

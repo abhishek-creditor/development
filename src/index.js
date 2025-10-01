@@ -42,6 +42,8 @@ const lessonResource = require('./routes/lesson/lessonResourceRoutes')
 
 const orderRoutes = require('./routes/payment/orderRoutes');
 const paymentRoutes = require('./routes/payment/paymentRoutes');
+const consultationRoutes = require('./routes/consultation/consultationRoutes.js');
+const website_servicesRoutes = require('./routes/website_sevices/website_servicesRoutes.js');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -152,6 +154,8 @@ app.use("/calendar/reminders", reminderRoutes);
 
 //payment-order routes
 app.use("/payment-order", orderRoutes);
+app.use("/api/consultations",consultationRoutes);
+app.use("/api/website_services",website_servicesRoutes);
 // Notifications routes
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);

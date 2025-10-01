@@ -270,11 +270,11 @@ const loginUser = async (req, res) => {
 
     const accessToken = await generateAccessToken(accessPayload);
 
-    // Set httpOnly access token cookie so navigation/new tabs carry auth
-    res.cookie("token", accessToken, {
+    
+    res.cookie("Access-Token", accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      secure: true,
+      sameSite: 'None',
       path: '/',
     });
 
@@ -347,8 +347,10 @@ const forgotPassword = async (req, res) => {
   Creditor LMS Team
   `;
   
-      // 5. Send the email
-      await sendMail(user.email, emailSubject, emailBody);
+    
+  sendMail(user.email, emailSubject, emailBody)
+  .then(() => console.log("Reset email sent"))
+  .catch(err => console.log(`Email send failed: ${err}`));
   
     res.json({ message: "Reset token generated", token: resetToken });
   }
