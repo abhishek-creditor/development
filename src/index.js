@@ -89,15 +89,19 @@ app.use(
   })
 );
 
-app.use(cookieParser());
-
 
 app.use(
   session({
     secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized: true,
-  })
+    saveUninitialized: false, // ✅ Only save authenticated sessions
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+        maxAge: 24 * 60 * 60 * 1000 
+    }
+})
 );
 app.use(passport.initialize());
 app.use(passport.session());

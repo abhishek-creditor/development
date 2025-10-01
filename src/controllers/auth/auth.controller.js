@@ -4,8 +4,6 @@ const fs = require('fs');
 const { grantUserCourseAccess } = require("../../dao/admin/courseDao.js");
 const xlsx = require('xlsx');
 const {
-  generateToken,
-  clearToken,
   verifyOTP,
   sendOTP,
   storeOTP,
@@ -74,6 +72,7 @@ Your LMS account has been created successfully.
 Email: ${user.email}
 Password: ${user.password}
 
+Please use the temporary password provided to you separately to log in.
 
 You can log in here: https://www.creditoracademy.com/
 
@@ -208,6 +207,13 @@ for (const courseId of freeCourses) {
 
     await issueRefreshToken(res, { userId: newUser.id });
 
+    res.cookie("Access-Token", accessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'None',
+      path: '/',
+  });
+
     res.status(201).json({
       success: true,
       accessToken,
@@ -228,7 +234,7 @@ const resendOtp = async (req, res) => {
     });
   }
 
-  const otp = Math.floor(100000 + Math.random() * 900009).toString();
+  const otp = crypto.randomInt(100000, 999999).toString();
   await storeOTP(email, otp);
   await sendOTP(email, otp);
 
@@ -301,6 +307,12 @@ const loginUser = async (req, res) => {
 const logoutUser = async (req, res) => {
   try {
     await revokeRefreshToken(req, res, { revokeAll: false });
+    res.clearCookie("Access-Token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "None",
+      path: '/',
+  });
     if (req.logout) {
       req.logout((err) => {
         if (err) {
@@ -362,7 +374,7 @@ const forgotPassword = async (req, res) => {
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = req.email;
     const { password } = req.body;
 
     // Hash password

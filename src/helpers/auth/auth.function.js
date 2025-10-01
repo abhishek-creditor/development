@@ -35,32 +35,13 @@ const sendOTP = async (email, otp, subject, text) => {
 };
 
 const clearToken = (res) => {
-    res.clearCookie("token", {
+    res.clearCookie("Access-Token", {
       httpOnly: true,
       secure: true, 
       sameSite: "None",
     });
 };
 
-const generateToken = (res, body) => {
-  const expiresIn = 30 * 24 * 60 * 60; // 30 days in seconds
-  const expiresAt = new Date(Date.now() + expiresIn * 1000);
-
-  const payload = {
-    id: body.id,
-    email: body.email
-  };
-
-  const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
-
-  res.cookie("Access-Token", token, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'None',
-      path: '/',
-  });
-  return token;
-};
 
 const verifyResetToken = (req, res, next) => {
   const token = req.headers['reset-token']; // Get token from headers
@@ -130,8 +111,8 @@ const verifyOTP = async (otp, email) => {
 
 
 
-const ACCESS_EXPIRES_MINUTES = parseInt(process.env.JWT_ACCESS_EXPIRES_MINUTES);
-const REFRESH_EXPIRES_DAYS = parseInt(process.env.JWT_REFRESH_EXPIRES_DAYS);
+const ACCESS_EXPIRES_MINUTES = parseInt(process.env.JWT_ACCESS_EXPIRES_MINUTES || 120);
+const REFRESH_EXPIRES_DAYS = parseInt(process.env.JWT_REFRESH_EXPIRES_DAYS || 7);
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
 const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
 const REFRESH_COOKIE_NAME = process.env.REFRESH_TOKEN_COOKIE_NAME 
@@ -146,7 +127,7 @@ function cookieOptionsForRefresh(expiresAt) {
   return {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      expires: new Date(Date.now() + 2 * 60 * 60 * 1000),
+      expires: expiresAt,
       sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
       path: '/',
   };
@@ -228,8 +209,7 @@ async function revokeRefreshToken(req, res, { revokeAll = false } = {}) {
 
 module.exports = { 
   sendOTP, 
-  clearToken, 
-  generateToken, 
+  clearToken,
   verifyResetToken, 
   storeOTP, 
   getOTP, 
