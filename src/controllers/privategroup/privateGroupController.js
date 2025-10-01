@@ -514,3 +514,70 @@ exports.adminDeleteGroup = async (req, res) => {
 		return errorResponse(req, res, 500, "Failed to delete private group");
 	}
 };
+
+exports.removeMember = async (req, res) => {
+  try {
+    const { groupId, userId } = req.params;
+    const currentUserId = req.user.id;
+
+    console.log("Debug - Current User ID:", currentUserId);
+    console.log("Debug - Group ID:", groupId);
+    console.log("Debug - Target User ID:", userId);
+
+    // Check if trying to remove yourself
+    if (currentUserId === userId) {
+      return errorResponse(req, res, 400, "You cannot remove yourself. Use the leave group endpoint instead.");
+    }
+
+    // Check if current user is group admin or system admin
+    const isGroupAdmin = await dao.isUserAdmin(groupId, currentUserId);
+    const isSystemAdminUser = await isSystemAdmin(currentUserId, req);
+    
+    console.log("Debug - Is Group Admin:", isGroupAdmin);
+    console.log("Debug - Is System Admin:", isSystemAdminUser);
+    
+    // Also check if user is the group creator (they should be able to remove members)
+    const group = await prisma.groups.findUnique({ 
+      where: { id: groupId },
+      select: { id: true, created_by: true }
+    });
+    
+    if (!group) {
+      return errorResponse(req, res, 404, "Group not found");
+    }
+    
+    const isGroupCreator = group.created_by === currentUserId;
+    
+    console.log("Debug - Is Group Creator:", isGroupCreator);
+    
+    if (!isGroupAdmin && !isSystemAdminUser && !isGroupCreator) {
+      return errorResponse(req, res, 403, "Only group admins, system admins, or group creators can remove members");
+    }
+
+    // Check if target user is a member
+    const isMember = await dao.isUserMember(groupId, userId);
+    if (!isMember) {
+      return errorResponse(req, res, 404, "User is not a member of this group");
+    }
+
+    // Check if trying to remove group creator
+    if (group.created_by === userId) {
+      return errorResponse(req, res, 400, "Cannot remove group creator");
+    }
+
+    // Remove the member
+    await dao.removeMember(groupId, userId);
+
+    const io = getSocketInstance(req);
+    if (io) io.to(`group_${groupId}`).emit('memberRemoved', { 
+      groupId, 
+      removedUserId: userId, 
+      removedBy: currentUserId 
+    });
+
+    return successResponse(req, res, null, 200, "Member removed successfully");
+  } catch (e) {
+    console.error("removeMember error:", e);
+    return errorResponse(req, res, 500, "Failed to remove member");
+  }
+};

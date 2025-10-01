@@ -18,6 +18,9 @@ router.patch("/:groupId", verifyToken, mediaUploadMiddleware, ctrl.updatePrivate
 // Admin: delete any private group
 router.delete("/:groupId", verifyToken, ctrl.adminDeleteGroup);
 
+// Admin: remove member from group (MUST be after /:groupId route)
+router.delete("/:groupId/members/:userId", verifyToken, ctrl.removeMember);
+
 router.get("/:groupId/members", verifyToken, ctrl.getMembers);
 router.post("/:groupId/leave", verifyToken, ctrl.leaveGroup);
 
