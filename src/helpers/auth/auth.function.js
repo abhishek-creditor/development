@@ -129,7 +129,6 @@ function cookieOptionsForRefresh(expiresAt) {
       secure: true,
       expires: expiresAt,
       sameSite: 'None',
-      domain: '.lmsathena.com',
       path: '/',
   };
 }
