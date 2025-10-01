@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const { findUserRoles } = require("../dao/auth/auth");
 const redisClient = require("../config/redis");
 const prisma = require('../config/prismaClient')
+const {hashToken} = require('../helpers/auth/auth.function')
 
 const verifyToken = async (req, res, next) => {
   try {
@@ -36,9 +37,9 @@ const verifyToken = async (req, res, next) => {
 
       const decodedRefresh = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
-      const storedToken = await prisma.refreshToken.findFirst({
+      const storedToken = await prisma.refresh_token.findFirst({
           where: {
-              tokenHash: refreshToken,
+              tokenHash: hashToken(refreshToken),
               userId: decodedRefresh.id,
               revoked: false,
               expiresAt: { gt: new Date() }
