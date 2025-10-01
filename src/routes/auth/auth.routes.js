@@ -3,7 +3,7 @@ const router = express.Router();
 const passport = require("passport");
 const multer = require('multer');
 const upload = multer({ storage: multer.memoryStorage() })
-const rateLimit = require('../../middleware/rateLimit')
+
 
 // const { verifyToken } = require("../../../middleware/authMiddleware");
 const {
@@ -18,6 +18,7 @@ const {
 } = require("../../controllers/auth/auth.controller");
 const { generateToken, verifyResetToken } = require("../../helpers/auth/auth.function");
 const { refreshTokenHandler } = require('../../controllers/auth/refresh.controller')
+const rateLimit = require('../../middleware/rateLimit')
 
 
 
