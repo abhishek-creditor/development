@@ -60,6 +60,7 @@ const verifyToken = async (req, res, next) => {
           httpOnly: true,
           secure: true,
           sameSite: 'None',
+          domain: '.lmsathena.com',
           path: '/',
       });
 

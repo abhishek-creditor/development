@@ -126,9 +126,10 @@ const verifyAsync = promisify(jwt.verify);
 function cookieOptionsForRefresh(expiresAt) {
   return {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: true,
       expires: expiresAt,
-      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      sameSite: 'None',
+      domain: '.lmsathena.com',
       path: '/',
   };
 }

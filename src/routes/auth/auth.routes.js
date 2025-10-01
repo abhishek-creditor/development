@@ -58,6 +58,7 @@ router.get("/google/callback", async (req, res, next) => {
         httpOnly: true,
         secure: true,
         sameSite: 'None',
+        domain: '.lmsathena.com',
         path: '/',
       });
     return res.redirect("http://localhost:3000/home");

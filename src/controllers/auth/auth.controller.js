@@ -211,6 +211,7 @@ for (const courseId of freeCourses) {
       httpOnly: true,
       secure: true,
       sameSite: 'None',
+      domain: '.lmsathena.com',
       path: '/',
   });
 
@@ -281,6 +282,7 @@ const loginUser = async (req, res) => {
       httpOnly: true,
       secure: true,
       sameSite: 'None',
+      domain: '.lmsathena.com',
       path: '/',
     });
 

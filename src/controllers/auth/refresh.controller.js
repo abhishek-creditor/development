@@ -16,6 +16,7 @@ async function refreshTokenHandler(req, res) {
       httpOnly: true,
       secure: true,
       sameSite: 'None',
+      domain: '.lmsathena.com',
       path: '/',
   });
   
