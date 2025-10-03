@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const scormController = require('../../controllers/scorm/scormController');
-const { verifyToken } = require('../../middleware/authMiddleware');
+// const { verifyToken } = require('../../middleware/authMiddleware');
 const {scormUpload} = require('../../middleware/multerAws');
 
-router.use(verifyToken);
+// router.use(verifyToken);
 
 // Upload SCORM
 router.post('/upload', scormUpload, scormController.createResourceController);
