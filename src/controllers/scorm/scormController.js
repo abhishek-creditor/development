@@ -70,19 +70,19 @@ async function launchScorm(req, res) {
     const courseId = resource.modules.course_id;
 
     // Check access: module-level OR course-level
-    const hasModuleAccess = await prisma.user_module_access.findFirst({
-      where: { user_id: userId, module_id: moduleId, status: 'ACTIVE' },
-    });
+    // const hasModuleAccess = await prisma.user_module_access.findFirst({
+    //   where: { user_id: userId, module_id: moduleId, status: 'ACTIVE' },
+    // });
 
-    const hasCourseAccess = await prisma.user_course_access.findFirst({
-      where: { user_id: userId, course_id: courseId, status: 'ACTIVE' },
-    });
+    // const hasCourseAccess = await prisma.user_course_access.findFirst({
+    //   where: { user_id: userId, course_id: courseId, status: 'ACTIVE' },
+    // });
 
-    console.log('[SCORM Access Check]', { userId, moduleId, courseId, hasModuleAccess: !!hasModuleAccess, hasCourseAccess: !!hasCourseAccess });
+    // console.log('[SCORM Access Check]', { userId, moduleId, courseId, hasModuleAccess: !!hasModuleAccess, hasCourseAccess: !!hasCourseAccess });
 
-    if (!hasModuleAccess && !hasCourseAccess) {
-      return res.status(403).json({ success: false, message: 'Access denied' });
-    }
+    // if (!hasModuleAccess && !hasCourseAccess) {
+    //   return res.status(403).json({ success: false, message: 'Access denied' });
+    // }
 
     // Determine SCORM key
     let keyFromUrl = '';
@@ -118,9 +118,9 @@ async function proxyScorm(req, res) {
   try {
     const { resourceId } = req.params;
     let relPath = req.params[0] || '';
-    const userId = req.user?.id;
+    // const userId = req.user?.id;
 
-    if (!userId) return res.status(401).json({ message: 'Unauthorized' });
+    // if (!userId) return res.status(401).json({ message: 'Unauthorized' });
 
     const resource = await prisma.resource.findUnique({
       where: { id: resourceId },
@@ -132,19 +132,19 @@ async function proxyScorm(req, res) {
     const moduleId = resource.module_id;
     const courseId = resource.modules.course_id;
 
-    const hasModuleAccess = await prisma.user_module_access.findFirst({
-      where: { user_id: userId, module_id: moduleId, status: 'ACTIVE' },
-    });
+    // const hasModuleAccess = await prisma.user_module_access.findFirst({
+    //   where: { user_id: userId, module_id: moduleId, status: 'ACTIVE' },
+    // });
 
-    const hasCourseAccess = await prisma.user_course_access.findFirst({
-      where: { user_id: userId, course_id: courseId, status: 'ACTIVE' },
-    });
+    // const hasCourseAccess = await prisma.user_course_access.findFirst({
+    //   where: { user_id: userId, course_id: courseId, status: 'ACTIVE' },
+    // });
 
-    console.log('[SCORM Proxy Access Check]', { userId, moduleId, courseId, hasModuleAccess: !!hasModuleAccess, hasCourseAccess: !!hasCourseAccess });
+    // console.log('[SCORM Proxy Access Check]', { userId, moduleId, courseId, hasModuleAccess: !!hasModuleAccess, hasCourseAccess: !!hasCourseAccess });
 
-    if (!hasModuleAccess && !hasCourseAccess) {
-      return res.status(403).json({ message: 'Access denied' });
-    }
+    // if (!hasModuleAccess && !hasCourseAccess) {
+    //   return res.status(403).json({ message: 'Access denied' });
+    // }
 
     // Resolve SCORM path
     if (!relPath || relPath === 'index.html') {
