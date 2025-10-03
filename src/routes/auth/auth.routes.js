@@ -54,13 +54,13 @@ router.get("/google/callback", async (req, res, next) => {
     });
 
      await issueRefreshToken(res, { userId: user.id });
-    // res.cookie("Access-Token", accessToken, {
-    //     httpOnly: true,
-    //     secure: true,
-    //     sameSite: 'None',
-    //     // partitioned: true,
-    //     path: '/',
-    //   });
+    res.cookie("Access-Token", accessToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'None',
+        // partitioned: true,
+        path: '/',
+      });
     return res.redirect("http://localhost:3000/home");
   })(req, res, next);
 });
