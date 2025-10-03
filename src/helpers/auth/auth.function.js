@@ -129,7 +129,7 @@ function cookieOptionsForRefresh(expiresAt) {
       secure: true,
       expires: expiresAt,
       sameSite: 'None',
-      path: '/',
+      path: '/refresh',
   };
 }
 

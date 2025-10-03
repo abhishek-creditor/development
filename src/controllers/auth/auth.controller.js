@@ -207,13 +207,13 @@ for (const courseId of freeCourses) {
 
     await issueRefreshToken(res, { userId: newUser.id });
 
-    res.cookie("Access-Token", accessToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'None',
-      // partitioned: true,
-      path: '/',
-  });
+  //   res.cookie("Access-Token", accessToken, {
+  //     httpOnly: true,
+  //     secure: true,
+  //     sameSite: 'None',
+  //     // partitioned: true,
+  //     path: '/',
+  // });
 
     res.status(201).json({
       success: true,
@@ -278,13 +278,13 @@ const loginUser = async (req, res) => {
     const accessToken = await generateAccessToken(accessPayload);
 
     
-    res.cookie("Access-Token", accessToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'None',
-      // partitioned: true,
-      path: '/',
-    });
+    // res.cookie("Access-Token", accessToken, {
+    //   httpOnly: true,
+    //   secure: true,
+    //   sameSite: 'None',
+    //   // partitioned: true,
+    //   path: '/',
+    // });
 
     await issueRefreshToken(res, { userId: existingUser.id});
 
