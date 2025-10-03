@@ -10,8 +10,8 @@ const {
   getOTP,
   deleteOTP,
   generateAccessToken,
-  issueRefreshToken,
-  revokeRefreshToken
+  // issueRefreshToken,
+  // revokeRefreshToken
 } = require("../../helpers/auth/auth.function.js");
 const {
   createUser,
@@ -205,7 +205,7 @@ for (const courseId of freeCourses) {
     const accessToken = await generateAccessToken(accessPayload);
 
 
-    await issueRefreshToken(res, { userId: newUser.id });
+    // await issueRefreshToken(res, { userId: newUser.id });
 
     res.cookie("Access-Token", accessToken, {
       httpOnly: true,
@@ -286,7 +286,7 @@ const loginUser = async (req, res) => {
       path: '/',
     });
 
-    await issueRefreshToken(res, { userId: existingUser.id});
+    // await issueRefreshToken(res, { userId: existingUser.id});
 
     await activityDao.logActivity({
       userId: existingUser.id,
@@ -308,7 +308,7 @@ const loginUser = async (req, res) => {
 
 const logoutUser = async (req, res) => {
   try {
-    await revokeRefreshToken(req, res, { revokeAll: false });
+    // await revokeRefreshToken(req, res, { revokeAll: false });
     res.clearCookie("Access-Token", {
       httpOnly: true,
       secure: true,

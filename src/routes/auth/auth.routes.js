@@ -3,7 +3,7 @@ const router = express.Router();
 const passport = require("passport");
 const multer = require('multer');
 const upload = multer({ storage: multer.memoryStorage() })
-const {generateAccessToken, issueRefreshToken} = require("../../helpers/auth/auth.function");
+const {generateAccessToken} = require("../../helpers/auth/auth.function");
 
 
 // const { verifyToken } = require("../../../middleware/authMiddleware");
@@ -18,7 +18,7 @@ const {
     createUsersByAdmin,
 } = require("../../controllers/auth/auth.controller");
 const { verifyResetToken } = require("../../helpers/auth/auth.function");
-const { refreshTokenHandler } = require('../../controllers/auth/refresh.controller')
+// const { refreshTokenHandler } = require('../../controllers/auth/refresh.controller')
 const rateLimit = require('../../middleware/rateLimit')
 
 
@@ -33,7 +33,7 @@ router.post("/login", loginUser);
 router.get("/logout", logoutUser);
 router.post("/forgot-password" , rateLimit('forgot_password', 3, 86400),forgotPassword);
 router.post("/reset-password", verifyResetToken, resetPassword);
-router.get("/refresh", refreshTokenHandler)
+// router.get("/refresh", refreshTokenHandler)
 
 
 // Google OAuth routes
@@ -53,7 +53,7 @@ router.get("/google/callback", async (req, res, next) => {
         last_name: user.last_name
     });
 
-     await issueRefreshToken(res, { userId: user.id });
+    //  await issueRefreshToken(res, { userId: user.id });
     res.cookie("Access-Token", accessToken, {
         httpOnly: true,
         secure: true,

@@ -28,10 +28,10 @@ async function deleteExpiredOrRevokedTokens() {
   });
 }
 
-module.exports = {
-  createRefreshToken,
-  findRefreshTokenByHash,
-  revokeRefreshTokenById,
-  revokeAllForUser,
-  deleteExpiredOrRevokedTokens,
-};
+// module.exports = {
+//   createRefreshToken,
+//   findRefreshTokenByHash,
+//   revokeRefreshTokenById,
+//   revokeAllForUser,
+//   deleteExpiredOrRevokedTokens,
+// };

@@ -167,7 +167,7 @@ app.use('/api/pg_backup', pgbackupRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 app.use('/api/instructor', instructorRoutes);
-require('./cron/jobs/refreshCron');
+// require('./cron/jobs/refreshCron');
 require('./cron/jobs/expireSubscription');
 
 app.use('/api/assets', assetRoutes);
