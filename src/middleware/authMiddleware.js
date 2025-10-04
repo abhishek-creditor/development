@@ -50,21 +50,21 @@ const verifyToken = async (req, res, next) => {
       //     return res.status(403).json({ message: "Refresh token invalid or expired" });
       // }
 
-      const newAccessToken = jwt.sign(
-          { id: decodedRefresh.id, email: decodedRefresh.email },
-          process.env.JWT_ACCESS_SECRET,
-          { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
-      );
+      // const newAccessToken = jwt.sign(
+      //     { id: decodedRefresh.id, email: decodedRefresh.email },
+      //     process.env.JWT_ACCESS_SECRET,
+      //     { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
+      // );
 
-      res.cookie("Access-Token", newAccessToken, {
-          httpOnly: true,
-          secure: true,
-          sameSite: 'None',
-          // partitioned: true,
-          path: '/',
-      });
+      // res.cookie("Access-Token", newAccessToken, {
+      //     httpOnly: true,
+      //     secure: true,
+      //     sameSite: 'None',
+      //     // partitioned: true,
+      //     path: '/',
+      // });
 
-      req.user = decodedRefresh;
+      // req.user = decodedRefresh;
       next();
 
   } catch (error) {
