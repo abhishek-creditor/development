@@ -6,6 +6,10 @@ const { mediaUploadMiddleware } = require("../../middleware/mediaUploadMiddlewar
 router.post("/", verifyToken, mediaUploadMiddleware, ctrl.createPrivateGroup);
 router.get("/me", verifyToken, ctrl.getMyPrivateGroup);
 router.delete("/me", verifyToken, ctrl.deleteMyPrivateGroup);
+// admin remove  member
+// Add this line after line 22
+router.delete("/:groupId/members/:userId", verifyToken, ctrl.removeMember);
+
 
 router.get("/all", verifyToken, ctrl.getAllPrivateGroups);
 
@@ -18,9 +22,6 @@ router.patch("/:groupId", verifyToken, mediaUploadMiddleware, ctrl.updatePrivate
 // Admin: delete any private group
 router.delete("/:groupId", verifyToken, ctrl.adminDeleteGroup);
 
-// Admin: remove member from group (MUST be after /:groupId route)
-router.delete("/:groupId/members/:userId", verifyToken, ctrl.removeMember);
-
 router.get("/:groupId/members", verifyToken, ctrl.getMembers);
 router.post("/:groupId/leave", verifyToken, ctrl.leaveGroup);
 
@@ -31,6 +32,8 @@ router.post("/invitations/:token/reject", verifyToken, ctrl.rejectInvitation);
 
 router.post("/:groupId/messages", verifyToken, mediaUploadMiddleware, ctrl.sendMessage);
 router.get("/:groupId/messages", verifyToken, ctrl.getMessages);
+router.patch("/:groupId/messages/:messageId", verifyToken, ctrl.updateMessage);
+router.delete("/:groupId/messages/:messageId", verifyToken, ctrl.deleteMessage);
 
 router.post("/:groupId/polls", verifyToken, ctrl.createPoll);
 router.get("/:groupId/polls/:pollId", verifyToken, ctrl.getPoll);

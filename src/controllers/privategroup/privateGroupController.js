@@ -104,14 +104,15 @@ exports.deleteMyPrivateGroup = async (req, res) => {
 		const group = await dao.findUserPrivateGroup(userId);
 		if (!group) return errorResponse(req, res, 404, "No private group found");
 
-		await dao.deleteGroup(group.id);
+        await dao.deleteGroupDeep(group.id);
 
 		const io = getSocketInstance(req);
 		if (io) io.emit('privateGroupDeleted', { groupId: group.id, deletedBy: userId });
 
 		return successResponse(req, res, null, 200, "Private group deleted");
-	} catch (e) {
-		return errorResponse(req, res, 500, "Failed to delete private group");
+    } catch (e) {
+        console.error("deleteMyPrivateGroup error:", e);
+        return errorResponse(req, res, 500, "Failed to delete private group");
 	}
 };
 
@@ -504,80 +505,128 @@ exports.adminDeleteGroup = async (req, res) => {
 			return errorResponse(req, res, 400, "Only private groups can be deleted via this endpoint");
 		}
 
-		await dao.deleteGroup(groupId);
+        await dao.deleteGroupDeep(groupId);
 
 		const io = getSocketInstance(req);
 		if (io) io.emit('privateGroupDeleted', { groupId, deletedBy: userId, isAdminAction: true });
 
 		return successResponse(req, res, null, 200, "Private group deleted by admin");
-	} catch (e) {
-		return errorResponse(req, res, 500, "Failed to delete private group");
+    } catch (e) {
+        console.error("adminDeleteGroup error:", e);
+        return errorResponse(req, res, 500, "Failed to delete private group");
 	}
 };
-
 exports.removeMember = async (req, res) => {
-  try {
-    const { groupId, userId } = req.params;
-    const currentUserId = req.user.id;
-
-    console.log("Debug - Current User ID:", currentUserId);
-    console.log("Debug - Group ID:", groupId);
-    console.log("Debug - Target User ID:", userId);
-
-    // Check if trying to remove yourself
-    if (currentUserId === userId) {
-      return errorResponse(req, res, 400, "You cannot remove yourself. Use the leave group endpoint instead.");
-    }
-
-    // Check if current user is group admin or system admin
-    const isGroupAdmin = await dao.isUserAdmin(groupId, currentUserId);
-    const isSystemAdminUser = await isSystemAdmin(currentUserId, req);
-    
-    console.log("Debug - Is Group Admin:", isGroupAdmin);
-    console.log("Debug - Is System Admin:", isSystemAdminUser);
-    
-    // Also check if user is the group creator (they should be able to remove members)
-    const group = await prisma.groups.findUnique({ 
-      where: { id: groupId },
-      select: { id: true, created_by: true }
-    });
-    
-    if (!group) {
-      return errorResponse(req, res, 404, "Group not found");
-    }
-    
-    const isGroupCreator = group.created_by === currentUserId;
-    
-    console.log("Debug - Is Group Creator:", isGroupCreator);
-    
-    if (!isGroupAdmin && !isSystemAdminUser && !isGroupCreator) {
-      return errorResponse(req, res, 403, "Only group admins, system admins, or group creators can remove members");
-    }
-
-    // Check if target user is a member
-    const isMember = await dao.isUserMember(groupId, userId);
-    if (!isMember) {
-      return errorResponse(req, res, 404, "User is not a member of this group");
-    }
-
-    // Check if trying to remove group creator
-    if (group.created_by === userId) {
-      return errorResponse(req, res, 400, "Cannot remove group creator");
-    }
-
-    // Remove the member
-    await dao.removeMember(groupId, userId);
-
-    const io = getSocketInstance(req);
-    if (io) io.to(`group_${groupId}`).emit('memberRemoved', { 
-      groupId, 
-      removedUserId: userId, 
-      removedBy: currentUserId 
-    });
-
-    return successResponse(req, res, null, 200, "Member removed successfully");
-  } catch (e) {
-    console.error("removeMember error:", e);
-    return errorResponse(req, res, 500, "Failed to remove member");
-  }
-};
+	try {
+	  const { groupId, userId } = req.params;
+	  const currentUserId = req.user.id;
+  
+	  console.log("Debug - Current User ID:", currentUserId);
+	  console.log("Debug - Group ID:", groupId);
+	  console.log("Debug - Target User ID:", userId);
+  
+	  // Check if current user is group admin or system admin
+	  const isGroupAdmin = await dao.isUserAdmin(groupId, currentUserId);
+	  const isSystemAdminUser = await isSystemAdmin(currentUserId, req); // Fixed variable name
+	  
+	  console.log("Debug - Is Group Admin:", isGroupAdmin);
+	  console.log("Debug - Is System Admin:", isSystemAdminUser);
+	  
+	  if (!isGroupAdmin && !isSystemAdminUser) {
+		return errorResponse(req, res, 403, "Only group admins or system admins can remove members");
+	  }
+  
+	  // Check if target user is a member
+	  const isMember = await dao.isUserMember(groupId, userId);
+	  if (!isMember) {
+		return errorResponse(req, res, 404, "User is not a member of this group");
+	  }
+  
+	  // Check if trying to remove group creator
+	  const group = await prisma.groups.findUnique({
+		where: { id: groupId },
+		select: { id: true, created_by: true }
+	  });
+	  if (group.created_by === userId) {
+		return errorResponse(req, res, 400, "Cannot remove group creator");
+	  }
+  
+	  // Remove the member
+	  await dao.removeMember(groupId, userId);
+  
+	  const io = getSocketInstance(req);
+	  if (io) io.to(`group_${groupId}`).emit('memberRemoved', { 
+		groupId, 
+		removedUserId: userId, 
+		removedBy: currentUserId 
+	  });
+  
+	  return successResponse(req, res, null, 200, "Member removed successfully");
+	} catch (e) {
+	  console.error("removeMember error:", e);
+	  return errorResponse(req, res, 500, "Failed to remove member");
+	}
+  };
+  exports.updateMessage = async (req, res) => {
+	try {
+	  const { groupId, messageId } = req.params;
+	  const userId = req.user.id;
+	  const { content } = req.body;
+  
+	  if (!content || !String(content).trim()) {
+		return errorResponse(req, res, 400, "Content is required");
+	  }
+  
+	  const msg = await prisma.group_message.findUnique({ where: { id: messageId } });
+	  if (!msg || msg.group_id !== groupId) return errorResponse(req, res, 404, "Message not found");
+  
+	  // Only sender or system admin can edit
+	  const isOwner = msg.sender_id === userId;
+	  const roles = await prisma.user_roles.findMany({ where: { user_id: userId }, select: { role: true } });
+	  const isSysAdmin = roles.some(r => String(r.role).toLowerCase() === 'admin');
+	  if (!isOwner && !isSysAdmin) return errorResponse(req, res, 403, "Not allowed to edit this message");
+  
+	  const updated = await prisma.group_message.update({
+		where: { id: messageId },
+		data: { content }
+	  });
+  
+	  const io = req.app.get('io');
+	  if (io) io.to(`group_${groupId}`).emit('groupMessageUpdated', { messageId, content });
+  
+	  return successResponse(req, res, updated, 200, "Message updated successfully");
+	} catch (e) {
+	  return errorResponse(req, res, 500, "Failed to update message");
+	}
+  };
+  
+  exports.deleteMessage = async (req, res) => {
+	try {
+	  const { groupId, messageId } = req.params;
+	  const userId = req.user.id;
+  
+	  const msg = await prisma.group_message.findUnique({ where: { id: messageId } });
+	  if (!msg || msg.group_id !== groupId) return errorResponse(req, res, 404, "Message not found");
+  
+	  // Sender, group admin, or system admin can delete
+	  const isOwner = msg.sender_id === userId;
+	  const isGroupAdmin = await prisma.group_member.findFirst({
+		where: { group_id: groupId, user_id: userId, role: 'ADMIN' }
+	  });
+	  const roles = await prisma.user_roles.findMany({ where: { user_id: userId }, select: { role: true } });
+	  const isSysAdmin = roles.some(r => String(r.role).toLowerCase() === 'admin');
+  
+	  if (!isOwner && !isGroupAdmin && !isSysAdmin) {
+		return errorResponse(req, res, 403, "Not allowed to delete this message");
+	  }
+  
+	  await prisma.group_message.delete({ where: { id: messageId } });
+  
+	  const io = req.app.get('io');
+	  if (io) io.to(`group_${groupId}`).emit('groupMessageDeleted', { messageId });
+  
+	  return successResponse(req, res, null, 200, "Message deleted successfully");
+	} catch (e) {
+	  return errorResponse(req, res, 500, "Failed to delete message");
+	}
+  };

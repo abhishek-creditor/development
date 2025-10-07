@@ -22,6 +22,48 @@ exports.getGroupById = (groupId) => prisma.groups.findUnique({
 
 exports.deleteGroup = (groupId) => prisma.groups.delete({ where: { id: groupId } });
 
+// Deep, transactional delete to avoid FK issues and ensure clean removal
+exports.deleteGroupDeep = async (groupId) => {
+	return prisma.$transaction(async (tx) => {
+		// Gather dependent IDs first
+		const messages = await tx.group_message.findMany({
+			where: { group_id: groupId },
+			select: { id: true }
+		});
+		const messageIds = messages.map(m => m.id);
+
+		const posts = await tx.group_post.findMany({
+			where: { group_id: groupId },
+			select: { id: true }
+		});
+		const postIds = posts.map(p => p.id);
+
+		// Delete poll data linked to messages
+		if (messageIds.length) {
+			await tx.poll_votes.deleteMany({ where: { message_id: { in: messageIds } } });
+			await tx.poll_options.deleteMany({ where: { message_id: { in: messageIds } } });
+		}
+
+		// Delete messages
+		await tx.group_message.deleteMany({ where: { group_id: groupId } });
+
+		// Delete post-related entities then posts
+		if (postIds.length) {
+			await tx.like.deleteMany({ where: { post_id: { in: postIds } } });
+			await tx.comment.deleteMany({ where: { post_id: { in: postIds } } });
+		}
+		await tx.group_post.deleteMany({ where: { group_id: groupId } });
+
+		// Invitations, resources, members
+		await tx.group_invitations.deleteMany({ where: { group_id: groupId } });
+		await tx.resource.deleteMany({ where: { group_id: groupId } });
+		await tx.group_member.deleteMany({ where: { group_id: groupId } });
+
+		// Finally delete the group
+		await tx.groups.delete({ where: { id: groupId } });
+	});
+};
+
 exports.isUserMember = (groupId, userId) =>
 	prisma.group_member.findFirst({ where: { group_id: groupId, user_id: userId } }).then(Boolean);
 
@@ -89,6 +131,6 @@ exports.votePoll = (args) => require('../group/groupDao').votePoll(args);
 exports.getPollById = (id) => require('../group/groupDao').getPollById(id);
 exports.pinPoll = (id, uid) => require('../group/groupDao').pinPoll(id, uid);
 exports.getPinnedPolls = (group_id) => require('../group/groupDao').getPinnedPolls(group_id);
-
+exports.deleteGroup = (groupId) => prisma.groups.delete({ where: { id: groupId } });
 
 
