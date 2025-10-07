@@ -11,6 +11,7 @@ const bodyParser = require("body-parser");
 const paymentController = require("./controllers/payment/paymentController");
 require("./cron/notificationCron");
 require("./cron/privateChat/privateChatCron.js");
+require("./cron/group/groupCron.js")
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
@@ -62,7 +63,7 @@ const scenarioRoutes = require('./routes/scenario/scenarioRoutes');
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000",, "https://lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
+    origin: ["http://localhost:3000",, "https://lmsathena.com", "https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
@@ -83,7 +84,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
+    origin: ["http://localhost:3000", "https://lmsathena.com", "https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
