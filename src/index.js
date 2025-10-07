@@ -11,6 +11,7 @@ const bodyParser = require("body-parser");
 const paymentController = require("./controllers/payment/paymentController");
 require("./cron/notificationCron");
 require("./cron/privateChat/privateChatCron.js");
+require("./cron/group/groupCron.js")
 const cookieParser = require("cookie-parser");
 const PORT = process.env.PORT || 9000;
 const session = require("express-session");
