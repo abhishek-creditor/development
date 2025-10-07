@@ -62,7 +62,7 @@ const scenarioRoutes = require('./routes/scenario/scenarioRoutes');
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app", "https://lesson-editor.netlify.app"],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app", "https://lesson-editor.netlify.app", "https://creditor-userdash.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
@@ -83,21 +83,25 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app", "https://lesson-editor.netlify.app"],
+    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app", "https://lesson-editor.netlify.app", "https://creditor-userdash.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
 );
-
-app.use(cookieParser());
 
 
 app.use(
   session({
     secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized: true,
-  })
+    saveUninitialized: false, // ✅ Only save authenticated sessions
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+        maxAge: 24 * 60 * 60 * 1000 
+    }
+})
 );
 app.use(passport.initialize());
 app.use(passport.session());
@@ -163,7 +167,7 @@ app.use('/api/pg_backup', pgbackupRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 app.use('/api/instructor', instructorRoutes);
-require('./cron/jobs/refreshCron');
+// require('./cron/jobs/refreshCron');
 require('./cron/jobs/expireSubscription');
 
 app.use('/api/assets', assetRoutes);

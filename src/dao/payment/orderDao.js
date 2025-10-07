@@ -404,6 +404,17 @@ async function getCreditsById (pricingId) {
   return pricing ? pricing.credits : null;
 };
 
+// async function deductCredits(userId, credits)  {
+//   return prisma.users.update({
+//     where: { id: userId },
+//     data: {
+//       total_credits: {
+//         decrement: credits
+//       }
+//     },
+//     select: { id: true, total_credits: true }
+//   });
+// };
 module.exports = {
   cancelSubscription,
   getSubscriptionStatus,
@@ -432,5 +443,5 @@ module.exports = {
   createCreditPricing,
   getAllCreditPricing,
   updateCreditPricing,
-  getCreditsById
+  getCreditsById,
  };
