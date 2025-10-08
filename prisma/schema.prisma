@@ -981,6 +981,7 @@ model lesson_contents {
   id         String   @id @default(uuid())
   lesson_id  String   @unique
   content    Json
+  scorm_url  String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
   lesson     lessons  @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
