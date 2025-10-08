@@ -9,8 +9,7 @@ exports.auth = async (req, res, next) => {
         if (!token) {
             return res.status(401).json({ message: 'Authentication required' });
         }
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
         const user = await prisma.users.findUnique({
             where: { id: decoded.userId }
         });

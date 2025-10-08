@@ -1,55 +1,82 @@
-const nodemailer = require("nodemailer");
-// const config = require("../config/");
-require("dotenv").config();
+// emailService.js
 
-const smtpConfig = {
-  // host: process.env.EMAIL_SERVER_HOST,#
-  service: "gmail",
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-};
+const sgMail = require('@sendgrid/mail');
+require('dotenv').config();
 
-const transporter = nodemailer.createTransport(smtpConfig);
+// Load API key from .env
+sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
-const sendMail = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
+/**
+ * @param {string} emailTo - Recipient email
+ * @param {string} emailSubject - Email subject
+ * @param {string} emailBody - Email body (HTML or plain text)
+ * @param {object} Attachment - Optional attachment { filename, content, type }
+ */
+const sendMail = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
+    const msg = {
       to: emailTo,
+      from: process.env.EMAIL_USER, // must match verified sender in SendGrid
       subject: emailSubject,
-      text: emailBody,
+      text: emailBody,  // plain text fallback
+      html: emailBody,  // HTML version
     };
-    if (Attachment) {
-      // mailOptions.attachments = [Attachment];
+
+    // Handle optional attachment
+    if (Attachment && Object.keys(Attachment).length > 0) {
+      msg.attachments = [
+        {
+          content: Attachment.content, // base64 encoded string
+          filename: Attachment.filename,
+          type: Attachment.type,
+          disposition: 'attachment',
+        },
+      ];
     }
-    return await transporter.sendMail(mailOptions);
+
+    const result = await sgMail.send(msg);
+    console.log("Email sent:", result[0].statusCode);
+    return result;
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.error("Unable to send email:", error.response?.body || error.message);
     throw error;
   }
 };
 
-const sendMailToMultiUsers = async function (emailTo,emailSubject,emailBody,Attachment = {}) {
+/**
+ * @param {string[]} emailTo - Array of recipients
+ * @param {string} emailSubject - Email subject
+ * @param {string} emailBody - Email body (HTML or plain text)
+ * @param {object} Attachment - Optional attachment { filename, content, type }
+ */
+const sendMailToMultiUsers = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
-    const mailOptions = {
+    const msg = {
+      to: Array.isArray(emailTo) ? emailTo : [emailTo],
       from: process.env.EMAIL_USER,
-      to: emailTo.join(', '),
       subject: emailSubject,
       text: emailBody,
+      html: emailBody,
     };
-    if (Attachment) {
-      mailOptions.attachments = [Attachment];
+
+    if (Attachment && Object.keys(Attachment).length > 0) {
+      msg.attachments = [
+        {
+          content: Attachment.content, // base64 encoded string
+          filename: Attachment.filename,
+          type: Attachment.type,
+          disposition: 'attachment',
+        },
+      ];
     }
 
-    return await transporter.sendMail(mailOptions);
+    const result = await sgMail.sendMultiple(msg);
+    console.log("Multi-user email sent:", result[0].statusCode);
+    return result;
   } catch (error) {
-    console.log("Unable to trigger sending email" ,error);
+    console.error("Unable to send bulk email:", error.response?.body || error.message);
     throw error;
   }
 };
 
-module.exports = { sendMail,sendMailToMultiUsers };
+module.exports = { sendMail, sendMailToMultiUsers };

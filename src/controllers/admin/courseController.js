@@ -4,6 +4,13 @@ const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { createCourseSchema } = require('../../validator/courseValidate');
 const redisClient = require('../../config/redis')
+const { createCourseAddedNotificationInternal } = require('../../controllers/notifications/notificationController');
+const { 
+  invalidateAllCoursesCache, 
+  generateAllCoursesCacheKey, 
+  setCache, 
+  getCache 
+} = require('../../utils/redisCache');
 
 
 
@@ -64,7 +71,17 @@ module.exports.createCourseController = async (req, res) => {
         updatedBy: userId,
       };
   
-      const course = await courseDAO.createCourse({userId, ...courseData}); 
+      const course = await courseDAO.createCourse({userId, ...courseData});   
+        try {
+      await createCourseAddedNotificationInternal(course.id);
+    } catch (notifError) {
+      console.error(' Course notification failed:', notifError);
+      
+    }
+
+    // Invalidate all courses cache when new course is created
+    // await invalidateAllCoursesCache();
+
   
       return successResponse(req, res, course, 201, messages.COURSE_CREATED_SUCCESSFULLY);
     } catch (error) {
@@ -136,6 +153,9 @@ module.exports.editCourseController = async (req, res) => {
 
     const course = await courseDAO.editCourse(courseId, updatedData);
 
+    // Invalidate all courses cache when course is updated
+    // await invalidateAllCoursesCache();
+
     return successResponse(req, res, course, 200, messages.COURSE_UPDATED_SUCCESSFULLY)
    }
    catch(error) {
@@ -149,32 +169,62 @@ module.exports.editCourseController = async (req, res) => {
 }
 
 
-
 module.exports.addInstructorController = async (req, res) => {
   try {
-    const { courseId } = req.params;
+    const courseId = req.params.courseId;
     const { instructorIds } = req.body;
 
-    if (!courseId || typeof courseId !== 'string') {
-      return errorResponse(req, res, 400, 'Valid courseId is required');
+    if (!courseId) {
+      return res.status(400).json({ error: 'Invalid course ID' });
     }
-    if (!instructorIds || (typeof instructorIds !== 'string' && !Array.isArray(instructorIds))) {
-      return errorResponse(req, res, 400, 'instructorIds must be a string or array');
+    if (!Array.isArray(instructorIds) || instructorIds.length === 0) {
+      return res.status(400).json({ error: 'instructorIds must be a non-empty array' });
     }
 
-    const result = await courseDAO.addInstructorsToCourse(courseId, instructorIds);
+    const users = await courseDAO.getValidInstructors(instructorIds);
+    if (users.length !== instructorIds.length) {
+      return res.status(400).json({ error: 'One or more user IDs are invalid' });
+    }
 
-    const instructorCount = result.count;
-    return successResponse(req, res, { count: instructorCount }, 201, messages.INSTRUCTOR_ADDED_SUCCESSFULLY);
+    for (const user of users) {
+      const isInstructor = user.user_roles.some((role) =>( role.role === 'instructor' || role.role === 'admin'));
+      if (!isInstructor) {
+        return res.status(400).json({ error: `User ${user.id} is not an instructor or admin` });
+      }
+    }
+
+    const existingInstructors = await courseDAO.getExistingInstructors(courseId, instructorIds);
+    if (existingInstructors.length > 0) {
+      const existingIds = existingInstructors.map((i) => i.user_id);
+      return res.status(409).json({
+        error: `Users ${existingIds.join(', ')} are already instructors for this course`,
+      });
+    }
+
+    const existingAdmins = await courseDAO.getExistingAdmins(courseId, instructorIds);
+    if (existingAdmins.length > 0) {
+      const adminIds = existingAdmins.map((a) => a.user_id);
+      return res.status(409).json({
+        error: `Users ${adminIds.join(', ')} are already admins for this course`,
+      });
+    }
+
+    // if (isPrimary) {
+    //   const primaryInstructor = await courseDAO.getPrimaryInstructor(courseId);
+    //   if (primaryInstructor) {
+    //     return res.status(409).json({ error: 'A primary instructor already exists for this course' });
+    //   }
+    // }
+
+    await courseDAO.addInstructorsToCourse(courseId, instructorIds);
+
+    return res.status(201).json({ message: 'Instructors added successfully' });
   } catch (error) {
-    console.error('Error adding instructors:', error);
-    const message =
-      process.env.NODE_ENV === 'development'
-        ? error.message
-        : messages.SERVER_ERROR;
-    return errorResponse(req, res, 500, message);
+    console.error(error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 };
+
 
 
 module.exports.addLearnerToCourse = async (req,res) => {
@@ -188,7 +238,7 @@ module.exports.addLearnerToCourse = async (req,res) => {
       return res.status(400).json({ error: 'learnerIds must be a string or array' });
     }
 
-    const result = await courseDAO.grantUserCourseAccess({course_id, learnerIds});
+    const result = await courseDAO.grantUserCourseAccess({course_id, learnerIds, isTrial:false});
 
     const learnerCount = result.count;
     console.log(`Added ${learnerCount} learners to the course`)
@@ -209,52 +259,70 @@ module.exports.addLearnerToCourse = async (req,res) => {
 
 module.exports.addAdminController = async (req, res) => {
   try {
-    const { courseId } = req.params;
+    const courseId = req.params.courseId;
     const { adminIds } = req.body;
 
-    if (!courseId || typeof courseId !== 'string') {
-      return errorResponse(req, res, 400, 'Valid courseId is required');
+    if (!courseId) {
+      return res.status(400).json({ error: 'Invalid course ID' });
     }
-    if (!adminIds || (typeof adminIds !== 'string' && !Array.isArray(adminIds))) {
-      return errorResponse(req, res, 400, 'admin must be a string or array');
+    if (!Array.isArray(adminIds) || adminIds.length === 0) {
+      return res.status(400).json({ error: 'adminIds must be a non-empty array' });
     }
 
-    const result = await courseDAO.addAdminToCourse(courseId, adminIds);
+    const users = await courseDAO.getValidAdmins(adminIds);
+    if (users.length !== adminIds.length) {
+      return res.status(400).json({ error: 'One or more user IDs are invalid' });
+    }
 
-    const AdminCount = result.count;
-    return successResponse(req, res, { count: AdminCount }, 201, messages.ADMIN_ADDED_SUCCESSFULLY);
+    for (const user of users) {
+      const isAdmin = user.user_roles.some((role) => (role.role === 'admin' || role.role === 'instructor'));
+      if (!isAdmin) {
+        return res.status(400).json({ error: `User ${user.id} is not an admin or instructor` });
+      }
+    }
+
+    const existingAdmins = await courseDAO.getExistingAdmins(courseId, adminIds);
+    if (existingAdmins.length > 0) {
+      const existingIds = existingAdmins.map((a) => a.user_id);
+      return res.status(409).json({
+        error: `Users ${existingIds.join(', ')} are already admins for this course`,
+      });
+    }
+
+    const existingInstructors = await courseDAO.getExistingInstructors(courseId, adminIds);
+    if (existingInstructors.length > 0) {
+      const instructorIds = existingInstructors.map((i) => i.user_id);
+      return res.status(409).json({
+        error: `Users ${instructorIds.join(', ')} are already instructors for this course`,
+      });
+    }
+
+    await courseDAO.addAdminsToCourse(courseId, adminIds);
+
+    // Invalidate all courses cache when admins are added
+    // await invalidateAllCoursesCache();
+
+    return res.status(201).json({ message: 'Admins added successfully' });
   } catch (error) {
-    console.error('Error adding admin:', error);
-    const message =
-      process.env.NODE_ENV === 'development'
-        ? error.message
-        : messages.SERVER_ERROR;
-    return errorResponse(req, res, 500, message);
+    console.error(error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 };
-
 
 
 module.exports.getUserCoursesController = async (req, res) => {
   try {
     const userId = req.user.id;
-    const cacheKey = `user-courses:${userId}`;
+    // const cacheKey = `user-courses:${userId}`;
 
-    console.log('Redis status:', await redisClient.ping());
+    // Check Redis cache first
+    // const cachedCourses = await getCache(cacheKey);
+    // if (cachedCourses && Array.isArray(cachedCourses) && cachedCourses.length > 0) {
+    //   console.log('Cache hit for user:', userId);
+    //   return successResponse(req, res, cachedCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
+    // }
 
-    const redisData = await redisClient.get(cacheKey);
-
-    if (redisData) {
-      const courses = JSON.parse(redisData);
-      if (Array.isArray(courses) && courses.length > 0) {
-        console.log('Cache hit for user:', userId);
-        return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
-      } else {
-        console.log('Cached data invalid or empty:', courses);
-      }
-    } else {
-      console.log('Cache miss for user:', userId);
-    }
+    // console.log('Cache miss for user:', userId);
 
     if (!userId || typeof userId !== 'string') {
       return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
@@ -265,12 +333,12 @@ module.exports.getUserCoursesController = async (req, res) => {
 
     const courses = await courseDAO.getUserCourses(userId);
 
-    if (courses.length > 0) {
-      await redisClient.setEx(cacheKey, 3600, JSON.stringify(courses)); // 1-hour TTL
-      console.log(`Cache stored for ${cacheKey}`);
-    } else {
-      console.log('No courses to cache for user:', userId);
-    }
+    // if (courses.length > 0) {
+    //   await setCache(cacheKey, courses, 3600);
+    //   console.log(`Cache stored for ${cacheKey}`);
+    // } else {
+    //   console.log('No courses to cache for user:', userId);
+    // }
 
     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
   } catch (error) {
@@ -296,7 +364,20 @@ module.exports.getAllCoursesController = async (req, res) => {
       }
      }
 
-     const courses = await courseDAO.getAllCourses(filters)
+    //  const cacheKey = generateAllCoursesCacheKey(filters);
+
+    //  const cachedCourses = await getCache(cacheKey);
+    //  if (cachedCourses) {
+    //    console.log('Cache hit for all courses with filters:', filters);
+    //    return successResponse(req, res, cachedCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
+    //  }
+
+    //  // Cache miss - fetch from database
+    //  console.log('Cache miss for all courses with filters:', filters);
+     const courses = await courseDAO.getAllCourses(filters);
+
+    //  // Cache the results with 1-hour TTL
+    //  await setCache(cacheKey, courses, 3600);
 
     return successResponse(req, res, courses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
   } catch (error) {
@@ -338,7 +419,7 @@ module.exports.createModule = async (req, res) => {
   
       // Basic manual validation (you can also use Joi or Zod)
       if (!course_id || !title || typeof order !== 'number') {
-        return res.status(400).json({ message: 'Missing required fields' });
+        return errorResponse(req, res, 400, messages.MISSING_REQUIRED_FIELDS);
       }
   
       const newModule = await createModule({
@@ -358,5 +439,88 @@ module.exports.createModule = async (req, res) => {
     }
   };
 
+module.exports.deleteCourse = async (req, res)=>{
+    try {
+      const { courseId } = req.params;
 
-  
+      if (!courseId || typeof courseId !== 'string') {
+        return errorResponse(req, res, 400, 'Valid courseId is required');
+      }
+
+      let deletedCourse = await courseDAO.deleteCourse(courseId);
+      
+      // Invalidate all courses cache when course is deleted
+      // await invalidateAllCoursesCache();
+      
+      return successResponse(req, res, deletedCourse , 200, messages.DELETED_COURSE);
+  } catch (error) {
+      console.error('Error deleting course:', error);
+      return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+}
+
+module.exports.unenrollUser = async(req, res)=>{
+  try{
+    const { courseId } = req.params;
+    const {userId } = req.body;
+
+    if (!courseId || typeof courseId !== 'string') {
+        return errorResponse(req, res, 400, 'Valid courseId is required');
+    }
+
+    if (!userId || typeof userId !== 'string') {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+    }
+
+    const checkUser = await courseDAO.userExist(userId);
+    if (!checkUser) return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+
+    let userRemoved = await courseDAO.unenrollUser(courseId, userId);
+
+    // await invalidateUserCoursesCache(userId);
+    
+    return successResponse(req, res, userRemoved, 200, messages.USER_UNENROLLED);
+    
+  }catch(error){
+    console.error('Error in unenrolling the user:', error);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+};
+
+module.exports.getAllUsersByCourse = async(req, res)=>{
+  try {
+    const { courseId } = req.params;
+
+    if (!courseId || typeof courseId !== 'string') {
+      return errorResponse(req, res, 400, 'Valid courseId is required');
+    }
+
+    let fetchedusers = await courseDAO.fetchAllUsersByCourseId(courseId);
+
+    return successResponse(req, res, fetchedusers , 200, messages.FETCHED_USERS);
+    } catch (error) {
+    console.error('Error getting users of the course:', error);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+    }
+  }
+
+
+module.exports.getUserCoursesByUserId = async(req, res)=>{
+  try {
+    const { userId } = req.body;
+
+     if (!userId || typeof userId !== 'string') {
+      return errorResponse(req, res, 400, messages.VALID_USER_ID_REQUIRED);
+    }
+
+    const checkUser = await courseDAO.userExist(userId);
+    if (!checkUser) return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+
+    let fetchedCourses= await courseDAO.getUserCourses(userId);
+
+    return successResponse(req, res, fetchedCourses , 200, messages.FETCHED_USERS_COURSE);
+    } catch (error) {
+    console.error('Error getting courses of the user:', error);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+} 

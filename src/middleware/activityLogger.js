@@ -16,10 +16,10 @@ async function activityLogger(req, res, next) {
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
     try {
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, JWT_ACCESS_SECRET);
       userId = decoded.id; // Adjust if your payload uses a different field
     } catch (err) {
-      // Invalid token, userId remains undefined
+     console.log(`Error on activity logger, ${err.message}`)
     }
   }
 

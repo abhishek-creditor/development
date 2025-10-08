@@ -32,6 +32,42 @@ const getUserProfile = async (userId) => {
   }
 };
 
+// Get all users
+const getAllUsers = async () => {
+  try {
+    return await prisma.users.findMany({
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        phone: true,
+        gender: true,
+        location: true,
+        dob: true,
+        bio: true,
+        image: true,
+        timezone: true,
+        created_at: true,
+        updated_at: true,
+        user_roles: {
+          select: {
+            role: true
+          }
+        },
+        activity_log: {
+          where: { action: 'USER_LOGIN' },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { createdAt: true }
+        }
+      }
+    });
+  } catch (error) {
+    throw new Error(`Error fetching all users: ${error.message}`);
+  }
+};
+
 //user profile update
 const userProfileUpdate = async (userId, updateData) => {
   try {
@@ -52,7 +88,9 @@ const userProfileUpdate = async (userId, updateData) => {
         location: true,
         dob: true,
         bio: true,
-        updated_at: true
+        timezone: true,
+        updated_at: true,
+        social_handles : true,
       }
     });
   } catch (error) {
@@ -104,6 +142,7 @@ const updateProfileImage = async (userId, imageUrl) => {
 };
 
 module.exports = {
+  getAllUsers,
   getUserProfile,
   userProfileUpdate,
   updateUserEmail,

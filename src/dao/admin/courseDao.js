@@ -80,75 +80,84 @@ const editCourse = async (courseId, data) => {
 
 
 const grantUserCourseAccess = async (accessData) => {
-  try{
-    const {course_id, learnerIds} = accessData;
+  const { course_id, learnerIds, isTrial, subscription_start, subscription_end } = accessData;
+
+  if (typeof isTrial !== "boolean") {
+    throw new Error("isTrial must be explicitly set (true or false)");
+  }
 
   const learnersArray = Array.isArray(learnerIds) ? learnerIds : [learnerIds];
 
   const data = learnersArray.map((learnerId) => ({
     user_id: learnerId,
     course_id,
-    subscription_start: new Date(),
-    status: 'ACTIVE'
+    isTrial,
+    subscription_start: subscription_start || new Date(),
+    subscription_end: subscription_end || null,
+    status: "ACTIVE",
   }));
 
-  const result = await prisma.user_course_access.createMany({
+  return prisma.user_course_access.createMany({
     data,
-    skipDuplicates: true
-  })
-
-  return result
-  }
-  catch(error) {
-    throw new Error(messages.ERROR_ON_ADDING_LEARNER)
-  }
+    skipDuplicates: true,
+  });
 };
 
 
-const addInstructorsToCourse = async (courseId, instructorIds) => {
-  try {
-    const courseExists = await prisma.courses.findUnique({ where: { id: courseId } });
-    if (!courseExists) throw new Error(messages.ERROR_ON_ADDING_INSTRUCTOR);
 
-    const instructorArr = Array.isArray(instructorIds) ? instructorIds : [instructorIds];
+// const addInstructorsToCourse = async (courseId, instructorIds) => {
+//   try {
+//     const course = await prisma.courses.findUnique({ where: { id: courseId } });
+//     if (!course) throw new Error('Course not found.');
 
-    const existingAdmin = await prisma.course_instructors.findMany({
-      where: { course_id: courseId },
-      select: { user_id: true },
-    });
-    const existingLearners = await prisma.user_course_access.findMany({
-      where: { course_id: courseId, status: 'ACTIVE' },
-      select: { user_id: true },
-    });
+//     const instructorArray = Array.isArray(instructorIds) ? instructorIds : [instructorIds];
 
-    const adminIds = new Set(existingAdmin.map((i) => i.user_id));
-    const learnersId = new Set(existingLearners.map((i) => i.user_id))
-    const ineligibleIds = new Set([...adminIds, ...learnersId])
+//     // Filter only valid users
+//     const validUsers = await prisma.users.findMany({
+//       where: { id: { in: instructorArray } },
+//       select: { id: true },
+//     });
 
-    const elibileInstructorIds = instructorArr.filter((ids) => !ineligibleIds.has(ids));
+//     const validUserIds = validUsers.map(u => u.id);
+//     if (validUserIds.length === 0) throw new Error('No valid users found.');
 
-    if (elibileInstructorIds.length === 0) {
-      throw new Error('All provided users are already admin or learners');
-    };
+//     // Existing admins and learners in course
+//     const [existingAdmins, existingLearners] = await Promise.all([
+//       prisma.course_instructors.findMany({
+//         where: { course_id: courseId },
+//         select: { user_id: true },
+//       }),
+//       prisma.user_course_access.findMany({
+//         where: { course_id: courseId, status: 'ACTIVE' },
+//         select: { user_id: true },
+//       }),
+//     ]);
 
+//     const ineligibleIds = new Set([
+//       ...existingAdmins.map(a => a.user_id),
+//       ...existingLearners.map(l => l.user_id),
+//     ]);
 
-    const data = elibileInstructorIds.map((id) => ({
-      user_id: id,
-      course_id: courseId,
-      isPrimary: false,
-    }));
+//     const eligibleIds = validUserIds.filter(id => !ineligibleIds.has(id));
+//     if (eligibleIds.length === 0) return { count: 0 };
 
-    const result = await prisma.course_instructors.createMany({
-      data,
-      skipDuplicates: true, 
-    });
+//     const dataToInsert = eligibleIds.map(id => ({
+//       user_id: id,
+//       course_id: courseId,
+//       isPrimary: false,
+//     }));
 
-    return result;
-  } catch (error) {
-    console.error('Error adding instructors:', error);
-    throw new Error(messages.ERROR_ON_ADDING_INSTRUCTOR);
-  }
-};
+//     const insertResult = await prisma.course_instructors.createMany({
+//       data: dataToInsert,
+//       skipDuplicates: true,
+//     });
+
+//     return insertResult;
+//   } catch (err) {
+//     console.error('DAO Error - addInstructorsToCourse:', err);
+//     throw new Error(messages.ERROR_ON_ADDING_INSTRUCTOR);
+//   }
+// };
 
 
 
@@ -204,16 +213,27 @@ const getUserCourses = async (userId) => {
           user_course_access: {
             some: {
               user_id: userId,
-              status: 'ACTIVE',
             }
           },
+          course_status : 'PUBLISHED',
         },
-        // include: {
-        //   user_course_access: true,
-        // },
+           include: {
+      _count: {
+        select: { modules: true } 
+      },
+      user_course_access: {
+        where: { user_id: userId }, // optional: filter by the current user
+        select: {
+          isTrial: true,
+          subscription_start: true,
+          subscription_end: true,
+          status: true,
+        }
+      }
+    }
       });
     
-      console.log(`User courses - ${userCourses}`)
+      // console.log(`User courses - ${userCourses}`)
       return userCourses;
     }
     catch(err){
@@ -245,6 +265,11 @@ const getAllCourses = async (filters) => {
       orderBy: {
         created_at: 'desc',
       },
+       include: {
+      _count: {
+        select: { modules: true } 
+      }
+    }
     });
 
     return courses;
@@ -268,6 +293,118 @@ const createModule = async (data) => {
   };
   
 
+const fetchAllUsersByCourseId = async(courseId) =>{
+  let fetchedusers = await prisma.user_course_access.findMany({
+    where : {
+      course_id : courseId
+    },
+    include : {
+      user : {
+        select : {
+          first_name: true,
+          last_name: true,
+          email: true,
+          image: true,
+          user_roles : {
+            select : {
+              role : true
+            }
+          }
+        },
+      }
+    }
+  })
+
+  return fetchedusers.map((userdata)=>{
+     return {user_id : userdata.user_id, user : userdata.user}
+  })
+}
+
+
+const deleteCourse = async(courseId)=>{
+  return await prisma.courses.delete({
+    where : {
+      id : courseId,
+    }
+  })
+}
+
+const unenrollUser = async(courseId, userId)=>{
+  return await prisma.user_course_access.delete({
+    where : {
+      user_id_course_id: {
+        user_id : userId,
+        course_id : courseId
+       }
+    }
+  })
+}
+
+
+const getValidInstructors = async (userIds) => {
+  const users = await prisma.users.findMany({
+    where: { id: { in: userIds } },
+    include: { user_roles: true },
+  });
+  return users;
+}
+
+const getExistingInstructors = async (courseId, userIds) => {
+  return await prisma.course_instructors.findMany({
+    where: { course_id: courseId, user_id: { in: userIds } },
+  });
+}
+
+const getExistingAdmins = async (courseId, userIds) => {
+  return await prisma.course_admins.findMany({
+    where: { course_id: courseId, user_id: { in: userIds } },
+  });
+}
+
+const getPrimaryInstructor = async (courseId) => {
+  return await prisma.course_instructors.findFirst({
+    where: { course_id: courseId, isPrimary: true },
+  });
+}
+
+const addInstructorsToCourse = async (courseId, userIds) => {
+  return await prisma.$transaction(
+    userIds.map((userId) =>
+      prisma.course_instructors.create({
+        data: {
+          course_id: courseId,
+          user_id: userId,
+        },
+      })
+    )
+  );
+};
+
+
+const getValidAdmins = async (userIds) => {
+  const users = await prisma.users.findMany({
+    where: { id: { in: userIds } },
+    include: { user_roles: true },
+  });
+  return users;
+};
+
+
+const addAdminsToCourse = async (courseId, userIds) => {
+  return await prisma.$transaction(
+    userIds.map((userId) =>
+      prisma.course_admins.create({
+        data: {
+          course_id: courseId,
+          user_id: userId,
+        },
+      })
+    )
+  );
+};
+
+
+
 module.exports = {
   createCourse,
   editCourse,
@@ -278,5 +415,16 @@ module.exports = {
   getAllCourses,
   getUserCourses,
   getCourseById,
-  createModule
+  createModule,
+  fetchAllUsersByCourseId
+  ,deleteCourse
+  ,unenrollUser,
+  fetchAllUsersByCourseId,
+  deleteCourse,
+  getValidInstructors,
+  getExistingInstructors,
+  getExistingAdmins,
+  getPrimaryInstructor,
+  getValidAdmins,
+  addAdminsToCourse
 };

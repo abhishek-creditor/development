@@ -2,11 +2,11 @@
 // src/controllers/User/UserController.js
 
 const bcryptjs = require('bcryptjs');
-const { updateUserPassword, getUserById } = require('../../dao/user/userDao');
+const prisma = require('../../config/prismaClient');
+const { updateUserPassword, getUserById, convertUsersOrInstructorsToAdmin } = require('../../dao/user/userDao');
 
 // Utility imports
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
-const ApiError = require('../../utils/apiError');
 const messages = require('../../utils/messages');
 
 const updatePassword = async (req, res, next) => {
@@ -16,34 +16,34 @@ const updatePassword = async (req, res, next) => {
 
         // Validation
         if (!currentPassword || !newPassword || !confirmPassword) {
-            throw new ApiError(400, messages.ALL_PASSWORD_FIELDS_REQUIRED);
+            return errorResponse(req, res, 400, messages.ALL_PASSWORD_FIELDS_REQUIRED);
         }
 
         if (newPassword.length < 8) {
-            throw new ApiError(400, messages.PASSWORD_TOO_SHORT);
+            return errorResponse(req, res, 400, messages.PASSWORD_TOO_SHORT);
         }
 
         if (newPassword !== confirmPassword) {
-            throw new ApiError(400, messages.PASSWORDS_DO_NOT_MATCH);
+            return errorResponse(req, res, 400, messages.PASSWORDS_DO_NOT_MATCH);
         }
 
         if (currentPassword === newPassword) {
-            throw new ApiError(400, messages.SAME_AS_OLD_PASSWORD);
+            return errorResponse(req, res, 400, messages.SAME_AS_OLD_PASSWORD);
         }
 
         // Get user from DB
         const user = await getUserById(userId);
         if (!user) {
-            throw new ApiError(404, messages.USER_NOT_FOUND);
+            return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
         }
 
         if (user.auth_provider !== 'local') {
-            throw new ApiError(400, messages.OAUTH_PASSWORD_CHANGE_NOT_ALLOWED);
+            return errorResponse(req, res, 400, messages.OAUTH_PASSWORD_CHANGE_NOT_ALLOWED);
         }
 
         const isMatch = await bcryptjs.compare(currentPassword, user.password);
         if (!isMatch) {
-            throw new ApiError(400, messages.INCORRECT_CURRENT_PASSWORD);
+            return errorResponse(req, res, 400, messages.INCORRECT_CURRENT_PASSWORD);
         }
 
         const hashedPassword = await bcryptjs.hash(newPassword, 12);
@@ -57,6 +57,88 @@ const updatePassword = async (req, res, next) => {
         next(error); // Global error handler will use ApiError
     }
 };
+const updateUsersToInstructor = async (req, res) => {
+  try {
+    const { user_ids } = req.body;
 
-module.exports = { updatePassword };
+    if (!Array.isArray(user_ids) || user_ids.length === 0) {
+      return successResponse(req, res, null, 400, messages.MISSING_USER_IDS);
+    }
+
+
+
+      const updateUsers = await prisma.user_roles.updateMany({
+      where: {
+      user_id : { in: user_ids },
+      },
+      data: {
+      role: 'instructor',
+      },
+      })
+
+    return res.status(200).json({
+      success: true,
+      message: messages.USERS_UPDATED_TO_INSTRUCTOR(updateUsers),
+    });
+
+  } catch (error) {
+    console.error("Error updating user roles to instructor:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+const deleteUser = async (req, res) => {
+  const userId = req.params.id;
+
+  try {
+    const user = await prisma.users.findUnique({ where: { id: userId } });
+    if (!user) {
+      return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
+    }
+
+    // Delete profile picture from S3 if it exists
+    if (user.image) {
+      try {
+        const { deleteFromS3, extractS3KeyFromUrl } = require('../../utils/s3Utils');
+        const oldKey = extractS3KeyFromUrl(user.image);
+        if (oldKey) {
+          await deleteFromS3(oldKey);
+        }
+      } catch (s3Error) {
+        console.log('Failed to delete profile picture from S3:', s3Error.message);
+        // Continue with user deletion even if S3 deletion fails
+      }
+    }
+
+    await prisma.activity_log.deleteMany({ where: { userId } });
+
+    await prisma.users.delete({ where: { id: userId } });
+
+    return successResponse(req, res, null, 200, messages.USER_DELETED);
+  } catch (error) {
+    console.error('Delete User Error:', error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+
+const convertToAdmin = async (req, res) => {
+  try {
+    const { user_ids } = req.body;
+    if (!Array.isArray(user_ids) || user_ids.length === 0) {
+      return errorResponse(req, res, 400, messages.MISSING_USER_IDS);
+    }
+    const { count, messages: statusMessages, allAlreadyAdmins } = await convertUsersOrInstructorsToAdmin(user_ids);
+    if (allAlreadyAdmins) {
+      return successResponse(req, res, { count, statusMessages }, 200, messages.USER_ALREADY_ADMIN);
+    }
+    return successResponse(req, res, { count, statusMessages }, 200, messages.USERS_UPDATED_TO_ADMIN);
+  } catch (error) {
+    console.error("Error converting to admin:", error);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+};
+
+
+module.exports = { updatePassword,updateUsersToInstructor, deleteUser, convertToAdmin  };
 

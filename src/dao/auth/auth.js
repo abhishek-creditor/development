@@ -24,7 +24,8 @@ const createUser = async ({
   auth_provider = "local",
   provider_id = null,
   image = "",
-  dob = new Date()
+  dob = new Date(),
+  role = 'user', // Default role
 }) => {
   try {
     // Validate auth_provider and hash password for local auth
@@ -66,7 +67,7 @@ const createUser = async ({
       await tx.user_roles.create({
         data: {
           user_id: newUser.id,
-          role:'user',
+          role:role||'user',
         }
       });
 
@@ -94,7 +95,6 @@ const findUserById = async (id) => {
         email: true,
         phone: true,
         gender: true,
-        last_login: true,
         created_at: true,
         updated_at: true,
         image: true,
@@ -102,8 +102,18 @@ const findUserById = async (id) => {
         bio: true,
         location: true,
         timezone: true,
+        social_handles : true,
         user_roles: {
           select: {role: true}
+        },
+        activity_log: {
+          where: {
+            userId : id,
+            action: 'USER_LOGIN' 
+            },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { createdAt: true }
         }
       }
     });

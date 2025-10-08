@@ -14,13 +14,14 @@ router.post('/addAdmin/:courseId', courseController.addAdminController);
 router.get('/getAllCourses', courseController.getAllCoursesController);
 router.get('/getCourseById/:id', courseController.getCourseByIdController);
 router.post('/addLearnerToCourse', courseController.addLearnerToCourse);
-
-
-
+router.get('/:courseId/getAllUsersByCourseId', courseController.getAllUsersByCourse);
+router.delete('/:courseId/delete', courseController.deleteCourse);
+router.post('/:courseId/unenrollUser', courseController.unenrollUser);
 
 //User's/Learner's Routes 
 
 router.get('/getCourses', courseController.getUserCoursesController)
+router.post('/getUserCoursesByUserId', courseController.getUserCoursesByUserId );
 
 //Modules Routes
 router.post('/modules', courseController.createModule);

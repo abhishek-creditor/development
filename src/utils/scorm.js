@@ -1,105 +1,112 @@
-const path = require('path');
-const fs = require('fs');
 const unzipper = require('unzipper');
+const path = require('path');
 const xml2js = require('xml2js');
+const AWS = require('aws-sdk');
 
-//Extract SCORM zip to C:/scorm/<uuid>
-async function extractScorm(file, uuid) {
-  const targetPath = path.join('C:/scorm_uploads', uuid);
-  fs.mkdirSync(targetPath, { recursive: true });
-  await unzipper.Open.buffer(file.data).then(d => d.extract({ path: targetPath }));
-  return targetPath;
+const s3 = new AWS.S3({
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  region: process.env.AWS_REGION,
+});
+
+const bucketName = process.env.S3_BUCKET_NAME;
+
+function getContentType(filename) {
+  const ext = path.extname(filename).toLowerCase();
+  if (ext === '.html') return 'text/html';
+  if (ext === '.css') return 'text/css';
+  if (ext === '.js') return 'application/javascript';
+  if (ext === '.xml') return 'application/xml';
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+  if (ext === '.png') return 'image/png';
+  if (ext === '.zip') return 'application/zip';
+  return 'application/octet-stream';
 }
 
-//Recursively search for a file by name
-function searchFileRecursive(baseDir, targetFileName) {
-  let foundPath = null;
-  function search(currentPath) {
-    const entries = fs.readdirSync(currentPath, { withFileTypes: true });
+// Upload SCORM files to S3
+async function extractScormToS3(file, uuid) {
+  console.log('extractScormToS3: Starting extraction for UUID:', uuid);
 
-    for (const entry of entries) {
-      const fullPath = path.join(currentPath, entry.name);
-      if (entry.isDirectory()) {
-        search(fullPath);
-      } else if (
-        entry.isFile() &&
-        entry.name.toLowerCase() === targetFileName.toLowerCase()
-      ) {
-        foundPath = fullPath;
-        return;
-      }
+  const zipBuffer = file.buffer || file.data;
+  const directory = await unzipper.Open.buffer(zipBuffer);
+
+  const fileList = [];
+
+  // Get total number of files to be uploaded
+  const filesToUpload = directory.files.filter(f => f.type === 'File');
+  const totalFiles = filesToUpload.length;
+
+  let uploadedCount = 0;
+
+  for (const entry of filesToUpload) {
+    const s3Key = `scorm/${uuid}/${entry.path}`;
+    const content = await entry.buffer();
+    
+    try {
+      await s3.upload({
+        Bucket: bucketName,
+        Key: s3Key,
+        Body: content,
+        ContentType: getContentType(entry.path),
+      }).promise();
+
+      uploadedCount++;
+      console.log(`Uploaded ${uploadedCount}/${totalFiles}: ${entry.path}`);
+    } catch (error) {
+      console.error(`Failed to upload ${entry.path}:`, error.message);
+      throw error;
     }
+
+    fileList.push({ key: s3Key, path: entry.path });
   }
 
-  search(baseDir);
-  return foundPath;
+  console.log(`SCORM extraction completed. Total uploaded: ${uploadedCount}/${totalFiles}`);
+  return fileList;
 }
 
-//Recursively find any .html file
-function findAnyHtml(basePath) {
-  let result = null;
-
-  function search(dir) {
-    const items = fs.readdirSync(dir, { withFileTypes: true });
-    for (const item of items) {
-      const full = path.join(dir, item.name);
-      if (item.isDirectory()) {
-        search(full);
-      } else if (item.isFile() && item.name.toLowerCase().endsWith('.html')) {
-        result = full;
-        return;
-      }
-    }
-  }
-
-  search(basePath);
-  return result;
+// Parse imsmanifest.xml to get launch file
+async function parseManifest(xml) {
+  const result = await xml2js.parseStringPromise(xml);
+  const resources = result?.manifest?.resources?.[0]?.resource;
+  if (!resources || resources.length === 0) return null;
+  return resources[0]?.['$']?.href || null;
 }
 
-// Parse imsmanifest.xml to get launch file (href)
-async function parseManifest(manifestPath) {
-  try {
-    const xml = fs.readFileSync(manifestPath, 'utf-8');
-    const result = await xml2js.parseStringPromise(xml);
+// Get launch file key
+async function getLaunchFileFromFileList(uuid, fileList) {
+  const indexFile = fileList.find(f => f.path.toLowerCase().endsWith('index.html'));
+  if (indexFile) return indexFile.key;
 
-    const resources = result?.manifest?.resources?.[0]?.resource;
-    if (!resources || resources.length === 0) return null;
-
-    const href = resources[0]?.['$']?.href;
-    return href || null;
-  } catch (err) {
-    console.error('Error parsing imsmanifest.xml:', err.message);
-    return null;
-  }
-}
-
-// Main function to decide final launch file
-async function getLaunchFile(folderPath) {
-  // 1. Prefer index.html
-  const indexPath = searchFileRecursive(folderPath, 'index.html');
-  if (indexPath) {
-    return path.relative(folderPath, indexPath).replace(/\\/g, '/');
-  }
-
-  const manifestPath = searchFileRecursive(folderPath, 'imsmanifest.xml');
-  if (manifestPath) {
-    const href = await parseManifest(manifestPath);
+  const manifestFile = fileList.find(f => f.path.toLowerCase().endsWith('imsmanifest.xml'));
+  if (manifestFile) {
+    const manifestObj = await s3.getObject({ Bucket: bucketName, Key: manifestFile.key }).promise();
+    const href = await parseManifest(manifestObj.Body.toString());
     if (href) {
-      const resolved = searchFileRecursive(folderPath, path.basename(href));
-      if (resolved) {
-        return path.relative(folderPath, resolved).replace(/\\/g, '/');
-      }
+      const match = fileList.find(f => f.path.endsWith(href));
+      if (match) return match.key;
     }
   }
 
-  const htmlPath = findAnyHtml(folderPath);
-  if (htmlPath) {
-    return path.relative(folderPath, htmlPath).replace(/\\/g, '/');
-  }
+  const htmlFile = fileList.find(f => f.path.toLowerCase().endsWith('.html'));
+  if (htmlFile) return htmlFile.key;
+
   throw new Error('No valid HTML launch file found in SCORM package.');
 }
 
+// Delete SCORM folder from S3
+async function deleteScormFromS3(uuid) {
+  const listedObjects = await s3.listObjectsV2({ Bucket: bucketName, Prefix: `scorm/${uuid}/` }).promise();
+  if (!listedObjects.Contents || listedObjects.Contents.length === 0) return;
+
+  await s3.deleteObjects({
+    Bucket: bucketName,
+    Delete: { Objects: listedObjects.Contents.map(obj => ({ Key: obj.Key })) },
+  }).promise();
+}
+
 module.exports = {
-  extractScorm,
-  getLaunchFile
+  getContentType,
+  extractScormToS3,
+  getLaunchFileFromFileList,
+  deleteScormFromS3,
 };

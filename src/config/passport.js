@@ -1,5 +1,5 @@
 const GoogleStrategy = require("passport-google-oauth20").Strategy;
-const { findByEmail, createUser, updateUserProfileFunc } = require('../dao/auth/auth.js');
+const { findUserById, findByEmail, createUser, updateUserProfileFunc } = require('../dao/auth/auth.js');
 require("dotenv").config();
 
 module.exports = (passport) => {
@@ -67,7 +67,7 @@ module.exports = (passport) => {
 
   passport.deserializeUser(async (id, done) => {
     try{
-    const user = await findByEmail(id);
+    const user = await findUserById(id);
     done(null, user);
     }
     catch(err) {

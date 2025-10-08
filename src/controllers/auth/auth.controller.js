@@ -1,15 +1,17 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const fs = require('fs');
+const { grantUserCourseAccess } = require("../../dao/admin/courseDao.js");
 const xlsx = require('xlsx');
 const {
-  generateToken,
-  clearToken,
   verifyOTP,
   sendOTP,
   storeOTP,
   getOTP,
   deleteOTP,
+  generateAccessToken,
+  // issueRefreshToken,
+  // revokeRefreshToken
 } = require("../../helpers/auth/auth.function.js");
 const {
   createUser,
@@ -35,7 +37,6 @@ async function createUsersByAdmin(req, res) {
       console.log(users);
       
     }
-    
     else if (Array.isArray(req.body)) {
       users = req.body;
     } else if (typeof req.body === 'object') {
@@ -43,7 +44,6 @@ async function createUsersByAdmin(req, res) {
     } else {
       return res.status(400).json({ success: false, message: 'Invalid input format' });
     }
-
     const createdUsers = [];
     const failedUsers = [];
 
@@ -59,7 +59,7 @@ async function createUsersByAdmin(req, res) {
           password: hashedPassword,
           auth_provider: 'local',
           provider_id: null,
-          role: 'user', 
+          role: user.role || 'user', // Default to 'user' if not provided
         });
 
         createdUsers.push(newUser);
@@ -72,11 +72,12 @@ Your LMS account has been created successfully.
 Email: ${user.email}
 Password: ${user.password}
 
+Please use the temporary password provided to you separately to log in.
 
-Please login and change your password after first login.
+You can log in here: https://www.creditoracademy.com/
 
 Thanks,
-LMS Team
+Creditor LMS Team
 `;
 
 await sendMail(user.email, emailSubject, emailBody);
@@ -114,8 +115,6 @@ const registerUser = async (req, res) => {
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
     }
-
-
     // Check if user already exists
     const checkUser = await checkEmailOrPhone(email, phone);
     if (checkUser) {
@@ -123,7 +122,6 @@ const registerUser = async (req, res) => {
         message: `User already exists with email ${email} or phone ${phone}`,
       });
     }
-
     // Check if OTP already sent
     const storedOtp = await getOTP(email);
     if (storedOtp) {
@@ -156,7 +154,6 @@ const verifyOtp = async (req, res) => {
   try {
     const { first_name, last_name, email, password, phone, gender, dob, otp, auth_provider = "local", provider_id } = req.body;
 
-    // Verify OTP only for local auth
     if (auth_provider === "local") {
       const verifyOptResponse = await verifyOTP(otp, email);
       if (!verifyOptResponse.success) {
@@ -165,7 +162,6 @@ const verifyOtp = async (req, res) => {
       await deleteOTP(email);
     }
 
-    // Handle password based on auth_provider
     const hashedPassword = auth_provider === "local" ? await bcrypt.hash(password, 10) : null;
 
     // Create user
@@ -181,12 +177,47 @@ const verifyOtp = async (req, res) => {
       provider_id: auth_provider === "google" ? provider_id : null,
     });
 
-    // Generate token with roles
-    const token = generateToken(res, { id: newUser.id, email: newUser.email });
+    const subscriptionStart = new Date();
+    const subscriptionEnd = new Date(subscriptionStart);
+    subscriptionEnd.setDate(subscriptionStart.getDate() + 14);
+
+    console.log(`Subscription starting from ${subscriptionStart} to ${subscriptionEnd}`)
+
+    const freeCourses = [
+      "ecd7f254-0748-4fe5-aa2d-58ca75b95cbc",
+    ];
+for (const courseId of freeCourses) {
+  await grantUserCourseAccess({
+    course_id: courseId,
+    learnerIds: newUser.id,
+    isTrial: true,
+    subscription_start: subscriptionStart,
+    subscription_end: subscriptionEnd,
+  });
+}
+    const accessPayload = {
+      id: newUser.id,
+      email: newUser.email,
+      first_name: newUser.first_name,
+      last_name: newUser.last_name,
+    };
+
+    const accessToken = await generateAccessToken(accessPayload);
+
+
+    // await issueRefreshToken(res, { userId: newUser.id });
+
+    res.cookie("Access-Token", accessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'None',
+      // partitioned: true,
+      path: '/',
+  });
 
     res.status(201).json({
       success: true,
-      token,
+      accessToken,
       message: "User registered successfully",
     });
   } catch (err) {
@@ -194,10 +225,6 @@ const verifyOtp = async (req, res) => {
     return res.status(500).json({ message: `Error on verifying OTP: ${err.message}` });
   }
 };
-
-
-
-
 const resendOtp = async (req, res) => {
   const { email } = req.body;
 
@@ -208,7 +235,7 @@ const resendOtp = async (req, res) => {
     });
   }
 
-  const otp = Math.floor(100000 + Math.random() * 900009).toString();
+  const otp = crypto.randomInt(100000, 999999).toString();
   await storeOTP(email, otp);
   await sendOTP(email, otp);
 
@@ -241,15 +268,25 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    const token = generateToken(res, {
+    const accessPayload = {
       id: existingUser.id,
       email: existingUser.email,
       first_name: existingUser.first_name,
       last_name: existingUser.last_name,
-      phone: existingUser.phone,
-      gender: existingUser.gender,
+    };
+
+    const accessToken = await generateAccessToken(accessPayload);
+
+    
+    res.cookie("Access-Token", accessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'None',
+      // partitioned: true,
+      path: '/',
     });
 
+    // await issueRefreshToken(res, { userId: existingUser.id});
 
     await activityDao.logActivity({
       userId: existingUser.id,
@@ -259,7 +296,7 @@ const loginUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      token,
+      accessToken,
       message: 'User logged in successfully',
     });
   } catch (error) {
@@ -271,8 +308,13 @@ const loginUser = async (req, res) => {
 
 const logoutUser = async (req, res) => {
   try {
-    clearToken(res);
-
+    // await revokeRefreshToken(req, res, { revokeAll: false });
+    res.clearCookie("Access-Token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "None",
+      path: '/',
+  });
     if (req.logout) {
       req.logout((err) => {
         if (err) {
@@ -290,25 +332,54 @@ const logoutUser = async (req, res) => {
 };
 
 const forgotPassword = async (req, res) => {
-  const { email } = req.body;
+  try{
+    const { email } = req.body;
 
-  // Check if user exists
-  const user = await findByEmail(email);
-  if (!user) {
-    return res.status(404).json({ message: "User not found" });
+    console.log(`Requested email on forgetPassword controller controller: ${email}`)
+
+    // Check if user exists
+    const user = await findByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+  
+    // Generate JWT token with expiration
+    const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
+    const resetLink = `https://lmsathena.com/reset-password?token=${resetToken}`;
+      const emailSubject = "Password Reset - Athena LMS";
+      const emailBody = `
+  Hi ${user.first_name || 'User'},
+  
+  We received a request to reset your password.
+  
+  Click the link below to reset your password (valid for 5 minutes):
+  ${resetLink}
+  
+  If you did not request this, please ignore this email.
+  
+  Thanks,
+  Creditor LMS Team
+  `;
+  
+    
+  sendMail(user.email, emailSubject, emailBody)
+  .then(() => console.log("Reset email sent"))
+  .catch(err => console.log(`Email send failed: ${err}`));
+  
+    res.json({ message: "Reset token generated", token: resetToken });
   }
-
-  // Generate JWT token with expiration
-  const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
-    expiresIn: "5m",
-  });
-
-  res.json({ message: "Reset token generated", token: resetToken });
+  catch(error) {
+    console.log(error);
+    return res.status(500).json({ message: "Internal server error", error });
+  }
 };
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req;
+    const email = req.email;
+    console.log(`Requested email on resetPassword controller: ${email}`)
     const { password } = req.body;
 
     // Hash password
@@ -320,7 +391,25 @@ const resetPassword = async (req, res) => {
     if (!updatedUser) {
       return res.status(500).json({ message: "Error updating password" });
     }
+    
+    // Get full user details (important for email)
+    const emailSubject = 'Password Reset';
+    const emailBody = `
+Hi ${updatedUser.first_name || 'User'},
 
+Your LMS account password has been reset successfully.
+
+Email: ${updatedUser.email}
+Password: ${password}
+
+You can log in here: https://www.creditoracademy.com/
+
+Thanks,
+Creditor LMS Team
+`;
+
+    // Send email
+    await sendMail(updatedUser.email, emailSubject, emailBody);
     res.json({ message: "Password updated successfully" });
   } catch (error) {
     res
@@ -328,6 +417,8 @@ const resetPassword = async (req, res) => {
       .json({ message: "Error updating password", error: error.message });
   }
 };
+
+
 
 
 module.exports = {

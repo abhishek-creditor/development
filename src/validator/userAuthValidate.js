@@ -1,6 +1,5 @@
 const Joi = require('joi');
 const CONST_KEY = require('../utils/constantKey');
-
 exports.signUpValidattion = {
     body: Joi.object().keys({
       full_name: Joi.string().required(),
@@ -24,7 +23,6 @@ exports.signUpValidattion = {
       longitude: Joi.string()
     })
 }
-
 exports.otpVerify = {
   body: Joi.object().keys({
       country_code: Joi.string().required(),
@@ -39,7 +37,6 @@ exports.otpVerify = {
       fcm_token: Joi.string(),
   })
 }
-
 exports.signIn = {
   body: Joi.object().keys({
       country_code: Joi.string().required(),
@@ -52,7 +49,6 @@ exports.signIn = {
         }),
   })
 }
-
 exports.phoneRequiredSchema = {
   body: Joi.object().keys({
     country_code: Joi.string().required(),
@@ -77,8 +73,8 @@ exports.updateProfileValidattion = {
 
 const userObjectSchema = Joi.object({
   email: Joi.string().email().required(),
-  first_name: Joi.string().min(2).required(),
-  last_name: Joi.string().min(2).required(),
+  first_name: Joi.string().min(1).required(),
+  last_name: Joi.string().min(1).required(),
   phone: Joi.string().allow('', null),
   password: Joi.string().min(6).required(),
   gender: Joi.string().valid('male', 'female', 'other').optional(),

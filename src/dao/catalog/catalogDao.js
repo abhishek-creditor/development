@@ -1,9 +1,16 @@
 const prisma = require('../../config/prismaClient');
 const messages = require('../../utils/messages');
+const { catalogSchema } = require('../../validator/catalogValidate');
 
 
 async function getAllCatalogs() {
-  return await prisma.catalogs.findMany();
+  return await prisma.catalogs.findMany({
+       include: {
+      _count: {
+        select: { catalog_courses: true } 
+      }
+    }
+  });
 }
 
 
@@ -21,10 +28,32 @@ async function getCoursesInCatalog(catalogId) {
   });
 }
 
+async function createCatalog({ name, description, thumbnail, courseIds, order, category }) {
+  return await prisma.$transaction(async (tx) => {
+    const catalog = await tx.catalogs.create({
+      data: {
+        name,
+        description,
+        thumbnail,
+        created_at: new Date(),
+        updated_at: new Date(),
+        order,
+        category
+      },
+    });
+    if (courseIds.length > 0) {
+      const links = courseIds.map((courseId) => ({
+        catalog_id: catalog.id,
+        course_id: courseId,
+        created_at: new Date(),
+      }));
 
-async function createCatalog(data) {
-  return await prisma.catalogs.create({
-    data,
+      await tx.catalog_courses.createMany({
+        data: links,
+        skipDuplicates: true, 
+      });
+    }
+    return catalog;
   });
 }
 
@@ -63,7 +92,10 @@ async function updateCatalog(catalogId, updateData) {
     data: {
       name: updateData.name,
       description: updateData.description,
-      updated_at: new Date()
+      updated_at: new Date(),
+      thumbnail : updateData.thumbnail,
+      order: updateData.order,
+      category: updateData.category
     }
   });
 }
