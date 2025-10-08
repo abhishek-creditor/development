@@ -22,7 +22,7 @@ router.delete('/:id', accessTo('admin','instructor'),controller.deleteEvent);
 router.get('/groupevent/:groupId', accessTo('admin','instructor'),controller.getEventsByGroup);
 
 //get all events related to a particular course(to be used in the current draft of athena)
-router.get('/course-event/:courseId',accessTo('admin','instructor'), controller.getEventsByCourse);
+router.get('/course-event/:courseId', controller.getEventsByCourse);
 
 //get all events for a specific date
 router.get('/date/:date', controller.getEventsByDate);
