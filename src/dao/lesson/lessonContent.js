@@ -27,7 +27,11 @@ const getLessonContent = async (lesson_id, title, order) => {
           order
         }
       },
-      include: {
+      select: {
+        id: true,
+        lesson_id: true,
+        content: true,
+        scorm_url: true,
         lesson: {
           select: {
             title: true,
@@ -37,12 +41,12 @@ const getLessonContent = async (lesson_id, title, order) => {
       }
     });
 
-     return lessonContent;
-    }
-    catch(err){
-        throw new Error('Error on getting lesson', err.message)
-    }
-}
+    return lessonContent;
+  } catch (err) {
+    throw new Error(`Error on getting lesson: ${err.message}`);
+  }
+};
+
 
 const updateLessonContent = async(lesson_id,content) =>{
     try{

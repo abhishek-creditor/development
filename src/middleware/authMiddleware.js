@@ -6,7 +6,7 @@ const {hashToken} = require('../helpers/auth/auth.function')
 
 const verifyToken = async (req, res, next) => {
   try {
-      let accessToken = req.cookies?.['Access-Token']
+      let accessToken = req.cookies?.['Access-Token'];
 
       if (!accessToken && req.headers.authorization?.startsWith("Bearer ")) {
           accessToken = req.headers.authorization.split(" ")[1];

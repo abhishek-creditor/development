@@ -335,6 +335,8 @@ const forgotPassword = async (req, res) => {
   try{
     const { email } = req.body;
 
+    console.log(`Requested email on forgetPassword controller controller: ${email}`)
+
     // Check if user exists
     const user = await findByEmail(email);
     if (!user) {
@@ -377,6 +379,7 @@ const forgotPassword = async (req, res) => {
 const resetPassword = async (req, res) => {
   try {
     const email = req.email;
+    console.log(`Requested email on resetPassword controller: ${email}`)
     const { password } = req.body;
 
     // Hash password

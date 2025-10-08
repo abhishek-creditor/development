@@ -1,6 +1,8 @@
 const { ContentStatus } = require('@prisma/client');
 const prisma = require('../../config/prismaClient');
 
+const S3_BASE_URL = `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/`;
+
 const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price)=>{
     return await prisma.modules.create({
         data : {
@@ -88,23 +90,28 @@ const fetchModulesWithResourceUrl = async (courseid, userId) => {
 
     const result = [];
 
-  for (const module of modules) {
-    const resource = await prisma.resource.findFirst({
-      where: { module_id: module.id, resource_type: 'SCORM' },
-      select: { id: true, url: true },
-      orderBy: { created_at: 'desc' },
-    });
+    for (const module of modules) {
+      const resource = await prisma.resource.findFirst({
+        where: { module_id: module.id, resource_type: 'SCORM' },
+        select: { id: true, url: true },
+        orderBy: { created_at: 'desc' },
+      });
 
-    result.push({
-      ...module,
-      resource_id: resource?.id || null,
-      resource_url: resource ? convertToProxyUrl(resource.url, resource.id) : null,
-    });
-  }
+      let resource_url = resource?.url || null;
+      if (resource_url && !resource_url.startsWith('http')) {
+        resource_url = S3_BASE_URL + resource_url;
+      }
+
+      result.push({
+        ...module,
+        resource_id: resource?.id || null,
+        resource_url,
+      });
+    }
 
     return result;
   } catch (error) {
-    throw error
+    throw error;
   }
 };
 
@@ -163,10 +170,15 @@ const fetchPublishedModules = async (courseid, userId) => {
         select: { id: true, url: true },
       });
 
+      let resource_url = resource?.url || null;
+      if (resource_url && !resource_url.startsWith('http')) {
+        resource_url = S3_BASE_URL + resource_url;
+      }
+
       result.push({
         ...module,
         resource_id: resource?.id || null,
-        resource_url: resource ? convertToProxyUrl(resource.url, resource.id) : null,
+        resource_url,
       });
     }
 
@@ -176,6 +188,12 @@ const fetchPublishedModules = async (courseid, userId) => {
     throw new Error('Failed to fetch published modules');
   }
 };
+
+module.exports = {
+  fetchModulesWithResourceUrl,
+  fetchPublishedModules,
+};
+
 
 
 
