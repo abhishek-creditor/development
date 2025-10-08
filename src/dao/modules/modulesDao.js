@@ -69,10 +69,20 @@ const fetchmodule  = async(moduleid)=>{
   }
 }
 
-const fetchModulesWithResourceUrl = async (courseid) => {
+const fetchModulesWithResourceUrl = async (courseid, userId) => {
   try {
     const modules = await prisma.modules.findMany({
       where: { course_id: courseid },
+      include : {
+        user_module_progress : {
+          where : {
+            user_id : userId
+          },
+          select : {
+            completed : true,
+          }
+        }
+      },
       orderBy: { order: 'asc' },
     });
 
@@ -128,10 +138,20 @@ const convertToProxyUrl = (resourceUrl, resourceId) => {
 };
 
 
-const fetchPublishedModules = async (courseid) => {
+const fetchPublishedModules = async (courseid, userId) => {
   try {
     const modules = await prisma.modules.findMany({
       where: { course_id: courseid, module_status: 'PUBLISHED' },
+      include : {
+        user_module_progress : {
+          where : {
+            user_id : userId
+          },
+          select : {
+            completed : true,
+          }
+        }
+      },
       orderBy: { order: 'asc' },
     });
 
@@ -202,8 +222,8 @@ const markUserModuleAsComplete = async(userId, moduleid)=>{
         user_id : userId,
         module_id : moduleid,
         completed : true,
-        completed_at : Date.now(),
-        last_accessed : Date.now(),
+        completed_at : new Date().toISOString(),
+        last_accessed : new Date().toISOString(),
         progress : 100,
       }
     })
@@ -213,7 +233,7 @@ const getCourseModulesCount = async(courseid)=>{
     return await prisma.modules.count({
       where : {
        course_id :  courseid,
-       ContentStatus : "PUBLISHED"
+       module_status : "PUBLISHED"
       }
     })
 }
@@ -239,7 +259,18 @@ const markCourseAsComplete = async(userId, courseid)=>{
           course_id : courseid,
           progress : 100,
           completed : true,
-          completed_at : Date.now(),
+          completed_at : new Date().toISOString(),
+        }
+      })
+}
+
+
+const fetchUserModuleProgress = async(userId, moduleid)=>{
+      return await prisma.user_module_progress.findFirst({
+        where : {
+          user_id : userId,
+          module_id : moduleid,
+          completed : true,
         }
       })
 }
@@ -248,4 +279,5 @@ module.exports = {
    fetchModulesWithResourceUrl, createmodule, editModule , deleteModule, fetchmodule
    , fetchPublishedModules , getUserRole,getUnlockedModulesByUser
    , markUserModuleAsComplete, getCourseModulesCount, getCompletedUserCourseModules, markCourseAsComplete, 
+   fetchUserModuleProgress , 
 };

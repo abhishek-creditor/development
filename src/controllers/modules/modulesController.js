@@ -87,9 +87,9 @@ const getModulesByCourseId = async (req, res) => {
     const {role} = await modulesDao.getUserRole(userId);
     
     if (role == "user"){
-      modules = await modulesDao.fetchPublishedModules(courseid);
+      modules = await modulesDao.fetchPublishedModules(courseid, userId);
     }else if(role ==  "instructor" || role ==  "admin" ){
-      modules = await modulesDao.fetchModulesWithResourceUrl(courseid);
+      modules = await modulesDao.fetchModulesWithResourceUrl(courseid, userId);
     }
     
     return successResponse(req, res, modules, 200, messages.FETCH_ALL_MODULES_SUCCESS);
@@ -135,6 +135,11 @@ const markModuleAsCompleted = async(req, res)=> {
         return errorResponse(req, res, 400, messages.INTERNAL_SERVER_ERROR);
         }
 
+        let AlreadyCompleted = await modulesDao.fetchUserModuleProgress(userId, moduleid);
+
+        if(AlreadyCompleted){
+          return errorResponse(req, res, 400, "Module already marked as completed");
+        }
 
        let markedModule = await modulesDao.markUserModuleAsComplete(userId, moduleid);
 

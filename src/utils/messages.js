@@ -154,6 +154,8 @@ module.exports = {
   NOTIFICATIONS_MARKED_READ: "All notifications marked as read.",
   NOTIFICATION_CREATED: "Notification created successfully.",
 
+  MARK_MODULE_COMPLETED: "Module marked as completed",
+
   
   CONVERSATION_DELETED : "Conversation deleted sucessfully",
   USER_MESSAGE_CONVERSATION_SENT : "All conversation of this user sucessfully fetched",

@@ -44,7 +44,7 @@ let completedQuizzes = await prisma.user_quiz_attempts.groupBy({
 // Total completed quizzes for the user
 const totalCompletedQuizzes = completedQuizzes.length;
 
-console.log(totalCompletedQuizzes);
+// console.log(totalCompletedQuizzes);
 return totalCompletedQuizzes;
 }
 
