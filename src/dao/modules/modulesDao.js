@@ -1,5 +1,7 @@
 const prisma = require('../../config/prismaClient');
 
+const S3_BASE_URL = `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/`;
+
 const createmodule = async(courseid, title, description, order, estimated_duration, module_status, thumbnail, userid, price)=>{
     return await prisma.modules.create({
         data : {
@@ -68,6 +70,11 @@ const fetchmodule  = async(moduleid)=>{
   }
 }
 
+
+
+// ---------------------
+// Fetch modules with SCORM resource URL
+// ---------------------
 const fetchModulesWithResourceUrl = async (courseid) => {
   try {
     const modules = await prisma.modules.findMany({
@@ -84,10 +91,15 @@ const fetchModulesWithResourceUrl = async (courseid) => {
         orderBy: { created_at: 'desc' },
       });
 
+      let resource_url = resource?.url || null;
+      if (resource_url && !resource_url.startsWith('http')) {
+        resource_url = S3_BASE_URL + resource_url;
+      }
+
       result.push({
         ...module,
         resource_id: resource?.id || null,
-        resource_url: resource?.url || null,
+        resource_url,
       });
     }
 
@@ -97,7 +109,9 @@ const fetchModulesWithResourceUrl = async (courseid) => {
   }
 };
 
-
+// ---------------------
+// Fetch published modules with SCORM resource URL
+// ---------------------
 const fetchPublishedModules = async (courseid) => {
   try {
     const modules = await prisma.modules.findMany({
@@ -113,10 +127,15 @@ const fetchPublishedModules = async (courseid) => {
         select: { id: true, url: true },
       });
 
+      let resource_url = resource?.url || null;
+      if (resource_url && !resource_url.startsWith('http')) {
+        resource_url = S3_BASE_URL + resource_url;
+      }
+
       result.push({
         ...module,
         resource_id: resource?.id || null,
-        resource_url: resource?.url || null,
+        resource_url,
       });
     }
 
@@ -125,6 +144,11 @@ const fetchPublishedModules = async (courseid) => {
     console.error('Error in fetchPublishedModules:', error.message);
     throw new Error('Failed to fetch published modules');
   }
+};
+
+module.exports = {
+  fetchModulesWithResourceUrl,
+  fetchPublishedModules,
 };
 
 
