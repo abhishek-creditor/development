@@ -9,7 +9,7 @@ const getAllCompletedCourse = async( userId ) => {
     })
 }
 
-const getAllUserCourses = async( userId )=> {
+const getUserAllCourses = async( userId )=> {
     return await prisma.user_course_access.count({
         where : {
             user_id : userId,
@@ -54,7 +54,7 @@ return totalCompletedQuizzes;
 
 module.exports = {
                    getAllCompletedCourse, 
-                   getAllUserCourses,
+                   getUserAllCourses,
                    getCompletedModules,
                    getcompletedQuizzes
                  };

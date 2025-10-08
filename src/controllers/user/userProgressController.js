@@ -1,7 +1,7 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { getUserById } = require('../../dao/user/userDao');
-const { getAllCompletedCourse, getAllUserCourses , getCompletedModules, } = require('../../dao/user/userProgressDao');
+const { getAllCompletedCourse, getUserAllCourses , getCompletedModules, } = require('../../dao/user/userProgressDao');
 
 const getUserProgress = async(req, res) => {
     try{
@@ -14,7 +14,7 @@ const getUserProgress = async(req, res) => {
 
         const completedCourseCount = await getAllCompletedCourse(userId); 
 
-        const allActiveCoursesCount = await getAllUserCourses(userId);
+        const allActiveCoursesCount = await getUserAllCourses(userId);
 
         const modulesCompletedCount = await getCompletedModules(userId);
         
