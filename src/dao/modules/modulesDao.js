@@ -77,53 +77,24 @@ const fetchModulesWithResourceUrl = async (courseid) => {
 
     const result = [];
 
-  for (const module of modules) {
-    const resource = await prisma.resource.findFirst({
-      where: { module_id: module.id, resource_type: 'SCORM' },
-      select: { id: true, url: true },
-      orderBy: { created_at: 'desc' },
-    });
+    for (const module of modules) {
+      const resource = await prisma.resource.findFirst({
+        where: { module_id: module.id, resource_type: 'SCORM' },
+        select: { id: true, url: true },
+        orderBy: { created_at: 'desc' },
+      });
 
-    result.push({
-      ...module,
-      resource_id: resource?.id || null,
-      resource_url: resource ? convertToProxyUrl(resource.url, resource.id) : null,
-    });
-  }
+      result.push({
+        ...module,
+        resource_id: resource?.id || null,
+        resource_url: resource?.url || null,
+      });
+    }
 
     return result;
   } catch (error) {
-    throw error
+    throw error;
   }
-};
-
-const convertToProxyUrl = (resourceUrl, resourceId) => {
-  if (!resourceUrl) return null;
-  
-  if (resourceUrl.startsWith('/api/scorm/proxy/')) {
-    return resourceUrl;
-  }
-  
-  let keyFromUrl;
-  
-  if (resourceUrl.startsWith('scorm/')) {
-    keyFromUrl = resourceUrl;
-  } else {
-   
-    try {
-      const u = new URL(resourceUrl);
-      let pathname = u.pathname.replace(/^\/+/, '');
-      keyFromUrl = decodeURIComponent(pathname);
-    } catch (e) {
-      
-      keyFromUrl = `scorm/${resourceId}/index.html`;
-    }
-  }
-  
- 
-  const prefix = `scorm/${resourceId}/`;
-  let relPath = keyFromUrl.startsWith(prefix) ? keyFromUrl.substring(prefix.length) : 'index.html';
-  return `/api/scorm/proxy/${resourceId}/${relPath}`;
 };
 
 
@@ -145,7 +116,7 @@ const fetchPublishedModules = async (courseid) => {
       result.push({
         ...module,
         resource_id: resource?.id || null,
-        resource_url: resource ? convertToProxyUrl(resource.url, resource.id) : null,
+        resource_url: resource?.url || null,
       });
     }
 
@@ -155,6 +126,7 @@ const fetchPublishedModules = async (courseid) => {
     throw new Error('Failed to fetch published modules');
   }
 };
+
 
 
 
