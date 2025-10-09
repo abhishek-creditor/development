@@ -316,6 +316,7 @@ model lessons {
   created_at         DateTime?              @default(now()) @db.Timestamptz(6)
   updated_at         DateTime?              @default(now()) @db.Timestamptz(6)
   lesson_status      ContentStatus          @default(DRAFT)
+  thumbnail          String?
   createdBy          String?                @db.VarChar(150)
   updatedBy          String?                @db.VarChar(150)
   estimated_duration Int?
