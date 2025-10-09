@@ -14,13 +14,15 @@ const getUserProgress = async(req, res) => {
 
         const completedCourseCount = await getAllCompletedCourse(userId); 
 
-        const allActiveCoursesCount = await getUserAllCourses(userId);
+        const allEnrolledCoursesCount = await getUserAllCourses(userId);
 
         const modulesCompletedCount = await getCompletedModules(userId);
         
         const quizCompletedCount = await getcompletedQuizzes(userId);
 
-        return successResponse(req, res, {completedCourseCount, modulesCompletedCount, quizCompletedCount, allActiveCoursesCount }, 200, messages.USER_PROGRESS_FETCHED);
+        const pendingCoursesCount = allEnrolledCoursesCount - completedCourseCount;
+
+        return successResponse(req, res, {completedCourseCount, modulesCompletedCount, quizCompletedCount, allEnrolledCoursesCount , pendingCoursesCount}, 200, messages.USER_PROGRESS_FETCHED);
     }
     catch(err){
         console.log("Error in fetching user progress ", err);
