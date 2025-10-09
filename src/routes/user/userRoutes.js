@@ -3,6 +3,7 @@ const router = express.Router();
 const { verifyToken,accessTo } = require('../../middleware/authMiddleware');
 const { getAllUsers } = require('../../controllers/user/userProfileController');
 const { updateUsersToInstructor,deleteUser, convertToAdmin} = require("../../controllers/user/userController");
+const { getUserProgress } = require('../../controllers/user/userProgressController');
 
 const { 
   getUserProfile,
@@ -44,5 +45,8 @@ router.get('/getMyCourseById', getMyCourseById)
 router.post("/make-instructors",accessTo("admin"),updateUsersToInstructor);
 router.delete('/:id',accessTo("admin"),deleteUser);
 router.put('/convert-to-admin', convertToAdmin);
+
+//user Progress routes
+router.get('/dashboard/userProgress', getUserProgress );
 
 module.exports = router;
