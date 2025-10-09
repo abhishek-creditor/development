@@ -1,6 +1,6 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
-const { findUserData } = require('../../dao/instructor/instructorDao');
+const { findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes } = require('../../dao/instructor/instructorDao');
 
 const getUserAllData = async(req, res)=>{
     try {
@@ -11,7 +11,36 @@ const getUserAllData = async(req, res)=>{
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
-    return successResponse(req, res, user, 200, messages.PROFILE_FETCH);
+    const completedCourses = await getAllCompletedCourses(userId); 
+    const completedCoursesCount = completedCourses.length;
+
+    const allEnrolledCourses = await getUserAllCourses(userId);
+    const allEnrolledCoursesCount = allEnrolledCourses.length;
+
+
+    const modulesCompleted = await getCompletedModules(userId);
+    const modulesCompletedCount = modulesCompleted.length;
+    
+    const quizData = await getcompletedQuizzes(userId);
+    const completedQuizzes = quizData.completedQuizzes;
+    const completedQuizzesCount = quizData.totalCompletedQuizzes;
+
+    // const pendingCourses = allEnrolledCoursesCount - completedCourseCount;
+    allEnrolledCourses.map((enrolledcourse)=>{
+        
+      completedCourses.forEach((completedcourse) => {
+          if(completedcourse.course_id != completedcourse.course_id ){
+            
+          }
+      });
+        
+
+    })
+
+    const userProgressData = {completedCourses, completedCoursesCount,  allEnrolledCourses, allEnrolledCoursesCount, modulesCompleted, modulesCompletedCount , completedQuizzes, completedQuizzesCount};
+
+
+    return successResponse(req, res, {user, userProgressData}, 200, messages.PROFILE_FETCH);
   } catch (error) {
     return errorResponse(req, res, 500, `Error fetching user profile: ${error.message}`);
   }

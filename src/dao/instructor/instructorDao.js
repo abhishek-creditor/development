@@ -32,6 +32,105 @@ const findUserData = async(userId)=>{
   }
 }
 
+const getAllCompletedCourses = async(userId)=>{
+    try{
+      return await prisma.user_course_progress.findMany({
+        where : {
+            user_id : userId,
+            completed : true,
+        },
+        include : {
+          course : {
+            select : {
+              title : true,
+              description : true,
+            }
+          }
+        }
+      })
+    }
+    catch(err){
+      throw new Error(`Error getting all completed courses of a user  : ${err.message}`);
+    }
+}
+
+const getUserAllCourses = async(userId)=>{
+    try{
+      return await prisma.user_course_access.findMany({
+        where : {
+            user_id : userId,
+            status : "ACTIVE",
+        },
+        include : {
+          course : {
+            select : {
+              title : true,
+              description : true,
+            }
+          }
+        }
+      })
+    }
+    catch(err){
+      throw new Error(`Error getting all enrolled courses of a user  : ${err.message}`);
+    }
+}
+
+const getCompletedModules = async(userId)=>{
+    try{
+      return await prisma.user_module_progress.findMany({
+        where : {
+            user_id : userId,
+            completed : true, 
+        },
+        include : {
+          module : {
+            select : {
+              title : true,
+              description : true,
+            }
+          }
+        }
+      })
+    }
+    catch(err){
+      throw new Error(`Error getting all completed modules of a user  : ${err.message}`);
+    }
+}
+
+const getcompletedQuizzes = async(userId)=>{
+    try{
+        // Fetch distinct completed quizzes for the user
+        const completedQuizzes = await prisma.user_quiz_attempts.findMany({
+          where: {
+            user_id: userId,
+            status: "COMPLETED",
+          },
+          distinct: ["quiz_id"], // ensures only one row per quiz
+          include: {
+            quiz: {
+              select: {
+                id: true,
+                title: true,
+                type: true,
+                max_score: true,
+                min_score: true,
+                module_id: true,
+              },
+            },
+          },
+        });
+
+        // Count of completed quizzes
+        const totalCompletedQuizzes = completedQuizzes.length;
+
+        return {totalCompletedQuizzes, completedQuizzes};
+    }
+    catch(err){
+      throw new Error(`Error getting all completed quiz of a user  : ${err.message}`);
+    }
+}
+
 module.exports = {
-    findUserData,
+    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes
 }
