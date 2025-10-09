@@ -26,7 +26,13 @@ router.get("/:groupId/members", verifyToken, ctrl.getMembers);
 router.post("/:groupId/leave", verifyToken, ctrl.leaveGroup);
 
 router.post("/:groupId/invitations", verifyToken, ctrl.inviteMembers);
-router.get("/invitations/:token", ctrl.getInvitationByToken);
+
+// must be BEFORE :token
+router.get("/invitations/pending", verifyToken, ctrl.getMyPendingInvitations);
+
+// constrain token to hex so "pending" never matches this route
+router.get("/invitations/:token([a-f0-9]{48})", ctrl.getInvitationByToken);
+
 router.post("/invitations/:token/accept", verifyToken, ctrl.acceptInvitation);
 router.post("/invitations/:token/reject", verifyToken, ctrl.rejectInvitation);
 
@@ -40,5 +46,9 @@ router.get("/:groupId/polls/:pollId", verifyToken, ctrl.getPoll);
 router.post("/:groupId/polls/:pollId/vote", verifyToken, ctrl.votePoll);
 router.post("/:groupId/polls/:pollId/pin", verifyToken, ctrl.pinPoll);
 router.get("/:groupId/polls/pinned", verifyToken, ctrl.getPinnedPolls);
+
+//
+router.post("/:groupId/messages/:messageId/read", verifyToken, ctrl.markMessageRead);
+router.get("/:groupId/messages/:messageId/read-status", verifyToken, ctrl.getMessageReadStatus);
 
 module.exports = router;

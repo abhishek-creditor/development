@@ -1,9 +1,11 @@
+
 const prisma = require('../../config/prismaClient');
 const dao = require('../../dao/privategroup/privateGroupDao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
 const { s3 } = require('../../utils/s3Utils');
 const crypto = require('crypto');
+const redis = require('../../config/redis');
 
 const getSocketInstance = (req) => req.app.get('io');
 
@@ -277,21 +279,51 @@ exports.inviteMembers = async (req, res) => {
 
 exports.getInvitationByToken = async (req, res) => {
 	try {
-		const { token } = req.params;
-		const inv = await dao.getInvitationByToken(token);
-		if (!inv) return errorResponse(req, res, 404, "Invitation not found");
-		if (inv.status !== 'PENDING') return errorResponse(req, res, 400, `Invitation already ${inv.status.toLowerCase()}`);
-		if (inv.expires_at && inv.expires_at < new Date()) return errorResponse(req, res, 400, "Invitation expired");
+	  const { token } = req.params;
+	  const inv = await dao.getInvitationByToken(token);
+	  if (!inv) return errorResponse(req, res, 404, "Invitation not found");
+	  if (inv.status !== 'PENDING') {
+		return errorResponse(req, res, 400, `Invitation already ${inv.status.toLowerCase()}`);
+	  }
+	  if (inv.expires_at && inv.expires_at < new Date()) {
+		return errorResponse(req, res, 400, "Invitation expired");
+	  }
 
-		return successResponse(req, res, {
-			group: { id: inv.group_id, name: inv.group.name },
-			invitee: inv.invitee,
-			inviter: inv.inviter,
-			status: inv.status
-		}, 200, "Invitation fetched");
+	  return successResponse(req, res, {
+		token: inv.token,
+		group: { id: inv.group_id, name: inv.group.name, thumbnail: inv.group.thumbnail },
+		invitee: inv.invitee,
+		inviter: inv.inviter,
+		status: inv.status,
+		created_at: inv.createdAt
+	  }, 200, "Invitation fetched");
 	} catch (e) {
-		return errorResponse(req, res, 500, "Failed to fetch invitation");
+	  return errorResponse(req, res, 500, "Failed to fetch invitation");
 	}
+};
+
+exports.getMyPendingInvitations = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const invites = await dao.getPendingInvitationsForUser(userId);
+
+    const data = invites.map(inv => ({
+      id: inv.id,
+      token: inv.token,
+      invitee_id: inv.invitee_id,
+      group_id: inv.group_id,
+      status: inv.status,
+      created_at: inv.createdAt,
+      expires_at: inv.expires_at,
+      group: inv.group,
+      inviter: inv.inviter
+    }));
+
+    return successResponse(req, res, data, 200, "Pending invitations fetched");
+  } catch (e) {
+    console.error("getMyPendingInvitations error:", e);
+    return errorResponse(req, res, 500, "Failed to fetch pending invitations");
+  }
 };
 
 exports.acceptInvitation = async (req, res) => {
@@ -630,3 +662,61 @@ exports.removeMember = async (req, res) => {
 	  return errorResponse(req, res, 500, "Failed to delete message");
 	}
   };
+
+// Mark a group message as read (Redis-based, no DB schema change)
+exports.markMessageRead = async (req, res) => {
+    try {
+        const { groupId, messageId } = req.params;
+        const userId = req.user.id;
+
+        const isMember = await dao.isUserMember(groupId, userId);
+        if (!isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+        // Ensure message belongs to group
+        const msg = await prisma.group_message.findUnique({ where: { id: messageId }, select: { group_id: true } });
+        if (!msg || msg.group_id !== groupId) return errorResponse(req, res, 404, 'Message not found');
+
+        const key = `grp:${groupId}:msg:${messageId}:readers`;
+        // Idempotent add and TTL
+        await redis.sAdd(key, userId);
+        await redis.expire(key, 60 * 60 * 24 * 30);
+
+        const readerIds = await redis.sMembers(key);
+        const readers = readerIds.length ? await prisma.users.findMany({
+            where: { id: { in: readerIds } },
+            select: { id: true, first_name: true, last_name: true, image: true }
+        }) : [];
+
+        const io = req.app.get('io');
+        if (io) io.to(`group_${groupId}`).emit('groupMessageRead', { messageId, readers });
+
+        return successResponse(req, res, { messageId, readers, count: readers.length }, 200, 'Message marked as read');
+    } catch (e) {
+        console.error('markMessageRead error:', e);
+        return errorResponse(req, res, 500, 'Failed to mark message as read');
+    }
+};
+
+// Get read status for a group message (Redis-based)
+exports.getMessageReadStatus = async (req, res) => {
+    try {
+        const { groupId, messageId } = req.params;
+        const userId = req.user.id;
+
+        const isMember = await dao.isUserMember(groupId, userId);
+        if (!isMember) return errorResponse(req, res, 403, messages.NOT_MEMBER_OF_GROUP);
+
+        const key = `grp:${groupId}:msg:${messageId}:readers`;
+        const readerIds = await redis.sMembers(key);
+        const readers = readerIds.length ? await prisma.users.findMany({
+            where: { id: { in: readerIds } },
+            select: { id: true, first_name: true, last_name: true, image: true }
+        }) : [];
+
+        return successResponse(req, res, { messageId, readers, count: readers.length }, 200, 'Read status fetched');
+    } catch (e) {
+        console.error('getMessageReadStatus error:', e);
+        return errorResponse(req, res, 500, 'Failed to fetch read status');
+    }
+};
+

@@ -1,4 +1,5 @@
 const prisma = require('../../config/prismaClient');
+const { InvitationStatus } = require('@prisma/client');
 
 exports.findUserPrivateGroup = (userId) => prisma.groups.findFirst({
 	where: { created_by: userId, group_type: 'PRIVATE' },
@@ -89,9 +90,26 @@ exports.getInvitationByToken = (token) => prisma.group_invitations.findUnique({
 	include: {
 		group: true,
 		invitee: { select: { id: true, first_name: true, last_name: true, email: true } },
-		inviter: { select: { id: true, first_name: true, last_name: true, email: true } }
+		inviter: { select: { id: true, first_name: true, last_name: true, email: true, image: true } }
 	}
 });
+
+exports.getPendingInvitationsForUser = (user_id) =>
+  prisma.group_invitations.findMany({
+    where: {
+      invitee_id: user_id,
+      status: InvitationStatus.PENDING,
+      OR: [
+        { expires_at: { equals: null } },
+        { expires_at: { gt: new Date() } }
+      ]
+    },
+    include: {
+      group:   { select: { id: true, name: true, thumbnail: true } },
+      inviter: { select: { id: true, first_name: true, last_name: true, image: true } }
+    },
+    orderBy: { createdAt: 'desc' }
+  });
 
 exports.updateInvitationStatus = (id, status) =>
 	prisma.group_invitations.update({ where: { id }, data: { status } });
@@ -132,5 +150,3 @@ exports.getPollById = (id) => require('../group/groupDao').getPollById(id);
 exports.pinPoll = (id, uid) => require('../group/groupDao').pinPoll(id, uid);
 exports.getPinnedPolls = (group_id) => require('../group/groupDao').getPinnedPolls(group_id);
 exports.deleteGroup = (groupId) => prisma.groups.delete({ where: { id: groupId } });
-
-
