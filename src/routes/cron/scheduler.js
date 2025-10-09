@@ -163,16 +163,11 @@
 // }
 
 // module.exports = {
-//   setSocketIo,
-//   scheduleEvent,
-//   unscheduleEvent,
-//   initializeScheduler,
 //   generateOccurrences
 // };
-// utils/scheduler.js
 
 function generateOccurrencesForEvent(event, rangeStart, rangeEnd) {
-  const rule = event.recurrenceRule?.[0];
+  const rule = event.recurrenceRule;
   if (!rule || !event.startTime || !event.endTime) return [];
 
   const frequency = rule.frequency;

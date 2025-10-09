@@ -353,6 +353,37 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
     return errorResponse(req,res, 500, messages.SERVER_ERROR);
 
   }
-}
+},
+
+  async getEventsByDate(req, res) {
+    try {
+      const { date } = req.params;
+      const userId = req.user.id;
+      
+      // Validate date parameter
+      if (!date) {
+        return errorResponse(req, res, 400, 'Date parameter is required');
+      }
+
+      // Parse the date
+      const parsedDate = new Date(date);
+      if (isNaN(parsedDate.getTime())) {
+        return errorResponse(req, res, 400, 'Invalid date format. Please use YYYY-MM-DD format');
+      }
+
+      // Get user roles for access control
+      const roles = await calendarDao.getUserRoles(userId);
+      const roleNames = roles.map(r => r.role);
+
+      // Get events for the specific date
+      const events = await calendarDao.getEventsByDate(parsedDate, userId, roleNames);
+      
+      successResponse(req, res, events, 200, 'Events fetched successfully for the specified date');
+
+    } catch (err) {
+      console.error('Error in getEventsByDate:', err);
+      errorResponse(req, res, 500, messages.SERVER_ERROR);
+    }
+  }
 
   };
