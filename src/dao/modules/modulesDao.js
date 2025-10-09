@@ -1,3 +1,4 @@
+const { ContentStatus } = require('@prisma/client');
 const prisma = require('../../config/prismaClient');
 
 const S3_BASE_URL = `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/`;
@@ -70,15 +71,20 @@ const fetchmodule  = async(moduleid)=>{
   }
 }
 
-
-
-// ---------------------
-// Fetch modules with SCORM resource URL
-// ---------------------
-const fetchModulesWithResourceUrl = async (courseid) => {
+const fetchModulesWithResourceUrl = async (courseid, userId) => {
   try {
     const modules = await prisma.modules.findMany({
       where: { course_id: courseid },
+      include : {
+        user_module_progress : {
+          where : {
+            user_id : userId
+          },
+          select : {
+            completed : true,
+          }
+        }
+      },
       orderBy: { order: 'asc' },
     });
 
@@ -109,13 +115,50 @@ const fetchModulesWithResourceUrl = async (courseid) => {
   }
 };
 
-// ---------------------
-// Fetch published modules with SCORM resource URL
-// ---------------------
-const fetchPublishedModules = async (courseid) => {
+const convertToProxyUrl = (resourceUrl, resourceId) => {
+  if (!resourceUrl) return null;
+  
+  if (resourceUrl.startsWith('/api/scorm/proxy/')) {
+    return resourceUrl;
+  }
+  
+  let keyFromUrl;
+  
+  if (resourceUrl.startsWith('scorm/')) {
+    keyFromUrl = resourceUrl;
+  } else {
+   
+    try {
+      const u = new URL(resourceUrl);
+      let pathname = u.pathname.replace(/^\/+/, '');
+      keyFromUrl = decodeURIComponent(pathname);
+    } catch (e) {
+      
+      keyFromUrl = `scorm/${resourceId}/index.html`;
+    }
+  }
+  
+ 
+  const prefix = `scorm/${resourceId}/`;
+  let relPath = keyFromUrl.startsWith(prefix) ? keyFromUrl.substring(prefix.length) : 'index.html';
+  return `/api/scorm/proxy/${resourceId}/${relPath}`;
+};
+
+
+const fetchPublishedModules = async (courseid, userId) => {
   try {
     const modules = await prisma.modules.findMany({
       where: { course_id: courseid, module_status: 'PUBLISHED' },
+      include : {
+        user_module_progress : {
+          where : {
+            user_id : userId
+          },
+          select : {
+            completed : true,
+          }
+        }
+      },
       orderBy: { order: 'asc' },
     });
 
@@ -191,7 +234,68 @@ const getUnlockedModulesByUser = async (userId)=> {
   });
 }
 
+const markUserModuleAsComplete = async(userId, moduleid)=>{
+    return await prisma.user_module_progress.create({
+      data : {
+        user_id : userId,
+        module_id : moduleid,
+        completed : true,
+        completed_at : new Date().toISOString(),
+        last_accessed : new Date().toISOString(),
+        progress : 100,
+      }
+    })
+}
+
+const getCourseModulesCount = async(courseid)=>{
+    return await prisma.modules.count({
+      where : {
+       course_id :  courseid,
+       module_status : "PUBLISHED"
+      }
+    })
+}
+
+const getCompletedUserCourseModules = async(userId, courseid)=>{
+    return await prisma.user_module_progress.count({
+          where: {
+            user_id: userId,         // user ID
+            completed: true,         // only completed modules
+            module: {
+              course_id: courseid    // modules must belong to this course
+            }
+          }
+      });
+
+}
+
+
+const markCourseAsComplete = async(userId, courseid)=>{
+      return await prisma.user_course_progress.create({
+        data : {
+          user_id : userId,
+          course_id : courseid,
+          progress : 100,
+          completed : true,
+          completed_at : new Date().toISOString(),
+        }
+      })
+}
+
+
+const fetchUserModuleProgress = async(userId, moduleid)=>{
+      return await prisma.user_module_progress.findFirst({
+        where : {
+          user_id : userId,
+          module_id : moduleid,
+          completed : true,
+        }
+      })
+}
+
 module.exports = {
    fetchModulesWithResourceUrl, createmodule, editModule , deleteModule, fetchmodule
    , fetchPublishedModules , getUserRole,getUnlockedModulesByUser
+   , markUserModuleAsComplete, getCourseModulesCount, getCompletedUserCourseModules, markCourseAsComplete, 
+   fetchUserModuleProgress , 
 };

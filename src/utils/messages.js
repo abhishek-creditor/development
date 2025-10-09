@@ -147,11 +147,14 @@ module.exports = {
   FETCHED_USERS_COURSE : "All particular User's courses fetched successfully",
   QUIZZES_FOR_MODULE_FETCHED: "Quizzes for module fetched successfully.",
 
+  USER_PROGRESS_FETCHED : "User progress fetched successfully",
 
 
   NOTIFICATIONS_FETCHED: "All notifications fetched successfully.",
   NOTIFICATIONS_MARKED_READ: "All notifications marked as read.",
   NOTIFICATION_CREATED: "Notification created successfully.",
+
+  MARK_MODULE_COMPLETED: "Module marked as completed",
 
   
   CONVERSATION_DELETED : "Conversation deleted sucessfully",
