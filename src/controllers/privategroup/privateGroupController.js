@@ -696,8 +696,6 @@ exports.markMessageRead = async (req, res) => {
         return errorResponse(req, res, 500, 'Failed to mark message as read');
     }
 };
-
-// Get read status for a group message (Redis-based)
 exports.getMessageReadStatus = async (req, res) => {
     try {
         const { groupId, messageId } = req.params;
