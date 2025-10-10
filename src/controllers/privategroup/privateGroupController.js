@@ -612,7 +612,6 @@ exports.removeMember = async (req, res) => {
 	  const msg = await prisma.group_message.findUnique({ where: { id: messageId } });
 	  if (!msg || msg.group_id !== groupId) return errorResponse(req, res, 404, "Message not found");
   
-	  // Only sender or system admin can edit
 	  const isOwner = msg.sender_id === userId;
 	  const roles = await prisma.user_roles.findMany({ where: { user_id: userId }, select: { role: true } });
 	  const isSysAdmin = roles.some(r => String(r.role).toLowerCase() === 'admin');
