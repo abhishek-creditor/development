@@ -75,6 +75,8 @@ model users {
   user_roles                 user_roles[]
   organizations              organizations?              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   website_service            website_service[]
+  texts     texts[]
+  audios    audios[]
 
   @@index([email])
   @@index([last_login])
@@ -1291,6 +1293,37 @@ model organizations {
   tickets          support_ticket[]
   users            users[]
 }
+
+model texts {
+  id        String   @id @default(uuid())
+  user_id   String
+  content      String?   
+  file_url     String?   
+  file_type    String?                              
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  audios    audios[]
+}
+
+model audios {
+  id        String   @id @default(uuid())
+  text_id   String
+  user_id   String
+  file_url  String   // S3 URL
+  voice     String
+  language  String
+  speed     Float    @default(1.0)
+  pitch     Float    @default(0.0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  text      texts    @relation(fields: [text_id], references: [id], onDelete: Cascade)
+  user      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+
 
 enum auth_provider_enum {
   local
