@@ -33,6 +33,7 @@ model users {
   organization_id            String?
   activity_log               activity_log[]
   assignment_submission      assignment_submission[]
+  audios                     audios[]
   certificates               certificates[]
   sent_message               chat_message[]
   comments                   comment[]
@@ -63,6 +64,7 @@ model users {
   scenario_attempts          scenario_attempts[]
   subscriptions              subscriptions[]
   support_tickets            support_ticket[]
+  texts                      texts[]
   ticket_replies             ticket_reply[]
   user_badges                user_badges[]
   user_catalog_access        user_catalog_access[]
@@ -75,8 +77,6 @@ model users {
   user_roles                 user_roles[]
   organizations              organizations?              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   website_service            website_service[]
-  texts     texts[]
-  audios    audios[]
 
   @@index([email])
   @@index([last_login])
@@ -318,11 +318,11 @@ model lessons {
   created_at         DateTime?              @default(now()) @db.Timestamptz(6)
   updated_at         DateTime?              @default(now()) @db.Timestamptz(6)
   lesson_status      ContentStatus          @default(DRAFT)
-  thumbnail          String?
   createdBy          String?                @db.VarChar(150)
   updatedBy          String?                @db.VarChar(150)
   estimated_duration Int?
   module_id          String
+  thumbnail          String?
   chatbot_questions  chatbot_questions[]
   lesson_contents    lesson_contents?
   modules            modules                @relation(fields: [module_id], references: [id], onDelete: Cascade)
@@ -407,13 +407,13 @@ model quiz_questions {
   id                String                    @id @default(uuid())
   quiz_id           String
   question          String
-  options           Json?
   correct_answer    String
   created_at        DateTime?                 @default(now()) @db.Timestamptz(6)
   question_type     QuestionType              @default(MCQ)
   createdBy         String?                   @db.VarChar(150)
   updatedBy         String?                   @db.VarChar(150)
   question_score    Int?                      @default(3)
+  options           Json?
   question_options  question_options[]
   question_response quiz_question_responses[]
   quiz              quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
@@ -573,8 +573,8 @@ model chat_message {
 }
 
 model conversations {
-  createdAt    DateTime                    @default(now())
   id           String                      @id @default(uuid())
+  createdAt    DateTime                    @default(now())
   roomid       String
   cov_messages chat_message[]
   participants conversation_participants[]
@@ -984,9 +984,9 @@ model lesson_contents {
   id         String   @id @default(uuid())
   lesson_id  String   @unique
   content    Json
-  scorm_url  String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+  scorm_url  String?
   lesson     lessons  @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
 }
 
@@ -1114,7 +1114,6 @@ model credit_usages {
 
 model scenarios {
   id             String               @id @default(uuid())
-  module_id      String
   title          String               @db.VarChar(150)
   description    String?
   max_attempts   Int                  @default(1)
@@ -1122,6 +1121,7 @@ model scenarios {
   background_url String?              @db.VarChar(255)
   created_at     DateTime             @default(now()) @db.Timestamptz(6)
   updated_at     DateTime?            @default(now()) @db.Timestamptz(6)
+  module_id      String
   attempts       scenario_attempts[]
   decisions      scenario_decisions[]
   module         modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
@@ -1297,33 +1297,29 @@ model organizations {
 model texts {
   id        String   @id @default(uuid())
   user_id   String
-  content      String?   
-  file_url     String?   
-  file_type    String?                              
+  content   String?
+  file_url  String?
+  file_type String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  user      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
   audios    audios[]
+  user      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 model audios {
   id        String   @id @default(uuid())
   text_id   String
   user_id   String
-  file_url  String   // S3 URL
+  file_url  String
   voice     String
   language  String
   speed     Float    @default(1.0)
   pitch     Float    @default(0.0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
   text      texts    @relation(fields: [text_id], references: [id], onDelete: Cascade)
   user      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
-
-
 
 enum auth_provider_enum {
   local
