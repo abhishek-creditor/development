@@ -60,6 +60,10 @@ const privateChatRoutes = require('./routes/message/privateChatRoutes.js');
 const groupRoutes = require("./routes/group/groupRoutes");
 const scenarioRoutes = require('./routes/scenario/scenarioRoutes');
 
+//org routes
+
+const orgRoutes = require("./routes/organization/organiztionRoutes.js");
+
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
@@ -127,6 +131,7 @@ app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/modules",moduleRouteformoduleunlock);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
+app.use("/api/org",orgRoutes);
 
 
 app.use("/api/payment",paymentRoutes);

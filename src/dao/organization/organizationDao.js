@@ -20,7 +20,7 @@ const createOrganization = async (data) => {
   } catch (err) {
     throw new Error(`Error creating organization: ${err.message}`);
   }
-};
+}
 const deleteOrganization = async(id) =>{
     try{
         const deletedorg = await prisma.organizations.delete({
@@ -47,6 +47,26 @@ const updateOrganization = async(id,data)=>{
   }
 }
 
+const updateStatusOrg = async(id,status) =>{
+    try{
+          const updatestatus = await prisma.organizations.update({
+           where:{id},
+           data:{status},
+           select:{
+                   id: true,
+                   name: true,
+                   status: true,
+                   updated_at: true,
+           }
+        })
+        return updatestatus;
+        
+    }
+        catch (err) {
+    throw new Error(`Error update organization: ${err.message}`);
+  }
+}
+
 const getOrganizationById = async(id) =>{
     try{
         const findorg = await prisma.organizations.findUnique({
@@ -59,10 +79,23 @@ const getOrganizationById = async(id) =>{
   }
 }
 
+const getAllOrganization = async(id) =>{
+    try{
+        const findAllorg = await prisma.organizations.findMany({
+        })
+        return findAllorg
+    }
+         catch (err) {
+    throw new Error(`Error to find  organization: ${err.message}`);
+  }
+}
+
 
 module.exports={
     createOrganization,
     deleteOrganization,
     updateOrganization,
     getOrganizationById,
+    updateStatusOrg,
+    getAllOrganization
 }
