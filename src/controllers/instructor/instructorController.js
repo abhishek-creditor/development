@@ -25,19 +25,15 @@ const getUserAllData = async(req, res)=>{
     const completedQuizzes = quizData.completedQuizzes;
     const completedQuizzesCount = quizData.totalCompletedQuizzes;
 
-    // const pendingCourses = allEnrolledCoursesCount - completedCourseCount;
-    allEnrolledCourses.map((enrolledcourse)=>{
-        
-      completedCourses.forEach((completedcourse) => {
-          if(completedcourse.course_id != completedcourse.course_id ){
-            
-          }
-      });
-        
-
+  const pendingCourse = allEnrolledCourses.filter((enrolledcourse)=>{
+     const isCoursePending = completedCourses.every( completedcourse => enrolledcourse.course_id != completedcourse.course_id );
+      
+      return isCoursePending == true;
     })
 
-    const userProgressData = {completedCourses, completedCoursesCount,  allEnrolledCourses, allEnrolledCoursesCount, modulesCompleted, modulesCompletedCount , completedQuizzes, completedQuizzesCount};
+  const pendingCourseCount = pendingCourse.length;
+
+    const userProgressData = {completedCourses, completedCoursesCount,  allEnrolledCourses, allEnrolledCoursesCount, modulesCompleted, modulesCompletedCount , completedQuizzes, completedQuizzesCount, pendingCourse, pendingCourseCount};
 
 
     return successResponse(req, res, {user, userProgressData}, 200, messages.PROFILE_FETCH);

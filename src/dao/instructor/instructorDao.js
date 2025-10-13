@@ -43,7 +43,7 @@ const getAllCompletedCourses = async(userId)=>{
           course : {
             select : {
               title : true,
-              description : true,
+              // description : true,
             }
           }
         }
@@ -65,7 +65,7 @@ const getUserAllCourses = async(userId)=>{
           course : {
             select : {
               title : true,
-              description : true,
+              // description : true,
             }
           }
         }
@@ -87,7 +87,7 @@ const getCompletedModules = async(userId)=>{
           module : {
             select : {
               title : true,
-              description : true,
+              // description : true,
             }
           }
         }
