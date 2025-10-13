@@ -1,74 +1,82 @@
-const nodemailer = require("nodemailer");
-// const config = require("../config/");
-const { SESClient, SendEmailCommand } = require('@aws-sdk/client-ses');
-require("dotenv").config();
+// emailService.js
 
-const ses = new SESClient({
-  region: process.env.AWS_REGION,
-  credentials: {
-    accessKeyId: process.env.AWS_SES_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SES_SECRET_ACCESS_KEY
-  }
-}) 
+const sgMail = require('@sendgrid/mail');
+require('dotenv').config();
 
+// Load API key from .env
+sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
+/**
+ * @param {string} emailTo - Recipient email
+ * @param {string} emailSubject - Email subject
+ * @param {string} emailBody - Email body (HTML or plain text)
+ * @param {object} Attachment - Optional attachment { filename, content, type }
+ */
 const sendMail = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
-    const params = {
-      Destination: {
-        ToAddresses: Array.isArray(emailTo) ? emailTo : [emailTo],
-      },
-      Message: {
-        Body: {
-          Text: { Data: emailBody },
-        },
-        Subject: { Data: emailSubject },
-      },
-      Source: process.env.EMAIL_USER, // must be a verified sender in SES
+    const msg = {
+      to: emailTo,
+      from: process.env.EMAIL_USER, // must match verified sender in SendGrid
+      subject: emailSubject,
+      text: emailBody,  // plain text fallback
+      html: emailBody,  // HTML version
     };
 
-    // Attachments need a different SES API (SendRawEmail), not SendEmail
+    // Handle optional attachment
     if (Attachment && Object.keys(Attachment).length > 0) {
-      console.warn("⚠️ Attachments require SendRawEmail, not SendEmail. Ignoring Attachment for now.");
+      msg.attachments = [
+        {
+          content: Attachment.content, // base64 encoded string
+          filename: Attachment.filename,
+          type: Attachment.type,
+          disposition: 'attachment',
+        },
+      ];
     }
 
-    const result = await ses.send(new SendEmailCommand(params));
-    console.log("Email sent:", result.MessageId);
+    const result = await sgMail.send(msg);
+    console.log("Email sent:", result[0].statusCode);
     return result;
   } catch (error) {
-    console.error("Unable to trigger sending email:", error);
+    console.error("Unable to send email:", error.response?.body || error.message);
     throw error;
   }
 };
 
-
+/**
+ * @param {string[]} emailTo - Array of recipients
+ * @param {string} emailSubject - Email subject
+ * @param {string} emailBody - Email body (HTML or plain text)
+ * @param {object} Attachment - Optional attachment { filename, content, type }
+ */
 const sendMailToMultiUsers = async function (emailTo, emailSubject, emailBody, Attachment = {}) {
   try {
-    const params = {
-      Destination: {
-        ToAddresses: Array.isArray(emailTo) ? emailTo : [emailTo],
-      },
-      Message: {
-        Body: {
-          Text: { Data: emailBody },
-        },
-        Subject: { Data: emailSubject },
-      },
-      Source: process.env.EMAIL_USER, // must be verified in SES
+    const msg = {
+      to: Array.isArray(emailTo) ? emailTo : [emailTo],
+      from: process.env.EMAIL_USER,
+      subject: emailSubject,
+      text: emailBody,
+      html: emailBody,
     };
 
     if (Attachment && Object.keys(Attachment).length > 0) {
-      console.warn("⚠️ Attachments require SendRawEmail (not SendEmail). Ignoring Attachment for now.");
+      msg.attachments = [
+        {
+          content: Attachment.content, // base64 encoded string
+          filename: Attachment.filename,
+          type: Attachment.type,
+          disposition: 'attachment',
+        },
+      ];
     }
 
-    const result = await ses.send(new SendEmailCommand(params));
-    console.log("Multi-user email sent:", result.MessageId);
+    const result = await sgMail.sendMultiple(msg);
+    console.log("Multi-user email sent:", result[0].statusCode);
     return result;
   } catch (error) {
-    console.error("Unable to trigger sending email:", error);
+    console.error("Unable to send bulk email:", error.response?.body || error.message);
     throw error;
   }
 };
 
-
-module.exports = { sendMail,sendMailToMultiUsers };
+module.exports = { sendMail, sendMailToMultiUsers };

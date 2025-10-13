@@ -17,18 +17,36 @@ const createLessonContent = async(lesson_id, content) => {
     }
 }
 
-const getLessonContent = async(lesson_id) => {
-    try{
-     const lessonContent = await prisma.lesson_contents.findUnique({
-        where: {lesson_id: lesson_id}
-     })
+const getLessonContent = async (lesson_id, title, order) => {
+  try {
+    const lessonContent = await prisma.lesson_contents.findFirst({
+      where: {
+        lesson_id,
+        lesson: {
+          title,
+          order
+        }
+      },
+      select: {
+        id: true,
+        lesson_id: true,
+        content: true,
+        scorm_url: true,
+        lesson: {
+          select: {
+            title: true,
+            order: true
+          }
+        }
+      }
+    });
 
-     return lessonContent;
-    }
-    catch(err){
-        throw new Error('Error on getting lesson', err.message)
-    }
-}
+    return lessonContent;
+  } catch (err) {
+    throw new Error(`Error on getting lesson: ${err.message}`);
+  }
+};
+
 
 const updateLessonContent = async(lesson_id,content) =>{
     try{

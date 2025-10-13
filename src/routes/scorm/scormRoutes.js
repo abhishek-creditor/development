@@ -1,21 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const scormController = require('../../controllers/scorm/scormController');
-const { verifyToken } = require('../../middleware/authMiddleware');
-const {scormUpload} = require('../../middleware/multerAws');
+const { scormUpload } = require('../../middleware/multerAws');
+// const { verifyToken } = require('../../middleware/authMiddleware');
 
-router.use(verifyToken);
+// Optional: enable authentication
+// router.use(verifyToken);
 
-// Upload SCORM
+// Upload SCORM (module-based)
 router.post('/upload', scormUpload, scormController.createResourceController);
 
-// Delete SCORM
+// Delete SCORM by resource ID
 router.delete('/:id', scormController.deleteScorm);
 
-// Launch SCORM (pre-signed URL)
-router.get('/launch/:lessonId', scormController.launchScorm);
-
-// Proxy SCORM assets with auth + enrollment checks
-router.get('/proxy/:resourceId/*', scormController.proxyScorm);
+// Launch SCORM by module ID (returns direct S3 URL)
+router.get('/launch/:moduleId', scormController.launchScorm);
 
 module.exports = router;

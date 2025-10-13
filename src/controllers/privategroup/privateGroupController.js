@@ -716,4 +716,3 @@ exports.getMessageReadStatus = async (req, res) => {
         return errorResponse(req, res, 500, 'Failed to fetch read status');
     }
 };
-

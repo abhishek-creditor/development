@@ -4,16 +4,14 @@ const fs = require('fs');
 const { grantUserCourseAccess } = require("../../dao/admin/courseDao.js");
 const xlsx = require('xlsx');
 const {
-  generateToken,
-  clearToken,
   verifyOTP,
   sendOTP,
   storeOTP,
   getOTP,
   deleteOTP,
   generateAccessToken,
-  issueRefreshToken,
-  revokeRefreshToken
+  // issueRefreshToken,
+  // revokeRefreshToken
 } = require("../../helpers/auth/auth.function.js");
 const {
   createUser,
@@ -74,6 +72,7 @@ Your LMS account has been created successfully.
 Email: ${user.email}
 Password: ${user.password}
 
+Please use the temporary password provided to you separately to log in.
 
 You can log in here: https://www.creditoracademy.com/
 
@@ -206,7 +205,15 @@ for (const courseId of freeCourses) {
     const accessToken = await generateAccessToken(accessPayload);
 
 
-    await issueRefreshToken(res, { userId: newUser.id });
+    // await issueRefreshToken(res, { userId: newUser.id });
+
+    res.cookie("Access-Token", accessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'None',
+      // partitioned: true,
+      path: '/',
+  });
 
     res.status(201).json({
       success: true,
@@ -228,7 +235,7 @@ const resendOtp = async (req, res) => {
     });
   }
 
-  const otp = Math.floor(100000 + Math.random() * 900009).toString();
+  const otp = crypto.randomInt(100000, 999999).toString();
   await storeOTP(email, otp);
   await sendOTP(email, otp);
 
@@ -270,15 +277,16 @@ const loginUser = async (req, res) => {
 
     const accessToken = await generateAccessToken(accessPayload);
 
-    // Set httpOnly access token cookie so navigation/new tabs carry auth
-    res.cookie("token", accessToken, {
+    
+    res.cookie("Access-Token", accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+      secure: true,
+      sameSite: 'None',
+      // partitioned: true,
       path: '/',
     });
 
-    await issueRefreshToken(res, { userId: existingUser.id});
+    // await issueRefreshToken(res, { userId: existingUser.id});
 
     await activityDao.logActivity({
       userId: existingUser.id,
@@ -300,7 +308,13 @@ const loginUser = async (req, res) => {
 
 const logoutUser = async (req, res) => {
   try {
-    await revokeRefreshToken(req, res, { revokeAll: false });
+    // await revokeRefreshToken(req, res, { revokeAll: false });
+    res.clearCookie("Access-Token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "None",
+      path: '/',
+  });
     if (req.logout) {
       req.logout((err) => {
         if (err) {
@@ -318,43 +332,54 @@ const logoutUser = async (req, res) => {
 };
 
 const forgotPassword = async (req, res) => {
-  const { email } = req.body;
+  try{
+    const { email } = req.body;
 
-  // Check if user exists
-  const user = await findByEmail(email);
-  if (!user) {
-    return res.status(404).json({ message: "User not found" });
+    console.log(`Requested email on forgetPassword controller controller: ${email}`)
+
+    // Check if user exists
+    const user = await findByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+  
+    // Generate JWT token with expiration
+    const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
+    const resetLink = `https://lmsathena.com/reset-password?token=${resetToken}`;
+      const emailSubject = "Password Reset - Athena LMS";
+      const emailBody = `
+  Hi ${user.first_name || 'User'},
+  
+  We received a request to reset your password.
+  
+  Click the link below to reset your password (valid for 5 minutes):
+  ${resetLink}
+  
+  If you did not request this, please ignore this email.
+  
+  Thanks,
+  Creditor LMS Team
+  `;
+  
+    
+  sendMail(user.email, emailSubject, emailBody)
+  .then(() => console.log("Reset email sent"))
+  .catch(err => console.log(`Email send failed: ${err}`));
+  
+    res.json({ message: "Reset token generated", token: resetToken });
   }
-
-  // Generate JWT token with expiration
-  const resetToken = jwt.sign({ email }, process.env.JWT_SECRET, {
-    expiresIn: "5m",
-  });
-  const resetLink = `https://lmsathena.com/reset-password?token=${resetToken}`;
-    const emailSubject = "Password Reset - Athena LMS";
-    const emailBody = `
-Hi ${user.first_name || 'User'},
-
-We received a request to reset your password.
-
-Click the link below to reset your password (valid for 5 minutes):
-${resetLink}
-
-If you did not request this, please ignore this email.
-
-Thanks,
-Creditor LMS Team
-`;
-
-    // 5. Send the email
-    await sendMail(user.email, emailSubject, emailBody);
-
-  res.json({ message: "Reset token generated", token: resetToken });
+  catch(error) {
+    console.log(error);
+    return res.status(500).json({ message: "Internal server error", error });
+  }
 };
 
 const resetPassword = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = req.email;
+    console.log(`Requested email on resetPassword controller: ${email}`)
     const { password } = req.body;
 
     // Hash password

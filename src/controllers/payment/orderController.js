@@ -244,7 +244,95 @@ return successResponse(req, res, orders, 200, messages.FETCHED_ORDERS_SUCCESSFUL
    } catch (err) {
      return errorResponse(req, res, 500, err.message);
    }
-   }
-  };
+   },
+   async createCreditPricing (req,res) {
+  try {
+    const { unlock_type, service_key, credits } = req.body;
+
+    if (!unlock_type || !service_key || !credits) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required fields: unlock_type, service_key, credits"
+      });
+    }
+
+    const pricing = await orderDao.createCreditPricing({
+      unlock_type,
+      service_key,
+      credits
+    });
+
+    res.status(201).json({ success: true, message: messages.CREDIT_PRICING_CREATED, data: pricing });
+  } catch (err) {
+    res.status(500).json({ success: false, message: messages.ERROR_CREATING_CREDIT_PRICING, error: err.message });
+  }
+},
+
+// GET -> fetch all
+async getAllCreditPricing  (req, res){
+  try {
+    const pricings = await orderDao.getAllCreditPricing();
+    res.status(200).json({ success: true, data: pricings });
+  } catch (err) {
+    res.status(500).json({ success: false, message: messages.ERROR_FETCHING_CREDIT_PRICING, error: err.message });
+  }
+},
+
+// PATCH -> update a specific pricing record
+async updateCreditPricing(req, res) {
+  try {
+    const { id } = req.params;
+    const { credits } = req.body;
+
+    if (!credits) {
+      return res.status(400).json({
+        success: false,
+        message: "Credits value is required"
+      });
+    }
+
+    const updated = await orderDao.updateCreditPricing(id, { credits });
+    res.status(200).json({ success: true, message: messages.CREDIT_PRICING_UPDATED, data: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: messages.ERROR_UPDATING_CREDIT_PRICING, error: err.message });
+  }
+},
+  
+async deductCredits (req, res){
+  try {
+    const { userId, credits } = req.body;
+
+    if (!userId || !credits) {
+      return errorResponse(req, res, 400, "userId and credits are required");
+    }
+
+    // Check balance
+    const balance = await orderDao.getUserBalance(userId);
+    if (balance < credits) {
+      return errorResponse(req, res, 400, "Insufficient credits");
+    }
+
+    // Deduct credits
+    const updatedUser = await orderDao.deductCredits(userId, credits);
+
+    return successResponse(
+      req,
+      res,
+      {
+        userId,
+        deducted: credits,
+        remaining_credits: updatedUser.total_credits
+      },
+      200,
+      "Credits deducted successfully"
+    );
+  } catch (err) {
+    console.error("deductCredits error:", err);
+    return errorResponse(req, res, 500, err.message);
+  }
+}
+};
+
+
 
 module.exports = orderController;

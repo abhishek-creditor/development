@@ -33,7 +33,11 @@ router.get("/admin/payments", ordersController.adminPayments);
 router.get("/admin/subscriptions", ordersController.adminSubscriptions);
 router.get("/admin/credits", ordersController.adminCredits);
 router.post("/admin/credits/grant", ordersController.grantFreeCredits);
+router.post("/admin/credits/deduct",ordersController.deductCredits);
 
+router.post("/credit-pricing", ordersController.createCreditPricing);  
+router.get("/credit-pricing", ordersController.getAllCreditPricing);   
+router.patch("/credit-pricing/:id", ordersController.updateCreditPricing);
 
 
 module.exports = router;

@@ -12,6 +12,14 @@ async function refreshTokenHandler(req, res) {
     const payload = { id: user.id, email: user.email, first_name: user.first_name, last_name: user.last_name };
     const accessToken = await generateAccessToken(payload);
 
+    res.cookie("Access-Token", accessToken, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'None',
+      // partitioned: true,
+      path: '/',
+  });
+  
     return res.status(200).json({ accessToken });
   } catch (err) {
     console.error('Refresh token error:', err.message);

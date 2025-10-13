@@ -442,6 +442,107 @@ module.exports = {
   });
   },
 
+  getEventsByDate: async (date, userId, userRoles) => {
+    // Convert date to start and end of day
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    // Get user's course access
+    const courseAccessList = await prisma.user_course_access.findMany({
+      where: { user_id: userId },
+      select: { course_id: true }
+    });
+    const accessibleCourseIds = courseAccessList.map(ca => ca.course_id);
+
+    // Get non-recurring events for the specific date
+    const nonRecurringEvents = await prisma.event.findMany({
+      where: {
+        isRecurring: false,
+        startTime: { gte: startOfDay, lte: endOfDay },
+        OR: [
+          { creatorId: userId },
+          { course_id: { in: accessibleCourseIds } }
+        ]
+      },
+      include: {
+        course: {
+          select: {
+            id: true,
+            title: true
+          }
+        }
+      }
+    });
+
+    // Get recurring events
+    const recurringEvents = await prisma.event.findMany({
+      where: {
+        isRecurring: true,
+        OR: [
+          { creatorId: userId },
+          { course_id: { in: accessibleCourseIds } }
+        ]
+      },
+      include: {
+        recurrenceRule: true,
+        course: {
+          select: {
+            id: true,
+            title: true
+          }
+        }
+      }
+    });
+
+    // Get exceptions for recurring events
+    const recurringEventIds = recurringEvents.map(ev => ev.id);
+    const exceptions = await prisma.recurrence_exception.findMany({
+      where: { eventId: { in: recurringEventIds } }
+    });
+
+    const exceptionsMap = {};
+    for (const exc of exceptions) {
+      if (!exceptionsMap[exc.eventId]) exceptionsMap[exc.eventId] = new Set();
+      exceptionsMap[exc.eventId].add(exc.occurrence_date.toISOString().split('T')[0]);
+    }
+
+    // Generate occurrences for recurring events and filter for the specific date
+    const dateStr = date.toISOString().split('T')[0];
+    const eventsForDate = [];
+
+    // Add non-recurring events
+    eventsForDate.push(...nonRecurringEvents);
+
+    // Process recurring events
+    for (const event of recurringEvents) {
+      const occurrences = generateOccurrencesForEvent(event, startOfDay, endOfDay);
+      
+      // Filter occurrences for the specific date and exclude exceptions
+      const dateOccurrences = occurrences.filter(occ => {
+        const occDateStr = occ.startTime.toISOString().split('T')[0];
+        return occDateStr === dateStr && 
+               !(exceptionsMap[event.id] && exceptionsMap[event.id].has(occDateStr));
+      });
+
+      // Add each occurrence as a separate event
+      dateOccurrences.forEach(occurrence => {
+        eventsForDate.push({
+          ...event,
+          id: `${event.id}_${occurrence.startTime.getTime()}`, // Unique ID for occurrence
+          startTime: occurrence.startTime,
+          endTime: occurrence.endTime,
+          isOccurrence: true,
+          originalEventId: event.id
+        });
+      });
+    }
+
+    return eventsForDate;
+  },
+
  
   listEvents,
   getAllEvents,

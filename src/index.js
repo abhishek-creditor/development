@@ -21,6 +21,7 @@ const authRoutes = require("./routes/auth/auth.routes");
 const adminCourseRoutes = require("./routes/admin/adminRoutes");
 const userRoutes = require("./routes/user/userRoutes"); 
 const catalogRoutes = require("./routes/catalog/catalogRoutes");
+//const courseRoutes = require("./routes/admin/adminRoutes");
 const ticketRoutes = require("./routes/supportTicket/supprtTicektRoutes");
 const lessonRoutes = require('./routes/lesson/lessonRoutes');
 const courseRoutes = require("./routes/admin/adminRoutes");
@@ -42,6 +43,8 @@ const lessonResource = require('./routes/lesson/lessonResourceRoutes')
 
 const orderRoutes = require('./routes/payment/orderRoutes');
 const paymentRoutes = require('./routes/payment/paymentRoutes');
+const consultationRoutes = require('./routes/consultation/consultationRoutes.js');
+const website_servicesRoutes = require('./routes/website_sevices/website_servicesRoutes.js');
 
 // Calendar feature routes
 const eventRoutes = require("./routes/calendar/events/event.routes");
@@ -60,7 +63,8 @@ const privateGroupRoutes = require('./routes/privateGroup/privateGroupRoutes');
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app"],
+    origin: ["http://localhost:3000",, "https://lmsathena.com", "https://athenaa-lesson-editor.netlify.app",
+"https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
@@ -81,21 +85,25 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://userdashboard01.netlify.app", "https://lmsathena.com", "https://creditoruserdashtest.netlify.app", "https://testcreditoruserdash.netlify.app"],
+    origin: ["http://localhost:3000", "https://lmsathena.com", "https://athenaa-lesson-editor.netlify.app","https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
 );
-
-app.use(cookieParser());
 
 
 app.use(
   session({
     secret: process.env.SESSION_SECRET,
     resave: false,
-    saveUninitialized: true,
-  })
+    saveUninitialized: false, // ✅ Only save authenticated sessions
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
+        maxAge: 24 * 60 * 60 * 1000 
+    }
+})
 );
 app.use(passport.initialize());
 app.use(passport.session());
@@ -152,6 +160,8 @@ app.use("/calendar/reminders", reminderRoutes);
 
 //payment-order routes
 app.use("/payment-order", orderRoutes);
+app.use("/api/consultations",consultationRoutes);
+app.use("/api/website_services",website_servicesRoutes);
 // Notifications routes
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/pg_backup', pgbackupRoutes);
@@ -159,7 +169,7 @@ app.use('/api/pg_backup', pgbackupRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 app.use('/api/instructor', instructorRoutes);
-require('./cron/jobs/refreshCron');
+// require('./cron/jobs/refreshCron');
 require('./cron/jobs/expireSubscription');
 
 app.use('/api/assets', assetRoutes);

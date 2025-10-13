@@ -18,16 +18,14 @@ function rateLimit(action, limit, windowSeconds) {
         });
       }
 
-      if (attempts === 0) {
-        await redisClient.set(key, 1, "EX", windowSeconds);
-      } else {
-        await redisClient.multi()
-          .incr(key)
-          .expire(key, windowSeconds)
-          .exec();
-      }
-    console.log(`Rate limit completed redis data stored`)
-      next();
+   if (attempts === 0) {
+  redisClient.set(key, 1, { EX: windowSeconds }).catch(console.error);
+} else {
+  redisClient.incr(key).catch(console.error);
+  redisClient.expire(key, windowSeconds).catch(console.error);
+}
+
+next();
     } catch (err) {
       console.error("RateLimiter Error:", err);
       res.status(500).json({ message: "Internal Server Error" });

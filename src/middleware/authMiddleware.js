@@ -1,10 +1,12 @@
 const jwt = require("jsonwebtoken");
 const { findUserRoles } = require("../dao/auth/auth");
 const redisClient = require("../config/redis");
+const prisma = require('../config/prismaClient')
+const {hashToken} = require('../helpers/auth/auth.function')
 
 const verifyToken = async (req, res, next) => {
   try {
-      let accessToken = req.cookies?.token || req.cookies?.accessToken;
+      let accessToken = req.cookies?.['Access-Token'];
 
       if (!accessToken && req.headers.authorization?.startsWith("Bearer ")) {
           accessToken = req.headers.authorization.split(" ")[1];
@@ -24,43 +26,45 @@ const verifyToken = async (req, res, next) => {
           }
       }
 
-      let refreshToken = req.cookies?.refreshToken;
-      if (!refreshToken && req.headers["x-refresh-token"]) {
-          refreshToken = req.headers["x-refresh-token"];
-      }
+      // let refreshToken = req.cookies?.['Refresh-Token'];
+      // if (!refreshToken && req.headers["x-refresh-token"]) {
+      //     refreshToken = req.headers["x-refresh-token"];
+      // }
 
-      if (!refreshToken) {
-          return res.status(401).json({ message: "Refresh token missing, please log in again" });
-      }
+      // if (!refreshToken) {
+      //     return res.status(401).json({ message: "Refresh token missing, please log in again" });
+      // }
 
-      const decodedRefresh = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+      // const decodedRefresh = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
-      const storedToken = await prisma.refreshToken.findFirst({
-          where: {
-              tokenHash: refreshToken,
-              userId: decodedRefresh.id,
-              revoked: false,
-              expiresAt: { gt: new Date() }
-          }
-      });
+      // const storedToken = await prisma.refresh_token.findFirst({
+      //     where: {
+      //         tokenHash: hashToken(refreshToken),
+      //         userId: decodedRefresh.id,
+      //         revoked: false,
+      //         expiresAt: { gt: new Date() }
+      //     }
+      // });
 
-      if (!storedToken) {
-          return res.status(403).json({ message: "Refresh token invalid or expired" });
-      }
+      // if (!storedToken) {
+      //     return res.status(403).json({ message: "Refresh token invalid or expired" });
+      // }
 
-      const newAccessToken = jwt.sign(
-          { id: decodedRefresh.id, email: decodedRefresh.email },
-          process.env.JWT_ACCESS_SECRET,
-          { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
-      );
+      // const newAccessToken = jwt.sign(
+      //     { id: decodedRefresh.id, email: decodedRefresh.email },
+      //     process.env.JWT_ACCESS_SECRET,
+      //     { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
+      // );
 
-      res.cookie("accessToken", newAccessToken, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "strict",
-      });
+      // res.cookie("Access-Token", newAccessToken, {
+      //     httpOnly: true,
+      //     secure: true,
+      //     sameSite: 'None',
+      //     // partitioned: true,
+      //     path: '/',
+      // });
 
-      req.user = decodedRefresh;
+      // req.user = decodedRefresh;
       next();
 
   } catch (error) {
@@ -84,7 +88,7 @@ const accessTo = (...allowedRoles) => {
 
         if (!roles) {
             roles = await findUserRoles(req.user.id);
-            redisClient.set(`user_roles_${req.user.id}`, JSON.stringify(roles), 'EX', 3600); 
+            redisClient.set(`user_roles_${req.user.id}`, JSON.stringify(roles), {EX: 3600}); 
             console.log(`User roles for ${req.user.id} cached successfully :  user_roles_${req.user.id}`);
         } else {
             roles =  JSON.parse(roles);
