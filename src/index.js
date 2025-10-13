@@ -63,7 +63,8 @@ const scenarioRoutes = require('./routes/scenario/scenarioRoutes');
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000",, "https://lmsathena.com", "https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
+    origin: ["http://localhost:3000",, "https://lmsathena.com", "https://athenaa-lesson-editor.netlify.app",
+"https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
@@ -84,7 +85,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://lmsathena.com", "https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
+    origin: ["http://localhost:3000", "https://lmsathena.com", "https://athenaa-lesson-editor.netlify.app","https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
