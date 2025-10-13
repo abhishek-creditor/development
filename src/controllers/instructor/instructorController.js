@@ -11,6 +11,18 @@ const getUserAllData = async(req, res)=>{
       return errorResponse(req, res, 404, messages.USER_NOT_FOUND);
     }
 
+    return successResponse(req, res, user, 200, messages.PROFILE_FETCH);
+  } catch (error) {
+    return errorResponse(req, res, 500, `Error fetching user profile: ${error.message}`);
+  }
+};
+
+
+
+const getUserProgressData = async(req, res)=>{
+  try{
+    const userId = req.body.userId;
+
     const completedCourses = await getAllCompletedCourses(userId); 
     const completedCoursesCount = completedCourses.length;
 
@@ -25,23 +37,24 @@ const getUserAllData = async(req, res)=>{
     const completedQuizzes = quizData.completedQuizzes;
     const completedQuizzesCount = quizData.totalCompletedQuizzes;
 
-  const pendingCourse = allEnrolledCourses.filter((enrolledcourse)=>{
-     const isCoursePending = completedCourses.every( completedcourse => enrolledcourse.course_id != completedcourse.course_id );
-      
-      return isCoursePending == true;
+    const pendingCourse = allEnrolledCourses.filter((enrolledcourse)=>{
+      const isCoursePending = completedCourses.every( completedcourse => enrolledcourse.course_id != completedcourse.course_id );
+        
+        return isCoursePending == true;
     })
 
-  const pendingCourseCount = pendingCourse.length;
+    const pendingCourseCount = pendingCourse.length;
 
     const userProgressData = {completedCourses, completedCoursesCount,  allEnrolledCourses, allEnrolledCoursesCount, modulesCompleted, modulesCompletedCount , completedQuizzes, completedQuizzesCount, pendingCourse, pendingCourseCount};
 
-
-    return successResponse(req, res, {user, userProgressData}, 200, messages.PROFILE_FETCH);
-  } catch (error) {
-    return errorResponse(req, res, 500, `Error fetching user profile: ${error.message}`);
+    return successResponse(req, res, userProgressData, 200, messages.USER_PROGRESS_FETCHED);
+  }catch(err){
+    console.log("error in fetching user progress data", err);
+    return errorResponse(req, res , 500, messages.INTERNAL_SERVER_ERROR);
   }
-};
+}
 
 module.exports = {
     getUserAllData,
+    getUserProgressData,
 };
