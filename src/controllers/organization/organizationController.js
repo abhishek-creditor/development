@@ -45,13 +45,14 @@ const updateOrganization = async(req,res)=>{
 const getOrgById = async (req,res)=>{
     try{
         const id= req.params.id;
-        if(!id){
-            return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
-        }
+        // if(!id){
+        //     return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
+        // }
         const org = await OrganizationDao.getOrganizationById(id);
-        return successResponse(req,res,200,org,messages.ORG);
+        return successResponse(req,res,200,org,"error");
     }
      catch(err){
+        console.log("error",err)
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
 }
@@ -71,9 +72,11 @@ const changeStatus = async (req, res) => {
 const getAllOrg = async (req,res)=>{
     try{
         const org = await OrganizationDao.getAllOrganization();
+        console.log("org",org)
         return successResponse(req,res,200,org,messages.ALL_ORG);
     }
      catch(err){
+        console.log("error",err)
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
 }

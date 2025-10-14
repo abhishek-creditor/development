@@ -9,7 +9,10 @@ router.use(verifyToken);
 
 router.post('/create',accessTo('admin'),organizationController.createOrg);
 router.delete('/delete/:id',accessTo('admin'),organizationController.deleteOrganization);
-router.get('/all',accessTo('admin'),organizationController.getAllOrg);
+router.get('/allOrg',accessTo('admin'),organizationController.getAllOrg);
 router.get('/org/:id',accessTo('admin'),organizationController.getOrgById);
 router.put('/org/:id',accessTo('admin'),organizationController.updateOrganization);
 router.patch('/status/:id',accessTo('admin'),organizationController.changeStatus);
+
+
+module.exports = router;

@@ -1,5 +1,14 @@
 const prisma = require('../../config/prismaClient');
 
+
+const safeJson = (data) => {
+  return JSON.parse(
+    JSON.stringify(data, (_, value) =>
+      typeof value === 'bigint' ? value.toString() : value
+    )
+  );
+};
+
 const createOrganization = async (data) => {
   try {
     const org = await prisma.organizations.create({
@@ -16,7 +25,7 @@ const createOrganization = async (data) => {
         user_limit: data.user_limit,
       },
     });
-    return org;
+    return safeJson(org);
   } catch (err) {
     throw new Error(`Error creating organization: ${err.message}`);
   }
@@ -72,9 +81,10 @@ const getOrganizationById = async(id) =>{
         const findorg = await prisma.organizations.findUnique({
             where:{id:id}
         })
-        return findorg
+        return safeJson(findorg)
     }
          catch (err) {
+          console.log("error",err)
     throw new Error(`Error to find  organization: ${err.message}`);
   }
 }
@@ -82,10 +92,14 @@ const getOrganizationById = async(id) =>{
 const getAllOrganization = async(id) =>{
     try{
         const findAllorg = await prisma.organizations.findMany({
+          where : {
+            id : id,
+      }
         })
-        return findAllorg
+        return safeJson(findAllorg)
     }
          catch (err) {
+          console.log("error",err);
     throw new Error(`Error to find  organization: ${err.message}`);
   }
 }
