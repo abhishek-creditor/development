@@ -212,14 +212,16 @@ const getUnlockedModulesByUser = async (userId)=> {
     where: { user_id: userId, status: "ACTIVE" },
     include: {
       module: {
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          order: true,
-          course_id: true,
-          price: true,
-        },
+        include : {
+        user_module_progress : {
+          where : {
+            user_id : userId
+          },
+          select : {
+            completed : true,
+          }
+        }
+      },
       },
       course: {
         select: {
