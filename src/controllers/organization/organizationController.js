@@ -19,8 +19,8 @@ const deleteOrganization = async(req,res)=>{
         if(!id){
             return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
         }
-        const deleteOrg = await OrganizationDao.deleteOrganization(id);
-        return successResponse(req,res,deleteOrg,200,messages.DELETE_ORG);
+        await OrganizationDao.deleteOrganization(id);
+        return successResponse(req,res,null,200,messages.DELETE_ORG);
     }
      catch(err){
         return errorResponse(req,res,500,messages.SERVER_ERROR)
@@ -29,13 +29,13 @@ const deleteOrganization = async(req,res)=>{
 
 const updateOrganization = async(req,res)=>{
     try{
-        const id= req.params.id;
+         const id = req.params.id;
+         const data = req.body;   
         if(!id){
             return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
         }
-        const updateData = req.body;
-        const updateOrg = await OrganizationDao.updateOrganization(updateData);
-        return successResponse(req,res,200,updateOrg,messages.ORG_UPDATE);
+        const updateOrg = await OrganizationDao.updateOrganization(id,data);
+        return successResponse(req,res,updateOrg,200,messages.ORG_UPDATE);
     }
      catch(err){
         return errorResponse(req,res,500,messages.SERVER_ERROR)
@@ -45,14 +45,13 @@ const updateOrganization = async(req,res)=>{
 const getOrgById = async (req,res)=>{
     try{
         const id= req.params.id;
-        // if(!id){
-        //     return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
-        // }
+        if(!id){
+            return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
+        }
         const org = await OrganizationDao.getOrganizationById(id);
-        return successResponse(req,res,200,org,"error");
+        return successResponse(req,res,org,200,"error");
     }
      catch(err){
-        console.log("error",err)
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
 }
@@ -63,7 +62,7 @@ const changeStatus = async (req, res) => {
 
   try {
     const org = await OrganizationDao.updateStatusOrg(id, status);
-    return successResponse(req,res,200,org,messages.ORG_STATUS_CHANGED);
+    return successResponse(req,res,org,200,messages.ORG_STATUS_CHANGED);
   }  catch(err){
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
@@ -72,11 +71,9 @@ const changeStatus = async (req, res) => {
 const getAllOrg = async (req,res)=>{
     try{
         const org = await OrganizationDao.getAllOrganization();
-        console.log("org",org)
-        return successResponse(req,res,200,org,messages.ALL_ORG);
+        return successResponse(req,res,org,200,messages.ALL_ORG);
     }
      catch(err){
-        console.log("error",err)
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
 }

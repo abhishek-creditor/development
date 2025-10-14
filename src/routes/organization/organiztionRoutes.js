@@ -11,7 +11,7 @@ router.post('/create',accessTo('admin'),organizationController.createOrg);
 router.delete('/delete/:id',accessTo('admin'),organizationController.deleteOrganization);
 router.get('/allOrg',accessTo('admin'),organizationController.getAllOrg);
 router.get('/org/:id',accessTo('admin'),organizationController.getOrgById);
-router.put('/org/:id',accessTo('admin'),organizationController.updateOrganization);
+router.put('/orgUpdate/:id',accessTo('admin'),organizationController.updateOrganization);
 router.patch('/status/:id',accessTo('admin'),organizationController.changeStatus);
 
 
