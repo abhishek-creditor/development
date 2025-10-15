@@ -1,4 +1,7 @@
 const prisma = require('../../config/prismaClient');
+const {
+  createOrganizationSchema
+} = require('../../validator/organizationValidate');
 
 
 const safeJson = (data) => {
@@ -11,18 +14,25 @@ const safeJson = (data) => {
 
 const createOrganization = async (data) => {
   try {
+
+      const { error, value } = createOrganizationSchema.validate(data, { abortEarly: false });
+
+  if (error) {
+
+    throw new Error(`Validation failed: ${error.details.map(d => d.message).join(', ')}`);
+  }
     const org = await prisma.organizations.create({
       data: {
-        name: data.name,
-        description: data.description,
+        name: value.name,
+        description: value.description,
         created_by: data.created_by,
-        annual_price: data.annual_price,
-        monthly_price: data.monthly_price,
-        credit: data.credit,
-        logo_url: data.logo_url,
-        status: data.status,
-        storage_limit: data.storage_limit,
-        user_limit: data.user_limit,
+        annual_price: value.annual_price,
+        monthly_price: value.monthly_price,
+        credit: value.credit,
+        logo_url: value.logo_url,
+        status: value.status,
+        storage_limit: value.storage_limit,
+        user_limit: value.user_limit,
       },
     });
     return safeJson(org);
