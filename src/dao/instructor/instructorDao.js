@@ -154,27 +154,27 @@ const getTopAndLeastCourses = async () => {
   const mappedCourses = courses.map((course) => ({
     id: course.id,
     title: course.title,
-    description : course.description,
-    course_level : course.course_level,
-    thumbnail : course.thumbnail,
+    description: course.description,
+    course_level: course.course_level,
+    thumbnail: course.thumbnail,
     total_enrolled_users: course._count.user_course_access,
     enrolled_last_30_days: course.user_course_access.length,
   }));
 
-  // Sort descending by total_enrolled_users
+  // Sort descending by enrolled_last_30_days
   const sortedDesc = [...mappedCourses].sort(
-    (a, b) => b.total_enrolled_users - a.total_enrolled_users
+    (a, b) => b.enrolled_last_30_days - a.enrolled_last_30_days
   );
 
-  // Sort ascending by total_enrolled_users
+  // Sort ascending by enrolled_last_30_days
   const sortedAsc = [...mappedCourses].sort(
-    (a, b) => a.total_enrolled_users - b.total_enrolled_users
+    (a, b) => a.enrolled_last_30_days - b.enrolled_last_30_days
   );
 
   // Slice top 3 and least 3
   const top3Courses = sortedDesc.slice(0, 3);
   const least3Courses = sortedAsc.slice(0, 3);
-  const allCourseAnalytics = sortedDesc;
+  const allCourseAnalytics = sortedDesc; // still keeping all courses sorted by recent activity
 
   return { top3Courses, least3Courses, allCourseAnalytics };
 };

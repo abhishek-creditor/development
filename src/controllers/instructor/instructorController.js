@@ -62,7 +62,16 @@ const getCourseAnalytics = async(req, res)=>{
   }
   catch(err){
     console.log("error in fetching course analytics", err);
-    return errorResponse(req, res, 200, messages.INTERNAL_SERVER_ERROR);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+}
+
+const getCourseAndEnrollments = async(req, res)=>{
+  try{
+
+  }catch(err){
+    console.log("Error in fetching all courses and all enrollments ", err);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR );
   }
 }
 
@@ -72,4 +81,5 @@ module.exports = {
     getUserAllData,
     getUserProgressData,
     getCourseAnalytics,
+    getCourseAndEnrollments,
 };
