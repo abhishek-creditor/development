@@ -9,6 +9,6 @@ router.post('/getUserAllData',accessTo('admin', 'instructor') , getUserAllData);
 router.post('/getUserProgressData', accessTo('admin', 'instructor'), getUserProgressData);
 
 router.get('/getCourseAnalytics', accessTo('admin', 'instructor'), getCourseAnalytics);
-router.get('getCourseAndEnrollments', accessTo('admin', 'instructor'), getCourseAndEnrollments )
+router.get('/getCourseAndEnrollments', accessTo('admin', 'instructor'), getCourseAndEnrollments );
 
 module.exports = router;

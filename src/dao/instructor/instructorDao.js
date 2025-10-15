@@ -179,7 +179,15 @@ const getTopAndLeastCourses = async () => {
   return { top3Courses, least3Courses, allCourseAnalytics };
 };
 
+const getCourseCount = async()=>{
+  return await prisma.courses.count();
+} 
+
+const getTotalEnrollments = async()=>{
+  return await prisma.user_course_access.count();
+}
+
 
 module.exports = {
-    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses
+    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses, getCourseCount, getTotalEnrollments
 }
