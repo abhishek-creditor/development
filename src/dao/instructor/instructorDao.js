@@ -131,6 +131,39 @@ const getcompletedQuizzes = async(userId)=>{
     }
 }
 
+
+
+
+
+const getActiveCourses = async()=>{
+
+  let ThirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    return await prisma.courses.findMany({
+      include : {
+        _count : {
+          select : {  user_course_access : true  }
+        },
+        user_course_access : {
+          where : {
+            user : {
+              created_at : {gt : ThirtyDaysAgo }
+            }
+          },
+          include : {
+            _count : {
+              user : true,
+            }
+          }
+        }
+      },
+    })
+}
+
+const getUnActiveCourses = async()=>{
+
+}
+
 module.exports = {
-    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes
+    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getActiveCourses, getUnActiveCourses
 }
