@@ -11,3 +11,7 @@ const createOrganizationSchema = Joi.object({
   storage_limit: Joi.number().integer().min(0).required(),
   user_limit: Joi.number().integer().min(1).required(),
 });
+
+module.exports = {
+  createOrganizationSchema,
+};
