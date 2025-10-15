@@ -135,35 +135,51 @@ const getcompletedQuizzes = async(userId)=>{
 
 
 
-const getActiveCourses = async()=>{
+const getTopAndLeastCourses = async () => {
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-  let ThirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-
-    return await prisma.courses.findMany({
-      include : {
-        _count : {
-          select : {  user_course_access : true  }
-        },
-        user_course_access : {
-          where : {
-            user : {
-              created_at : {gt : ThirtyDaysAgo }
-            }
-          },
-          include : {
-            _count : {
-              user : true,
-            }
-          }
-        }
+  // Fetch courses with counts
+  const courses = await prisma.courses.findMany({
+    where: { course_status: 'PUBLISHED' },
+    include: {
+      _count: { select: { user_course_access: true } }, // total enrolled users
+      user_course_access: {
+        where: { granted_on: { gt: thirtyDaysAgo } }, // last 30 days
+        select: { user_id: true },
       },
-    })
-}
+    },
+  });
 
-const getUnActiveCourses = async()=>{
+  // Map and add computed field
+  const mappedCourses = courses.map((course) => ({
+    id: course.id,
+    title: course.title,
+    description : course.description,
+    course_level : course.course_level,
+    thumbnail : course.thumbnail,
+    total_enrolled_users: course._count.user_course_access,
+    enrolled_last_30_days: course.user_course_access.length,
+  }));
 
-}
+  // Sort descending by total_enrolled_users
+  const sortedDesc = [...mappedCourses].sort(
+    (a, b) => b.total_enrolled_users - a.total_enrolled_users
+  );
+
+  // Sort ascending by total_enrolled_users
+  const sortedAsc = [...mappedCourses].sort(
+    (a, b) => a.total_enrolled_users - b.total_enrolled_users
+  );
+
+  // Slice top 3 and least 3
+  const top3Courses = sortedDesc.slice(0, 3);
+  const least3Courses = sortedAsc.slice(0, 3);
+  const allCourseAnalytics = sortedDesc;
+
+  return { top3Courses, least3Courses, allCourseAnalytics };
+};
+
 
 module.exports = {
-    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getActiveCourses, getUnActiveCourses
+    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses
 }

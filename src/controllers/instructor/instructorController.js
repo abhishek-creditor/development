@@ -1,6 +1,6 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
-const { findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getActiveCourses, getUnActiveCourses } = require('../../dao/instructor/instructorDao');
+const { findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses, } = require('../../dao/instructor/instructorDao');
 
 const getUserAllData = async(req, res)=>{
     try {
@@ -56,17 +56,17 @@ const getUserProgressData = async(req, res)=>{
 
 const getCourseAnalytics = async(req, res)=>{
   try{
+    const TopAndLeastActiveCourses = await getTopAndLeastCourses();
 
-    const activeCourse = await getActiveCourses();
-    const unActiveCourse = await getUnActiveCourses();
-
-    return successResponse(req, res , {activeCourse, unActiveCourse}, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
+    return successResponse(req, res , TopAndLeastActiveCourses, 200, messages.COURSES_FETCHED_SUCCESSFULLY);
   }
   catch(err){
     console.log("error in fetching course analytics", err);
     return errorResponse(req, res, 200, messages.INTERNAL_SERVER_ERROR);
   }
 }
+
+
 
 module.exports = {
     getUserAllData,
