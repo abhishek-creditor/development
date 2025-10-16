@@ -496,6 +496,24 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   MISSING_REQUIRED_IDS:"Missing required fields: user_id, status, pricing_id",
 
 
+  // Assign user to organization messages 
+
+  USERS_ASSIGNED_TO_ORGANIZATION: "Users assigned to organization successfully",
+  MISSING_ORGANIZATION_ID: "Organization ID is required",
+  NO_USERS_FOUND: "No users found to assign to organization",
+  ALL_USERS_ASSIGNED_TO_ORGANIZATION: "All users assigned to organization successfully",
+  CREATE_ORG: "Organization created successfully",
+  ALL_ORG: "All organizations fetched successfully",
+  ORG_BY_ID: "Organization fetched by ID successfully", 
+  ORG_STATUS_CHANGED: "Organization status changed successfully",
+  COUNT_ORG: "Total organizations count fetched successfully",
+  COUNT_USERS: "Total users count fetched successfully",
+  ACTIVE_USERS: "Active users fetched successfully",
+  COUNT_ACTIVE_USERS: "Total active users count fetched successfully",
+  INTERNAL_SERVER_ERROR: "Internal server error",
+  
+
+
   // Validation messages
 
   REQUIRED_FIELD: (field) => `${field} is required`,

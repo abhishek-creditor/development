@@ -16,6 +16,8 @@ router.patch('/status/:id',accessTo('super_admin'),organizationController.change
 router.get('/countOrg',accessTo('super_admin'),organizationController.countAllOrg);
 router.get('/countUsers',accessTo('super_admin'),organizationController.countAllUsers);
 router.get('/activeUsers',accessTo('super_admin'),organizationController.getActiveUsers);
+router.patch('/assign-organization',accessTo('super_admin'),organizationController.assignOrganizationToUsers);
+router.patch('/assign-all-users', accessTo('super_admin'),organizationController.assignAllUsersToOrganization);
 
 
 module.exports = router;
