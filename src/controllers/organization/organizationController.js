@@ -1,0 +1,135 @@
+const OrganizationDao = require("../../dao/organization/organizationDao");
+const { successResponse, errorResponse } = require("../../utils/apiResponse.js");
+const messages = require('../../utils/messages');
+
+const createOrg = async(req,res)=>{
+    try{
+        const orgData  = req.body;
+        const data = await OrganizationDao.createOrganization(orgData);
+        return successResponse(req,res,data,201,messages.CREATE_ORG);
+    }
+    catch(err){
+        return errorResponse(req,res,500,messages.SERVER_ERROR)
+    }
+}
+
+const deleteOrganization = async(req,res)=>{
+    try{
+        const id = req.params.id;
+        if(!id){
+            return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
+        }
+        await OrganizationDao.deleteOrganization(id);
+        return successResponse(req,res,null,200,messages.DELETE_ORG);
+    }
+     catch(err){
+        return errorResponse(req,res,500,messages.SERVER_ERROR)
+    }
+}
+
+const updateOrganization = async(req,res)=>{
+    try{
+         const id = req.params.id;
+         const data = req.body;   
+        if(!id){
+            return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
+        }
+        const updateOrg = await OrganizationDao.updateOrganization(id,data);
+        return successResponse(req,res,updateOrg,200,messages.ORG_UPDATE);
+    }
+     catch(err){
+        return errorResponse(req,res,500,messages.SERVER_ERROR)
+    }
+}
+
+const getOrgById = async (req,res)=>{
+    try{
+        const id= req.params.id;
+        if(!id){
+            return errorResponse(req, res, 400, messages.ORG_ID_REQUIRED);
+        }
+        const org = await OrganizationDao.getOrganizationById(id);
+        return successResponse(req,res,org,200,"error");
+    }
+     catch(err){
+        return errorResponse(req,res,500,messages.SERVER_ERROR)
+    }
+}
+
+const changeStatus = async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+
+  try {
+    const org = await OrganizationDao.updateStatusOrg(id, status);
+    return successResponse(req,res,org,200,messages.ORG_STATUS_CHANGED);
+  }  catch(err){
+        return errorResponse(req,res,500,messages.SERVER_ERROR)
+    }
+};
+
+const getAllOrg = async (req,res)=>{
+    try{
+        const org = await OrganizationDao.getAllOrganization();
+        return successResponse(req,res,org,200,messages.ALL_ORG);
+    }
+     catch(err){
+        return errorResponse(req,res,500,messages.SERVER_ERROR)
+    }
+}
+
+
+const assignOrganizationToUsers = async (req, res) => {
+    try{
+     const {user_ids, organization_id} = req.body;
+     if(!Array.isArray(user_ids) || user_ids.length === 0) {
+      return errorResponse(req, res, 400, messages.MISSING_USER_IDS);
+     }
+     if(!organization_id) {
+      return errorResponse(req, res, 400, messages.MISSING_ORGANIZATION_ID);
+     }
+     const updateUsers = await OrganizationDao.updateOrgUsers(user_ids, organization_id);
+     return successResponse(req, res, { count: updateUsers.count }, 200, messages.USERS_ASSIGNED_TO_ORGANIZATION);
+    }
+    catch(error){
+        console.error("Error assigning organization to users:", error);
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+  
+  }
+
+
+  const assignAllUsersToOrganization = async (req, res) => {
+    try{
+        const {organization_id} = req.body;
+        if(!organization_id) {
+         return errorResponse(req, res, 400, messages.MISSING_ORGANIZATION_ID);
+        }
+        const users = await OrganizationDao.findAllNullOrgUsers();
+
+        if(users.length === 0) {
+            return successResponse(req, res, {message: "No users found to assign to organization"}, 200, messages.NO_USERS_FOUND);
+        }
+        const updateUsers = await prisma.users.updateMany({
+            where: {id: {in: users.map(user => user.id)}},
+            data: {organization_id: organization_id}
+        })
+        return successResponse(req, res, {count: updateUsers.count}, 200, messages.USERS_ASSIGNED_TO_ORGANIZATION);
+    }
+    catch(error){
+        console.error("Error assigning all users to organization:", error);
+        return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+module.exports = 
+{
+    createOrg,
+    deleteOrganization,
+    updateOrganization,
+    getOrgById,
+    changeStatus,
+    getAllOrg,
+    assignOrganizationToUsers,
+    assignAllUsersToOrganization,
+}

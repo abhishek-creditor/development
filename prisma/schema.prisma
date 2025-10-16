@@ -1307,6 +1307,7 @@ enum role_enum {
   user
   admin
   instructor
+  super_admin
 }
 
 enum ResourceType {

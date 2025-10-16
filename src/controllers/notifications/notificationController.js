@@ -5,6 +5,7 @@ const messages = require('../../utils/messages');
 const getNotifications = async (req, res) => {
   try {
     const userId = req.user.id;
+    console.log("userId", userId);
     const notifications = await prisma.notifications.findMany({
       where: { user_id: userId, deleted_at: null },
       orderBy: { created_at: 'desc' },
@@ -13,7 +14,7 @@ const getNotifications = async (req, res) => {
     res.json({ success: true, notifications });
   } catch (error) {
     console.error("Error fetching notifications:", error);
-    return errorResponse(res, 500, messages.ERROR_FETCH_NOTIFICATIONS)  ;
+    return errorResponse(req, res, 500, messages.ERROR_FETCH_NOTIFICATIONS);
   }
 };
 
