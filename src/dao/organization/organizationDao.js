@@ -4,6 +4,7 @@ const {
 } = require('../../validator/organizationValidate');
 
 
+
 const safeJson = (data) => {
   return JSON.parse(
     JSON.stringify(data, (_, value) =>
@@ -40,6 +41,8 @@ const createOrganization = async (data) => {
     throw new Error(`Error creating organization: ${err.message}`);
   }
 }
+
+
 const deleteOrganization = async(id) =>{
     try{
         const deletedorg = await prisma.organizations.delete({
@@ -53,6 +56,8 @@ const deleteOrganization = async(id) =>{
 
 }
 
+
+
 const updateOrganization = async(id,data)=>{
     try{
         const updateorg = await prisma.organizations.update({
@@ -65,6 +70,8 @@ const updateOrganization = async(id,data)=>{
     throw new Error(`Error update organization: ${err.message}`);
   }
 }
+
+
 
 const updateStatusOrg = async(id,status) =>{
     try{
@@ -86,6 +93,8 @@ const updateStatusOrg = async(id,status) =>{
   }
 }
 
+
+
 const getOrganizationById = async(id) =>{
     try{
         const findorg = await prisma.organizations.findUnique({
@@ -97,6 +106,8 @@ const getOrganizationById = async(id) =>{
     throw new Error(`Error to find  organization: ${err.message}`);
   }
 }
+
+
 
 const getAllOrganization = async(id) =>{
     try{
@@ -113,11 +124,87 @@ const getAllOrganization = async(id) =>{
 }
 
 
+
+const countOrganization = async () => {
+  try {
+    const now = new Date();
+
+    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const totalOrganizations = await prisma.organizations.count();
+
+    const thisMonthCount = await prisma.organizations.count({
+      where: { created_at: { gte: startOfThisMonth } },
+    });
+
+    return safeJson({
+      totalOrganizations,
+      thisMonthCount,
+    });
+  } catch (err) {
+    throw new Error(`Error counting organizations: ${err.message}`);
+  }
+};
+
+
+const countUsers = async () => {
+  try {
+    const now = new Date();
+
+    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const totalUsers = await prisma.users.count();
+
+    const thisMonthCount = await prisma.users.count({
+      where: { created_at: { gte: startOfThisMonth } },
+    });
+
+    return ({
+      totalUsers,
+      thisMonthCount,
+    });
+  } catch (err) {
+    console.log('err', err);
+    throw new Error(`Error counting organizations: ${err.message}`);
+  }
+};
+
+const countActiveUsers = async () => {
+  const now = new Date();
+
+  const thirtyDaysAgo = new Date(now);
+  thirtyDaysAgo.setDate(now.getDate() - 30);
+
+  const currentUsers = await prisma.activity_log.findMany({
+    where: { createdAt: { gte: thirtyDaysAgo } },
+    distinct: ['userId'],
+    select: { userId: true }
+  });
+  const currentActiveUsers = currentUsers.length;
+
+  const sixtyDaysAgo = new Date(now);
+  sixtyDaysAgo.setDate(now.getDate() - 60);
+  const thirtyOneDaysAgo = new Date(now);
+  thirtyOneDaysAgo.setDate(now.getDate() - 31);
+
+  const previousUsers = await prisma.activity_log.findMany({
+    where: { createdAt: { gte: sixtyDaysAgo, lte: thirtyOneDaysAgo } },
+    distinct: ['userId'],
+    select: { userId: true }
+  });
+  const previousActiveUsers = previousUsers.length;
+
+  return { currentActiveUsers, previousActiveUsers };
+};
+
 module.exports={
     createOrganization,
     deleteOrganization,
     updateOrganization,
     getOrganizationById,
     updateStatusOrg,
-    getAllOrganization
+    getAllOrganization,
+    countOrganization,
+    countUsers,
+    countActiveUsers,
 }
