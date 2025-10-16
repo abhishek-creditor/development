@@ -501,7 +501,6 @@ const setupSockets = (io) => {
             }
         });
 
-    // Pin/Unpin Poll via Socket
     socket.on("pinPoll", async ({ pollId, groupId, userId }) => {
         try {
             // Verify user is admin of the group
