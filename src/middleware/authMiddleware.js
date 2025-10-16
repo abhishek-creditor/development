@@ -26,45 +26,7 @@ const verifyToken = async (req, res, next) => {
           }
       }
 
-      // let refreshToken = req.cookies?.['Refresh-Token'];
-      // if (!refreshToken && req.headers["x-refresh-token"]) {
-      //     refreshToken = req.headers["x-refresh-token"];
-      // }
-
-      // if (!refreshToken) {
-      //     return res.status(401).json({ message: "Refresh token missing, please log in again" });
-      // }
-
-      // const decodedRefresh = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-
-      // const storedToken = await prisma.refresh_token.findFirst({
-      //     where: {
-      //         tokenHash: hashToken(refreshToken),
-      //         userId: decodedRefresh.id,
-      //         revoked: false,
-      //         expiresAt: { gt: new Date() }
-      //     }
-      // });
-
-      // if (!storedToken) {
-      //     return res.status(403).json({ message: "Refresh token invalid or expired" });
-      // }
-
-      // const newAccessToken = jwt.sign(
-      //     { id: decodedRefresh.id, email: decodedRefresh.email },
-      //     process.env.JWT_ACCESS_SECRET,
-      //     { expiresIn: process.env.JWT_ACCESS_EXPIRY || "15m" }
-      // );
-
-      // res.cookie("Access-Token", newAccessToken, {
-      //     httpOnly: true,
-      //     secure: true,
-      //     sameSite: 'None',
-      //     // partitioned: true,
-      //     path: '/',
-      // });
-
-      // req.user = decodedRefresh;
+      console.log("decoded", decoded);
       next();
 
   } catch (error) {
