@@ -156,6 +156,8 @@ module.exports = {
 
   MARK_MODULE_COMPLETED: "Module marked as completed",
 
+  TOTAL_COURSE_COUNT : "Course Count fetched and total enrollments fetched",
+
   
   CONVERSATION_DELETED : "Conversation deleted sucessfully",
   USER_MESSAGE_CONVERSATION_SENT : "All conversation of this user sucessfully fetched",
