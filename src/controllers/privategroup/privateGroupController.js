@@ -1,4 +1,3 @@
-
 const prisma = require('../../config/prismaClient');
 const dao = require('../../dao/privategroup/privateGroupDao');
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
@@ -548,6 +547,7 @@ exports.adminDeleteGroup = async (req, res) => {
         return errorResponse(req, res, 500, "Failed to delete private group");
 	}
 };
+
 exports.removeMember = async (req, res) => {
 	try {
 	  const { groupId, userId } = req.params;
@@ -599,6 +599,7 @@ exports.removeMember = async (req, res) => {
 	  return errorResponse(req, res, 500, "Failed to remove member");
 	}
   };
+
   exports.updateMessage = async (req, res) => {
 	try {
 	  const { groupId, messageId } = req.params;
@@ -622,8 +623,8 @@ exports.removeMember = async (req, res) => {
 		data: { content }
 	  });
   
-	  const io = req.app.get('io');
-	  if (io) io.to(`group_${groupId}`).emit('groupMessageUpdated', { messageId, content });
+	  const io = getSocketInstance(req);
+	  if (io) io.to(`group_${groupId}`).emit('groupMessageUpdated', { messageId, content, groupId });
   
 	  return successResponse(req, res, updated, 200, "Message updated successfully");
 	} catch (e) {
@@ -653,8 +654,8 @@ exports.removeMember = async (req, res) => {
   
 	  await prisma.group_message.delete({ where: { id: messageId } });
   
-	  const io = req.app.get('io');
-	  if (io) io.to(`group_${groupId}`).emit('groupMessageDeleted', { messageId });
+	  const io = getSocketInstance(req);
+	  if (io) io.to(`group_${groupId}`).emit('groupMessageDeleted', { messageId, groupId });
   
 	  return successResponse(req, res, null, 200, "Message deleted successfully");
 	} catch (e) {
@@ -686,7 +687,7 @@ exports.markMessageRead = async (req, res) => {
             select: { id: true, first_name: true, last_name: true, image: true }
         }) : [];
 
-        const io = req.app.get('io');
+        const io = getSocketInstance(req);
         if (io) io.to(`group_${groupId}`).emit('groupMessageRead', { messageId, readers });
 
         return successResponse(req, res, { messageId, readers, count: readers.length }, 200, 'Message marked as read');
@@ -695,6 +696,7 @@ exports.markMessageRead = async (req, res) => {
         return errorResponse(req, res, 500, 'Failed to mark message as read');
     }
 };
+
 exports.getMessageReadStatus = async (req, res) => {
     try {
         const { groupId, messageId } = req.params;
