@@ -316,11 +316,11 @@ model lessons {
   created_at         DateTime?              @default(now()) @db.Timestamptz(6)
   updated_at         DateTime?              @default(now()) @db.Timestamptz(6)
   lesson_status      ContentStatus          @default(DRAFT)
-  thumbnail          String?
   createdBy          String?                @db.VarChar(150)
   updatedBy          String?                @db.VarChar(150)
   estimated_duration Int?
   module_id          String
+  thumbnail          String?
   chatbot_questions  chatbot_questions[]
   lesson_contents    lesson_contents?
   modules            modules                @relation(fields: [module_id], references: [id], onDelete: Cascade)
@@ -982,9 +982,9 @@ model lesson_contents {
   id         String   @id @default(uuid())
   lesson_id  String   @unique
   content    Json
-  scorm_url  String?
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+  scorm_url  String?
   lesson     lessons  @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
 }
 
