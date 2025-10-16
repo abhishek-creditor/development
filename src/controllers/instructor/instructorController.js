@@ -1,6 +1,6 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
-const { findUserData } = require('../../dao/instructor/instructorDao');
+const { findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes } = require('../../dao/instructor/instructorDao');
 
 const getUserAllData = async(req, res)=>{
     try {
@@ -17,6 +17,44 @@ const getUserAllData = async(req, res)=>{
   }
 };
 
+
+
+const getUserProgressData = async(req, res)=>{
+  try{
+    const userId = req.body.userId;
+
+    const completedCourses = await getAllCompletedCourses(userId); 
+    const completedCoursesCount = completedCourses.length;
+
+    const allEnrolledCourses = await getUserAllCourses(userId);
+    const allEnrolledCoursesCount = allEnrolledCourses.length;
+
+
+    const modulesCompleted = await getCompletedModules(userId);
+    const modulesCompletedCount = modulesCompleted.length;
+    
+    const quizData = await getcompletedQuizzes(userId);
+    const completedQuizzes = quizData.completedQuizzes;
+    const completedQuizzesCount = quizData.totalCompletedQuizzes;
+
+    const pendingCourse = allEnrolledCourses.filter((enrolledcourse)=>{
+      const isCoursePending = completedCourses.every( completedcourse => enrolledcourse.course_id != completedcourse.course_id );
+        
+        return isCoursePending == true;
+    })
+
+    const pendingCourseCount = pendingCourse.length;
+
+    const userProgressData = {completedCourses, completedCoursesCount,  allEnrolledCourses, allEnrolledCoursesCount, modulesCompleted, modulesCompletedCount , completedQuizzes, completedQuizzesCount, pendingCourse, pendingCourseCount};
+
+    return successResponse(req, res, userProgressData, 200, messages.USER_PROGRESS_FETCHED);
+  }catch(err){
+    console.log("error in fetching user progress data", err);
+    return errorResponse(req, res , 500, messages.INTERNAL_SERVER_ERROR);
+  }
+}
+
 module.exports = {
     getUserAllData,
+    getUserProgressData,
 };

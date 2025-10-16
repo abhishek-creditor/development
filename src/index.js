@@ -58,12 +58,17 @@ const privateChatRoutes = require('./routes/message/privateChatRoutes.js');
 
 //group routes
 const groupRoutes = require("./routes/group/groupRoutes");
-const scenarioRoutes = require('./routes/scenario/scenarioRoutes');
+const privateGroupRoutes = require('./routes/privateGroup/privateGroupRoutes');
+
+//org routes
+
+const organizationRoutes = require("./routes/organization/organiztionRoutes.js");
 
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000",, "https://lmsathena.com", "https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
+    origin: ["http://localhost:3000",, "https://lmsathena.com", "https://athenaa-lesson-editor.netlify.app",
+"https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }
@@ -84,7 +89,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://lmsathena.com", "https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
+    origin: ["http://localhost:3000", "https://lmsathena.com", "https://athenaa-lesson-editor.netlify.app","https://www.lmsathena.com", "https://creditor-frontend-p6lt.onrender.com"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   })
@@ -127,6 +132,7 @@ app.use('/api/course/:courseid/modules', modulesRoutes);
 app.use("/api/modules",moduleRouteformoduleunlock);
 app.use("/api/courses", courseRoutes);
 app.use("/api/quiz", quizzes);
+app.use("/api/org",organizationRoutes);
 
 
 app.use("/api/payment",paymentRoutes);
@@ -176,7 +182,7 @@ app.set('io', io);
 
 //group routes
 app.use("/groups", groupRoutes);
-app.use("/api/scenario", scenarioRoutes);
+app.use('/api/private-groups', privateGroupRoutes);
 
 
 
