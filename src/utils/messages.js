@@ -496,6 +496,14 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   MISSING_REQUIRED_IDS:"Missing required fields: user_id, status, pricing_id",
 
 
+  // Assign user to organization messages 
+
+  USERS_ASSIGNED_TO_ORGANIZATION: "Users assigned to organization successfully",
+  MISSING_ORGANIZATION_ID: "Organization ID is required",
+  NO_USERS_FOUND: "No users found to assign to organization",
+  ALL_USERS_ASSIGNED_TO_ORGANIZATION: "All users assigned to organization successfully",
+
+
   // Validation messages
 
   REQUIRED_FIELD: (field) => `${field} is required`,

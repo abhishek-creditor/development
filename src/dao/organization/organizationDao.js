@@ -102,6 +102,23 @@ const getAllOrganization = async(id) =>{
   }
 }
 
+const findAllNullOrgUsers = async() => {
+   return await prisma.users.findMany({
+    where: {organization_id: null}
+   });
+}
+
+const updateOrgUsers = async(user_ids, organization_id) => {
+  return await prisma.users.updateMany({
+    where: {
+      id: { in: user_ids },
+      organization_id: null
+    },
+    data: {
+      organization_id: organization_id
+    }
+   });
+}
 
 module.exports={
     createOrganization,
@@ -109,5 +126,7 @@ module.exports={
     updateOrganization,
     getOrganizationById,
     updateStatusOrg,
-    getAllOrganization
+    updateOrgUsers,
+    getAllOrganization,
+    findAllNullOrgUsers,
 }

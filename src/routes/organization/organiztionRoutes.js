@@ -13,6 +13,8 @@ router.get('/allOrg',accessTo('admin'),organizationController.getAllOrg);
 router.get('/org/:id',accessTo('admin'),organizationController.getOrgById);
 router.put('/orgUpdate/:id',accessTo('admin'),organizationController.updateOrganization);
 router.patch('/status/:id',accessTo('admin'),organizationController.changeStatus);
+router.patch('/assign-organization',accessTo('super_admin'),organizationController.assignOrganizationToUsers);
+router.patch('/assign-all-users', accessTo('super_admin'),organizationController.assignAllUsersToOrganization);
 
 
 module.exports = router;

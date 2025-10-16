@@ -140,5 +140,6 @@ const convertToAdmin = async (req, res) => {
 };
 
 
-module.exports = { updatePassword,updateUsersToInstructor, deleteUser, convertToAdmin  };
+
+module.exports = { updatePassword,updateUsersToInstructor, deleteUser, convertToAdmin };
 
