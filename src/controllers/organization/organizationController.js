@@ -203,6 +203,40 @@ const getActiveUsers = async (req, res) => {
   }
 };
 
+const getAllUsers = async (req, res) => {
+  try {
+    const {organization_id, role, search, page, limit} = req.query;
+
+    // Validate role if provided
+    const validRoles = ['user', 'admin', 'instructor'];
+    if (role && !validRoles.includes(role)) {
+      return errorResponse(req, res, 400, `Invalid role. Must be one of: ${validRoles.join(', ')}`);
+    }
+
+    // Validate pagination parameters
+    if (page && (isNaN(page) || parseInt(page) < 1)) {
+      return errorResponse(req, res, 400, 'Page must be a positive number');
+    }
+    
+    if (limit && (isNaN(limit) || parseInt(limit) < 1)) {
+      return errorResponse(req, res, 400, 'Limit must be a positive number');
+    }
+
+    const result = await OrganizationDao.getAllUsersWithFilters({organization_id, role, search, page, limit});
+
+    return successResponse(
+      req,
+      res,
+      result,
+      200,
+      messages.USERS_RETRIEVED_SUCCESS
+    );
+  } catch (err) {
+    console.error('Error fetching users:', err);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+};
+
 module.exports = 
 {
     createOrg,
@@ -216,4 +250,5 @@ module.exports =
     countAllOrg,
     countAllUsers,
     getActiveUsers,
+    getAllUsers,
 }

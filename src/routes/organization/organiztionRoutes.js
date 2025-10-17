@@ -6,18 +6,20 @@ const { verifyToken, accessTo } = require('../../middleware/authMiddleware');
 
 
 router.use(verifyToken);
+router.use(accessTo('super_admin'));
 
-router.post('/create',accessTo('super_admin'),organizationController.createOrg);
-router.delete('/delete/:id',accessTo('super_admin'),organizationController.deleteOrganization);
-router.get('/allOrg',accessTo('super_admin'),organizationController.getAllOrg);
-router.get('/org/:id',accessTo('super_admin'),organizationController.getOrgById);
-router.put('/orgUpdate/:id',accessTo('super_admin'),organizationController.updateOrganization);
-router.patch('/status/:id',accessTo('super_admin'),organizationController.changeStatus);
-router.get('/countOrg',accessTo('super_admin'),organizationController.countAllOrg);
-router.get('/countUsers',accessTo('super_admin'),organizationController.countAllUsers);
-router.get('/activeUsers',accessTo('super_admin'),organizationController.getActiveUsers);
-router.patch('/assign-organization',accessTo('super_admin'),organizationController.assignOrganizationToUsers);
-router.patch('/assign-all-users', accessTo('super_admin'),organizationController.assignAllUsersToOrganization);
+router.post('/create',organizationController.createOrg);
+router.delete('/delete/:id',organizationController.deleteOrganization);
+router.get('/allOrg',organizationController.getAllOrg);
+router.get('/org/:id',organizationController.getOrgById);
+router.put('/orgUpdate/:id',organizationController.updateOrganization);
+router.patch('/status/:id',organizationController.changeStatus);
+router.get('/countOrg',organizationController.countAllOrg);
+router.get('/countUsers',organizationController.countAllUsers);
+router.get('/activeUsers',organizationController.getActiveUsers);
+router.patch('/assign-organization',organizationController.assignOrganizationToUsers);
+router.patch('/assign-all-users',organizationController.assignAllUsersToOrganization);
+router.get('/get-all-users',organizationController.getAllUsers);
 
 
 module.exports = router;
