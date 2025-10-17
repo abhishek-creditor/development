@@ -131,6 +131,63 @@ const getcompletedQuizzes = async(userId)=>{
     }
 }
 
+
+
+
+
+const getTopAndLeastCourses = async () => {
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  // Fetch courses with counts
+  const courses = await prisma.courses.findMany({
+    where: { course_status: 'PUBLISHED' },
+    include: {
+      _count: { select: { user_course_access: true } }, // total enrolled users
+      user_course_access: {
+        where: { granted_on: { gt: thirtyDaysAgo } }, // last 30 days
+        select: { user_id: true },
+      },
+    },
+  });
+
+  // Map and add computed field
+  const mappedCourses = courses.map((course) => ({
+    id: course.id,
+    title: course.title,
+    description: course.description,
+    course_level: course.course_level,
+    thumbnail: course.thumbnail,
+    total_enrolled_users: course._count.user_course_access,
+    enrolled_last_30_days: course.user_course_access.length,
+  }));
+
+  // Sort descending by enrolled_last_30_days
+  const sortedDesc = [...mappedCourses].sort(
+    (a, b) => b.enrolled_last_30_days - a.enrolled_last_30_days
+  );
+
+  // Sort ascending by enrolled_last_30_days
+  const sortedAsc = [...mappedCourses].sort(
+    (a, b) => a.enrolled_last_30_days - b.enrolled_last_30_days
+  );
+
+  // Slice top 3 and least 3
+  const top3Courses = sortedDesc.slice(0, 3);
+  const least3Courses = sortedAsc.slice(0, 3);
+  const allCourseAnalytics = sortedDesc; // still keeping all courses sorted by recent activity
+
+  return { top3Courses, least3Courses, allCourseAnalytics };
+};
+
+const getCourseCount = async()=>{
+  return await prisma.courses.count();
+} 
+
+const getTotalEnrollments = async()=>{
+  return await prisma.user_course_access.count();
+}
+
+
 module.exports = {
-    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes
+    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses, getCourseCount, getTotalEnrollments
 }

@@ -9,9 +9,12 @@ const createOrg = async(req,res)=>{
         return successResponse(req,res,data,201,messages.CREATE_ORG);
     }
     catch(err){
+    
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
 }
+
+
 
 const deleteOrganization = async(req,res)=>{
     try{
@@ -26,6 +29,7 @@ const deleteOrganization = async(req,res)=>{
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
 }
+
 
 const updateOrganization = async(req,res)=>{
     try{
@@ -42,6 +46,8 @@ const updateOrganization = async(req,res)=>{
     }
 }
 
+
+
 const getOrgById = async (req,res)=>{
     try{
         const id= req.params.id;
@@ -56,6 +62,8 @@ const getOrgById = async (req,res)=>{
     }
 }
 
+
+
 const changeStatus = async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
@@ -68,12 +76,18 @@ const changeStatus = async (req, res) => {
     }
 };
 
+
+
 const getAllOrg = async (req,res)=>{
     try{
         const org = await OrganizationDao.getAllOrganization();
+
+        const perc = org.count * 100 / org.total;
+
         return successResponse(req,res,org,200,messages.ALL_ORG);
     }
      catch(err){
+        console.log('error', err);
         return errorResponse(req,res,500,messages.SERVER_ERROR)
     }
 }
@@ -121,6 +135,73 @@ const assignOrganizationToUsers = async (req, res) => {
         return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
     }
   }
+const countAllOrg = async (req, res) => {
+  try {
+    
+    const { totalOrganizations, thisMonthCount } = await OrganizationDao.countOrganization();
+
+    const percentAdded =
+      totalOrganizations === 0
+        ? 0
+        : (thisMonthCount / totalOrganizations) * 100;
+
+    const formattedPercent = `+${percentAdded.toFixed(1)}% added this month`;
+
+    return successResponse(req, res, {
+      totalOrganizations,
+      thisMonthCount,
+      percentAdded: formattedPercent,
+    }, 200, messages.ORG_COUNT);
+  } catch (err) {
+    console.error(err);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+};
+
+
+const countAllUsers = async (req, res) => {
+  try {
+    
+    const { totalUsers, thisMonthCount } = await OrganizationDao.countUsers();
+
+    const percentAdded =
+      totalUsers === 0
+        ? 0
+        : (thisMonthCount / totalUsers) * 100;
+
+    const formattedPercent = `+${percentAdded.toFixed(1)}% added this month`;
+
+    return successResponse(req, res, {
+      totalUsers,
+      thisMonthCount,
+      percentAdded: formattedPercent,
+    }, 200, messages.ORG_COUNT);
+  } catch (err) {
+    console.error(err);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+};
+
+const getActiveUsers = async (req, res) => {
+  try {
+    const { currentActiveUsers, previousActiveUsers } = await OrganizationDao.countActiveUsers();
+
+    const growth =
+      previousActiveUsers === 0
+        ? 0
+        : ((currentActiveUsers - previousActiveUsers) / previousActiveUsers) * 100;
+
+    const growthRate = `${growth >= 0 ? '+' : ''}${growth.toFixed(1)}% from last month`;
+
+    return successResponse(req, res, {
+      activeUsers: currentActiveUsers,
+      growthRate,
+    }, 200, messages.ACTIVE_USERS_30D);
+  } catch (err) {
+    console.error(err);
+    return errorResponse(req, res, 500, messages.SERVER_ERROR);
+  }
+};
 
 module.exports = 
 {
@@ -132,4 +213,7 @@ module.exports =
     getAllOrg,
     assignOrganizationToUsers,
     assignAllUsersToOrganization,
+    countAllOrg,
+    countAllUsers,
+    getActiveUsers,
 }

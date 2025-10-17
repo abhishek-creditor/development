@@ -3,10 +3,7 @@ const  prisma  = require('../config/prismaClient');
 const { findUserById } = require('../dao/auth/auth');
 const groupDao = require('../dao/group/groupDao')
 
-
 const { privateChatSocket } = require("./privateChatSocket.js");
-
-
 
 const setupSockets = (io) => {
     io.use( async (socket, next) => {
@@ -126,6 +123,89 @@ const setupSockets = (io) => {
             }
         });
 
+        // DELETE GROUP MESSAGE - NEW SOCKET EVENT HANDLER
+        socket.on("deleteGroupMessage", async ({ groupId, messageId, userId }) => {
+            try {
+                // Verify user is member of the group
+                const isMember = await groupDao.isUserMember(groupId, userId);
+                if (!isMember) {
+                    socket.emit('error', { message: 'You are not a member of this group' });
+                    return;
+                }
+
+                // Verify message exists and belongs to group
+                const msg = await prisma.group_message.findUnique({ where: { id: messageId } });
+                if (!msg || msg.group_id !== groupId) {
+                    socket.emit('error', { message: 'Message not found' });
+                    return;
+                }
+
+                // Check permissions: sender, group admin, or system admin can delete
+                const isOwner = msg.sender_id === userId;
+                const isGroupAdmin = await prisma.group_member.findFirst({
+                    where: { group_id: groupId, user_id: userId, role: 'ADMIN' }
+                });
+                const roles = await prisma.user_roles.findMany({ where: { user_id: userId }, select: { role: true } });
+                const isSysAdmin = roles.some(r => String(r.role).toLowerCase() === 'admin');
+
+                if (!isOwner && !isGroupAdmin && !isSysAdmin) {
+                    socket.emit('error', { message: 'Not allowed to delete this message' });
+                    return;
+                }
+
+                // Delete the message from database
+                await prisma.group_message.delete({ where: { id: messageId } });
+
+                // Broadcast to all group members
+                io.to(`group_${groupId}`).emit("groupMessageDeleted", { messageId, groupId });
+                console.log(`Message ${messageId} deleted in group ${groupId}`);
+            } catch (error) {
+                console.error("Error deleting group message:", error);
+                socket.emit('error', { message: 'Failed to delete message' });
+            }
+        });
+
+        // UPDATE GROUP MESSAGE - NEW SOCKET EVENT HANDLER
+        socket.on("updateGroupMessage", async ({ groupId, messageId, userId, content }) => {
+            try {
+                // Verify user is member of the group
+                const isMember = await groupDao.isUserMember(groupId, userId);
+                if (!isMember) {
+                    socket.emit('error', { message: 'You are not a member of this group' });
+                    return;
+                }
+
+                // Verify message exists and belongs to group
+                const msg = await prisma.group_message.findUnique({ where: { id: messageId } });
+                if (!msg || msg.group_id !== groupId) {
+                    socket.emit('error', { message: 'Message not found' });
+                    return;
+                }
+
+                // Check permissions: sender or system admin can edit
+                const isOwner = msg.sender_id === userId;
+                const roles = await prisma.user_roles.findMany({ where: { user_id: userId }, select: { role: true } });
+                const isSysAdmin = roles.some(r => String(r.role).toLowerCase() === 'admin');
+
+                if (!isOwner && !isSysAdmin) {
+                    socket.emit('error', { message: 'Not allowed to edit this message' });
+                    return;
+                }
+
+                // Update the message in database
+                const updated = await prisma.group_message.update({
+                    where: { id: messageId },
+                    data: { content }
+                });
+
+                // Broadcast to all group members
+                io.to(`group_${groupId}`).emit("groupMessageUpdated", { messageId, content, groupId });
+                console.log(`Message ${messageId} updated in group ${groupId}`);
+            } catch (error) {
+                console.error("Error updating group message:", error);
+                socket.emit('error', { message: 'Failed to update message' });
+            }
+        });
      
         socket.on("createGroupPost", async ({ groupId, userId, content, type = 'POST', title, media_url, is_pinned = false }) => {
             try {
@@ -421,7 +501,6 @@ const setupSockets = (io) => {
             }
         });
 
-    // Pin/Unpin Poll via Socket
     socket.on("pinPoll", async ({ pollId, groupId, userId }) => {
         try {
             // Verify user is admin of the group

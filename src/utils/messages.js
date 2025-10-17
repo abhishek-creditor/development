@@ -156,6 +156,8 @@ module.exports = {
 
   MARK_MODULE_COMPLETED: "Module marked as completed",
 
+  TOTAL_COURSE_COUNT : "Course Count fetched and total enrollments fetched",
+
   
   CONVERSATION_DELETED : "Conversation deleted sucessfully",
   USER_MESSAGE_CONVERSATION_SENT : "All conversation of this user sucessfully fetched",
@@ -502,6 +504,16 @@ RECURRENCE_NOT_FOUND: 'Recurrence rule not found.',
   MISSING_ORGANIZATION_ID: "Organization ID is required",
   NO_USERS_FOUND: "No users found to assign to organization",
   ALL_USERS_ASSIGNED_TO_ORGANIZATION: "All users assigned to organization successfully",
+  CREATE_ORG: "Organization created successfully",
+  ALL_ORG: "All organizations fetched successfully",
+  ORG_BY_ID: "Organization fetched by ID successfully", 
+  ORG_STATUS_CHANGED: "Organization status changed successfully",
+  COUNT_ORG: "Total organizations count fetched successfully",
+  COUNT_USERS: "Total users count fetched successfully",
+  ACTIVE_USERS: "Active users fetched successfully",
+  COUNT_ACTIVE_USERS: "Total active users count fetched successfully",
+  INTERNAL_SERVER_ERROR: "Internal server error",
+  
 
 
   // Validation messages
