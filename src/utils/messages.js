@@ -149,6 +149,8 @@ module.exports = {
 
   USER_PROGRESS_FETCHED : "User progress fetched successfully",
 
+  ATTENDANCE_MARKED : "Attendance Marked for this event",
+  ATTENDANCE_FETCHED : "Attendace fetched for the event successfully",
 
   NOTIFICATIONS_FETCHED: "All notifications fetched successfully.",
   NOTIFICATIONS_MARKED_READ: "All notifications marked as read.",

@@ -3,7 +3,7 @@
 
 const bcryptjs = require('bcryptjs');
 const prisma = require('../../config/prismaClient');
-const { updateUserPassword, getUserById, convertUsersOrInstructorsToAdmin } = require('../../dao/user/userDao');
+const { updateUserPassword, getUserById, convertUsersOrInstructorsToAdmin , markEventAttendance, fetchAttendance} = require('../../dao/user/userDao');
 
 // Utility imports
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
@@ -139,7 +139,29 @@ const convertToAdmin = async (req, res) => {
   }
 };
 
+const markAttendance = async(req, res)=>{
+  try{
+    const userId = req.user.id;
+    const {eventid } = req.params;
 
+    if(!userId || !eventid ){
+      return errorResponse(req, res , 500, messages.INTERNAL_SERVER_ERROR);
+    }
 
-module.exports = { updatePassword,updateUsersToInstructor, deleteUser, convertToAdmin };
+    const checkAlreadyMarked = await fetchAttendance(userId, eventid);
+    if(checkAlreadyMarked){
+      return errorResponse(req, res, 500, "Attendance for this event Already marked");
+    }
+
+    const markedAttendance = await markEventAttendance(userId , eventid);
+
+    return successResponse(req, res, markedAttendance, 200, messages.ATTENDANCE_MARKED );
+  }
+  catch(err){
+    console.log("Error in marking the attendance, ", err);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);    
+  }
+}
+
+module.exports = { updatePassword,updateUsersToInstructor, deleteUser, convertToAdmin, markAttendance };
 

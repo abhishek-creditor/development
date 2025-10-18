@@ -1,6 +1,6 @@
 const { successResponse, errorResponse } = require('../../utils/apiResponse');
 const messages = require('../../utils/messages');
-const { findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses, getCourseCount, getTotalEnrollments } = require('../../dao/instructor/instructorDao');
+const { findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses, getCourseCount, getTotalEnrollments, fetchEventAttendance } = require('../../dao/instructor/instructorDao');
 
 const getUserAllData = async(req, res)=>{
     try {
@@ -79,10 +79,29 @@ const getCourseAndEnrollments = async(req, res)=>{
 }
 
 
+const getEventAttendance = async(req, res )=>{
+  try{
+    const eventid = req.params.eventid;
+
+    if(!eventid){
+      return errorResponse(req, res, 500, "eventid is not defined");
+    }
+
+    const eventAttendaceList = await fetchEventAttendance(eventid);
+    const TotalPresent = eventAttendaceList.length;
+    return successResponse(req, res, {eventAttendaceList, TotalPresent} , 200, messages.ATTENDANCE_FETCHED);
+
+  }catch(err){
+    console.log("Error in fetching attendace of the event", err);
+    return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+  }
+}
+
 
 module.exports = {
     getUserAllData,
     getUserProgressData,
     getCourseAnalytics,
     getCourseAndEnrollments,
+    getEventAttendance,
 };

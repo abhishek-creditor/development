@@ -95,8 +95,45 @@ const convertUsersOrInstructorsToAdmin = async (userIds) => {
 };
 
 
+const markEventAttendance = async(userId , eventid)=>{
+  try{
+    return await prisma.attendance.create({
+      data : {
+        event_id : eventid,
+        user_id : userId,
+        isPresent : true
+      }
+    })
+  }
+  catch(err){
+    console.error("error in saving attendance in database ", err);
+    throw err;
+  }
+}
+
+
+const fetchAttendance = async(userId, eventid )=>{
+    try{
+      return await prisma.attendance.findFirst({
+        where : {
+          event_id : eventid,
+          user_id : userId
+        }
+      })
+    }
+    catch(err){
+      console.error("error in fetching attendance", err);
+      throw err;
+    }
+}
+
+
+
 module.exports = { 
     updateUserPassword,
     getUserById,
-    convertUsersOrInstructorsToAdmin
+    convertUsersOrInstructorsToAdmin,
+    markEventAttendance,
+    fetchAttendance,
+
 };

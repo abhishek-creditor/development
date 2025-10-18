@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { verifyToken,accessTo } = require('../../middleware/authMiddleware');
 const { getAllUsers } = require('../../controllers/user/userProfileController');
-const { updateUsersToInstructor,deleteUser, convertToAdmin} = require("../../controllers/user/userController");
+const { updateUsersToInstructor,deleteUser, convertToAdmin, markAttendance} = require("../../controllers/user/userController");
 const { getUserProgress } = require('../../controllers/user/userProgressController');
 
 const { 
@@ -48,5 +48,6 @@ router.put('/convert-to-admin', convertToAdmin);
 
 //user Progress routes
 router.get('/dashboard/userProgress', getUserProgress );
+router.post('/event/:eventid/markattendance', markAttendance );
 
 module.exports = router;
