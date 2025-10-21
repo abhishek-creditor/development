@@ -386,7 +386,7 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
     }
   },
 
-  async getAllEvents(req, res){
+  async getAllevents(req, res){
     try{
       const { count } = req.body;
       

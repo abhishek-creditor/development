@@ -52,6 +52,6 @@ router.get('/:id',accessTo('admin','instructor'), controller.getEventById);
 
 
 //API for fetching all the events stored in the database to see the attendance 
-router.post('/get-all-events', controller.getAllEvents );
+router.post('/get-all-events', controller.getAllevents );
 
 module.exports = router;
