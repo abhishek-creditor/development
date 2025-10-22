@@ -33,6 +33,7 @@ model users {
   organization_id            String?
   activity_log               activity_log[]
   assignment_submission      assignment_submission[]
+  attendance                 attendance[]
   audios                     audios[]
   certificates               certificates[]
   sent_message               chat_message[]
@@ -77,7 +78,6 @@ model users {
   user_roles                 user_roles[]
   organizations              organizations?              @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   website_service            website_service[]
-  attendance                 attendance[]
 
   @@index([email])
   @@index([last_login])
@@ -133,20 +133,20 @@ model order_items {
 }
 
 model payments {
-  id               String         @id @default(uuid())
-  order_id         String
-  amount           Decimal        @db.Decimal(10, 2)
-  status           PaymentStatus
-  transaction_id   String?        @db.VarChar(100)
-  payment_method   String?        @db.VarChar(50)
-  payment_url      String?
-  gateway_response Json?
+  id                String         @id @default(uuid())
+  order_id          String
+  amount            Decimal        @db.Decimal(10, 2)
+  status            PaymentStatus
+  transaction_id    String?        @db.VarChar(100)
+  payment_method    String?        @db.VarChar(50)
+  payment_url       String?
+  gateway_response  Json?
+  created_at        DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime       @default(now()) @db.Timestamptz(6)
+  organization_id   String?
   maverick_event_id String?        @db.VarChar(100)
-  created_at       DateTime       @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime       @default(now()) @db.Timestamptz(6)
-  organization_id  String?
-  order            orders         @relation(fields: [order_id], references: [id], onDelete: Cascade)
-  organizations    organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  order             orders         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  organizations     organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 
   @@index([order_id])
   @@index([transaction_id])
@@ -815,6 +815,7 @@ model event {
   groupId              String?
   course_id            String?
   organization_id      String?
+  attendance           attendance[]
   course               courses?               @relation(fields: [course_id], references: [id])
   creator              users                  @relation("EventCreator", fields: [creatorId], references: [id])
   group                groups?                @relation(fields: [groupId], references: [id])
@@ -823,7 +824,6 @@ model event {
   recurrenceExceptions recurrence_exception[]
   recurrenceRule       recurrence_rule?
   reminder             reminder[]
-  attendance           attendance[]
 }
 
 model recurrence_rule {
@@ -1326,25 +1326,23 @@ model audios {
 }
 
 model webhook_events {
-  id           String   @id @default(uuid())
-  evt_id       String   @unique
+  id           String    @id @default(uuid())
+  evt_id       String    @unique
   type         String
   raw_payload  Json
   signature    String?
   processed_at DateTime?
-  created_at   DateTime @default(now())
+  created_at   DateTime  @default(now())
 }
-
 
 model attendance {
-  id         String          @id @default(uuid())
-  isPresent  Boolean         @default(true)
-  event_id   String
-  user_id    String 
-  event      event           @relation(fields : [event_id], references : [id], onDelete: Cascade)   
-  user       users           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id        String  @id @default(uuid())
+  isPresent Boolean @default(true)
+  event_id  String
+  user_id   String
+  event     event   @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  user      users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
-
 
 enum auth_provider_enum {
   local
@@ -1643,4 +1641,3 @@ enum OrgStatus {
   SUSPENDED
   DELETED
 }
-
