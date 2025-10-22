@@ -26,7 +26,6 @@ const verifyToken = async (req, res, next) => {
           }
       }
 
-      console.log("decoded", decoded);
       next();
 
   } catch (error) {
