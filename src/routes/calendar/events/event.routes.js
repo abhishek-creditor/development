@@ -50,4 +50,8 @@ router.get('/:id',accessTo('admin','instructor'), controller.getEventById);
 // Uncomment for export support(future scope)
 // router.get('/:id/export', controller.exportICalaccessTo('admin','instructor'));
 
+
+//API for fetching all the events stored in the database to see the attendance 
+router.post('/get-all-events', controller.getAllevents );
+
 module.exports = router;

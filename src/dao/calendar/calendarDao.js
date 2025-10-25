@@ -546,4 +546,16 @@ module.exports = {
  
   listEvents,
   getAllEvents,
+
+
+
+  async fetchEvents(count){
+    return await prisma.event.findMany({
+      orderBy : {
+        startTime : 'desc'
+      },
+      take : count
+    })
+  }
+
  };

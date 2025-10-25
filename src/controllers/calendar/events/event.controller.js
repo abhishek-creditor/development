@@ -384,6 +384,24 @@ const {successResponse , errorResponse} = require('../../../utils/apiResponse');
       console.error('Error in getEventsByDate:', err);
       errorResponse(req, res, 500, messages.SERVER_ERROR);
     }
+  },
+
+  async getAllevents(req, res){
+    try{
+      const { count } = req.body;
+      
+      if(!count){
+        return errorResponse(req, res, 500, "please provide a number of records to be fetched");
+      }
+
+      const Events = await calendarDao.fetchEvents(count);
+
+      return successResponse(req, res, Events, 200, messages.EVENTS_FETCHED)
+    }catch(err){
+      console.log("error in fetching all events", err);
+      return errorResponse(req, res, 500, messages.INTERNAL_SERVER_ERROR);
+    }
   }
+
 
   };

@@ -188,6 +188,29 @@ const getTotalEnrollments = async()=>{
 }
 
 
+const fetchEventAttendance = async(eventid)=>{
+  try {
+    return await prisma.attendance.findMany({
+      where : {
+        event_id : eventid
+      }, 
+      include : {
+        user : {
+          select : {
+            first_name : true,
+            last_name : true,
+            email : true
+          }
+        }
+      }
+    })
+  } catch (error) {
+    console.error("Error in fetching attendance from database", error);
+    throw error;
+  }
+}
+
+
 module.exports = {
-    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses, getCourseCount, getTotalEnrollments
+    findUserData, getAllCompletedCourses, getUserAllCourses, getCompletedModules , getcompletedQuizzes, getTopAndLeastCourses, getCourseCount, getTotalEnrollments, fetchEventAttendance,
 }

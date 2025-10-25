@@ -33,6 +33,8 @@ model users {
   organization_id            String?
   activity_log               activity_log[]
   assignment_submission      assignment_submission[]
+  attendance                 attendance[]
+  audios                     audios[]
   certificates               certificates[]
   sent_message               chat_message[]
   comments                   comment[]
@@ -63,6 +65,7 @@ model users {
   scenario_attempts          scenario_attempts[]
   subscriptions              subscriptions[]
   support_tickets            support_ticket[]
+  texts                      texts[]
   ticket_replies             ticket_reply[]
   user_badges                user_badges[]
   user_catalog_access        user_catalog_access[]
@@ -130,22 +133,24 @@ model order_items {
 }
 
 model payments {
-  id               String         @id @default(uuid())
-  order_id         String
-  amount           Decimal        @db.Decimal(10, 2)
-  status           PaymentStatus
-  transaction_id   String?        @db.VarChar(100)
-  payment_method   String?        @db.VarChar(50)
-  payment_url      String?
-  gateway_response Json?
-  created_at       DateTime       @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime       @default(now()) @db.Timestamptz(6)
-  organization_id  String?
-  order            orders         @relation(fields: [order_id], references: [id], onDelete: Cascade)
-  organizations    organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  id                String         @id @default(uuid())
+  order_id          String
+  amount            Decimal        @db.Decimal(10, 2)
+  status            PaymentStatus
+  transaction_id    String?        @db.VarChar(100)
+  payment_method    String?        @db.VarChar(50)
+  payment_url       String?
+  gateway_response  Json?
+  created_at        DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime       @default(now()) @db.Timestamptz(6)
+  organization_id   String?
+  maverick_event_id String?        @db.VarChar(100)
+  order             orders         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  organizations     organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade)
 
   @@index([order_id])
   @@index([transaction_id])
+  @@index([maverick_event_id])
 }
 
 model course_instructors {
@@ -405,13 +410,13 @@ model quiz_questions {
   id                String                    @id @default(uuid())
   quiz_id           String
   question          String
-  options           Json?
   correct_answer    String
   created_at        DateTime?                 @default(now()) @db.Timestamptz(6)
   question_type     QuestionType              @default(MCQ)
   createdBy         String?                   @db.VarChar(150)
   updatedBy         String?                   @db.VarChar(150)
   question_score    Int?                      @default(3)
+  options           Json?
   question_options  question_options[]
   question_response quiz_question_responses[]
   quiz              quizzes                   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
@@ -571,8 +576,8 @@ model chat_message {
 }
 
 model conversations {
-  createdAt    DateTime                    @default(now())
   id           String                      @id @default(uuid())
+  createdAt    DateTime                    @default(now())
   roomid       String
   cov_messages chat_message[]
   participants conversation_participants[]
@@ -810,6 +815,7 @@ model event {
   groupId              String?
   course_id            String?
   organization_id      String?
+  attendance           attendance[]
   course               courses?               @relation(fields: [course_id], references: [id])
   creator              users                  @relation("EventCreator", fields: [creatorId], references: [id])
   group                groups?                @relation(fields: [groupId], references: [id])
@@ -1112,7 +1118,6 @@ model credit_usages {
 
 model scenarios {
   id             String               @id @default(uuid())
-  module_id      String
   title          String               @db.VarChar(150)
   description    String?
   max_attempts   Int                  @default(1)
@@ -1120,6 +1125,7 @@ model scenarios {
   background_url String?              @db.VarChar(255)
   created_at     DateTime             @default(now()) @db.Timestamptz(6)
   updated_at     DateTime?            @default(now()) @db.Timestamptz(6)
+  module_id      String
   attempts       scenario_attempts[]
   decisions      scenario_decisions[]
   module         modules              @relation(fields: [module_id], references: [id], onDelete: Cascade)
@@ -1290,6 +1296,53 @@ model organizations {
   subscriptions    subscriptions[]
   tickets          support_ticket[]
   users            users[]
+}
+
+model texts {
+  id        String   @id @default(uuid())
+  user_id   String
+  content   String?
+  file_url  String?
+  file_type String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  audios    audios[]
+  user      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model audios {
+  id        String   @id @default(uuid())
+  text_id   String
+  user_id   String
+  file_url  String
+  voice     String
+  language  String
+  speed     Float    @default(1.0)
+  pitch     Float    @default(0.0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  text      texts    @relation(fields: [text_id], references: [id], onDelete: Cascade)
+  user      users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model webhook_events {
+  id           String    @id @default(uuid())
+  evt_id       String    @unique
+  type         String
+  raw_payload  Json
+  signature    String?
+  processed_at DateTime?
+  created_at   DateTime  @default(now())
+}
+
+model attendance {
+  id         String   @id @default(uuid())
+  isPresent  Boolean  @default(true)
+  event_id   String
+  user_id    String
+  created_at DateTime @default(now())
+  event      event    @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 enum auth_provider_enum {
