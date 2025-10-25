@@ -214,6 +214,103 @@ const countActiveUsers = async () => {
   return { currentActiveUsers, previousActiveUsers };
 };
 
+const getAllUsersWithFilters = async (filters) => {
+  try {
+    const { organization_id, role, search } = filters;
+    
+    // Parse pagination parameters with defaults
+    const page = parseInt(filters.page) || 1;
+    const limit = Math.min(parseInt(filters.limit) || 10, 100);
+    
+    const whereClause = {
+      deleted_at: null,
+    };
+      
+    if (organization_id) {
+      whereClause.organization_id = organization_id;
+    }
+
+    if (search && search.trim()) {
+      whereClause.OR = [
+        { first_name: { contains: search.trim(), mode: 'insensitive' } },
+        { last_name: { contains: search.trim(), mode: 'insensitive' } },
+        { email: { contains: search.trim(), mode: 'insensitive' } },
+      ];
+    }
+
+    const roleFilter = role
+      ? {
+          user_roles: {
+            some: {
+              role: role,
+            },
+          },
+        }
+      : {};
+
+    const finalWhereClause = { ...whereClause, ...roleFilter };
+
+    const skip = (page - 1) * limit;
+
+    const [users, totalCount] = await Promise.all([
+      prisma.users.findMany({
+        where: finalWhereClause,
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          email: true,
+          phone: true,
+          image: true,
+          organization_id: true,
+          created_at: true,
+          last_login: true,
+          total_credits: true,
+          user_roles: {
+            select: {
+              role: true,
+            },
+          },
+          organizations: {
+            select: {
+              id: true,
+              name: true,
+              logo_url: true,
+            },
+          },
+        },
+        skip,
+        take: limit,
+        orderBy: {
+          created_at: 'desc',
+        },
+      }),
+      prisma.users.count({
+        where: finalWhereClause,
+      }),
+    ]);
+
+    // Format the response
+    const formattedUsers = users.map((user) => ({
+      ...user,
+      roles: user.user_roles.map((ur) => ur.role),
+      user_roles: undefined, // Remove the nested structure
+    }));
+
+    return safeJson({
+      users: formattedUsers,
+      pagination: {
+        total: totalCount,
+        page,
+        limit,
+        totalPages: Math.ceil(totalCount / limit),
+      },
+    });
+  } catch (err) {
+    throw new Error(`Error fetching users: ${err.message}`);
+  }
+};
+
 module.exports={
     createOrganization,
     deleteOrganization,
@@ -226,4 +323,5 @@ module.exports={
     countOrganization,
     countUsers,
     countActiveUsers,
+    getAllUsersWithFilters,
 }
