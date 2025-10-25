@@ -1340,6 +1340,7 @@ model attendance {
   isPresent Boolean @default(true)
   event_id  String
   user_id   String
+  created_at   DateTime @default(now())
   event     event   @relation(fields: [event_id], references: [id], onDelete: Cascade)
   user      users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
