@@ -1336,13 +1336,13 @@ model webhook_events {
 }
 
 model attendance {
-  id        String  @id @default(uuid())
-  isPresent Boolean @default(true)
-  event_id  String
-  user_id   String
-  created_at   DateTime @default(now())
-  event     event   @relation(fields: [event_id], references: [id], onDelete: Cascade)
-  user      users   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id         String   @id @default(uuid())
+  isPresent  Boolean  @default(true)
+  event_id   String
+  user_id    String
+  created_at DateTime @default(now())
+  event      event    @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  user       users    @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 enum auth_provider_enum {
